@@ -45,11 +45,11 @@ async function show(i){
  if(d.type=='report'){
   $('bar').textContent=time;
   $('view').innerHTML=d.blocks.map(card).join('');$('view').scrollTop=0;
- }else if(d.type=='dash')dash(d,time);else table(d,time);
+ }else if(d.type=='dash')dash(d,time);else if(d.type=='move')move(d,time);else table(d,time);
 }
 function dash(d,time){
  const names=['Dự án','Hạng mục','Cụm chi tiết'],num=v=>v.toLocaleString('vi',{maximumFractionDigits:1}),pc=(a,b)=>b?(Math.min(1,a/b)*100).toFixed(1).replace('.',',')+'%':'0%';
- $('bar').innerHTML=names.map(n=>`<select title="${n}"></select>`).join('')+'<span>'+time+'</span>';
+ $('bar').innerHTML=names.map(n=>`<select title="${n}"></select>`).join('')+(d.view=='td'?'Từ <input type="date" id="f"> đến <input type="date" id="t">':'')+'<span>'+time+'</span>';let page=0;
  const sel=[...$('bar').querySelectorAll('select')];
  const kpi=a=>'<div class="kpis">'+a.map(x=>`<div class="kpi"><span>${x[0]}</span><b>${x[1]}</b><small>${x[2]||''}</small></div>`).join('')+'</div>';
  const tb=(h,r)=>'<table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(l=>'<tr>'+l.map(v=>typeof v=='number'?`<td class="n">${num(v)}</td>`:`<td>${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
@@ -61,6 +61,7 @@ function dash(d,time){
   sel.forEach((s,c)=>{const old=s.value,o=[...new Set(r.map(x=>x[c]))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'vi'));
    s.innerHTML=`<option value="">${names[c]}: Tất cả</option>`+o.map(v=>`<option>${esc(v)}</option>`).join('');
    s.value=o.includes(old)?old:'';if(s.value)r=r.filter(x=>x[c]==s.value)});
+  if(d.view=='td'){const a=$('f').value,b=$('t').value||'9999';if(a||$('t').value)r=r.filter(x=>(x[15]||x[16])&&[x[15],x[16]].sort()[1]>=a&&(x[15]||x[16])<=b)}
   const t=sum(r);let h;
   if(d.view=='tq'){
    const g={};for(const x of r)(g[JSON.stringify(x.slice(0,3))]??=[]).push(x);
@@ -68,14 +69,42 @@ function dash(d,time){
    h=box('Tổng quan',kpi([['SỐ DỰ ÁN',num(uniq(r,1))],['SỐ HẠNG MỤC',num(uniq(r,2))],['SỐ CỤM CHI TIẾT',num(list.length)]]))
     +box('Thống kê chi tiết'+(list.length>500?' (500 dòng đầu, chọn bộ lọc để xem thêm)':''),tb(['STT','Dự án','Hạng mục','Cụm chi tiết'],list.slice(0,500).map((a,i)=>{return[i+1,...a[0]]})));
   }else{
-   const stages=['Ra phôi','Hàn','Sơn','Lắp ráp','Đóng gói'].map(n=>{const s=sum(r.filter(x=>n=='Ra phôi'?x[8]:x[7].toLowerCase()==n.toLowerCase()));return[n,s]}).filter(x=>x[1].n);
+   const stages=['Ra phôi','Ra phôi hoàn thiện','Hàn','Sơn','Lắp ráp','Đóng gói'].map(n=>{const s=sum(r.filter(x=>n=='Ra phôi'?x[8]:n=='Ra phôi hoàn thiện'?x[21]:x[7].toLowerCase()==n.toLowerCase()));return[n,s]}).filter(x=>x[1].n);
    h=box('Tiến độ chung',kpi([['SỐ MÃ',num(t.n)],['TỔNG SLYC',num(t.sl)],['ĐÃ NHẬP KHO',num(t.nk)],['CÒN LẠI',num(Math.max(0,t.sl-t.nk))],['% HOÀN THÀNH',pc(t.nk,t.sl)],['MÃ ĐÃ NHẬP ĐỦ',num(t.du),pc(t.du,t.n)+' số mã']]))
     +box('Theo công đoạn',kpi(stages.map(([n,s])=>[n.toUpperCase(),pc(s.nk,s.sl),num(s.n)+' mã · '+num(s.nk)+' / '+num(s.sl)])))
-    +box('Chi tiết theo mã'+(r.length>500?' (500 dòng đầu)':''),tb(['Mã chi tiết','Tên chi tiết','SLYC','Đã nhập','Còn lại','Công đoạn'],r.slice(0,500).map(x=>[x[3],x[4],x[5],x[6],x[5]-x[6],x[7]])));
+    ;const N=Math.max(1,Math.ceil(r.length/500));page=Math.min(Math.max(page,0),N-1);const dt=v=>v.split('-').reverse().join('/');
+   h+=box(`Chi tiết theo mã: ${num(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button>`,
+    tb(['STT','Mã chi tiết','Tên chi tiết','SLYC','Đã nhập kho','Còn lại','% đã sản xuất','Công đoạn NK','Công đoạn','Công đoạn phụ','Kho','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày','Nhập kho (MB51)','Tiêu hao (MB51)','Giao hàng (MB51)','Tồn kho (MB52)'],
+     r.slice(page*500,page*500+500).map((x,i)=>[page*500+i+1,x[3],x[4],x[5],x[6],x[5]-x[6],x[5]?num(x[6]/x[5]*100)+'%':'',x[9],x[10],x[11],x[12],x[8],x[13],x[14],dt(x[15]),dt(x[16]),x[17],x[18],x[19],x[20]])));
   }
   $('view').innerHTML=h;
+  $('view').querySelectorAll('[data-p]').forEach(q=>q.onclick=()=>{page+=+q.dataset.p;draw()});
  }
- sel.forEach(s=>s.onchange=draw);draw();
+ $('bar').querySelectorAll('select,input').forEach(s=>s.onchange=()=>{page=0;draw()});draw();
+}
+function move(d,time){
+ const gh=d.view=='gh',f=v=>Math.round(v).toLocaleString('vi'),f1=v=>v.toLocaleString('vi',{maximumFractionDigits:1});
+ const months=[...new Set(d.rows.map(x=>x[0]))].sort(),groups=[...new Set(d.rows.map(x=>x[3]))].sort(),ml=m=>m.slice(5)+'/'+m.slice(0,4);
+ const opt=(a,all,lb)=>`<option value="">${all}</option>`+a.map(v=>`<option value="${esc(v)}">${esc(lb?lb(v):v)}</option>`).join('');
+ $('bar').innerHTML=`<select id="m">${opt(months,'Tháng: Tất cả',ml)}</select><select id="g">${opt(groups,(gh?'Dạng giao hàng':'Nhóm')+': Tất cả')}</select><input id="q" placeholder="Tìm mã, tên…"><span>${time}</span>`;
+ $('m').value=months.at(-1)||'';
+ const sum=r=>r.reduce((s,x)=>[s[0]+x[4],s[1]+x[5],s[2]+x[6],s[3]+x[7]],[0,0,0,0]);
+ const tb=(h,r)=>'<table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(l=>'<tr>'+l.map((v,i)=>`<td class="${i&&/^-?[\d.,]+$/.test(v)?'n':''}">${v}</td>`).join('')+'</tr>').join('')+'</table>';
+ const box=(t,c)=>`<section class="card"><h2>${t}</h2>${c}</section>`;
+ const head=['Số lượng','Giá trị SAP (VND)','Giá trị thực tế (VND)'].concat(gh?['Khối lượng (tấn)']:[]);
+ const cells=s=>[f1(s[0]),f(s[1]),f(s[2])].concat(gh?[f1(s[3])]:[]);
+ function draw(){
+  const q=$('q').value.toLowerCase(),base=d.rows.filter(x=>(!$('g').value||x[3]==$('g').value)&&(x[1]+' '+x[2]).toLowerCase().includes(q));
+  const r=base.filter(x=>!$('m').value||x[0]==$('m').value),t=sum(r);
+  const by={};for(const x of r)(by[x[1]]??=[]).push(x);
+  const list=Object.values(by).map(a=>[a,sum(a)]).sort((a,b)=>b[1][2]-a[1][2]);
+  const ms=months.map(m=>[m,sum(base.filter(x=>x[0]==m))]),max=Math.max(1,...ms.map(x=>x[1][2]));
+  $('view').innerHTML=box('Tổng quan',`<div class="kpis">`+cells(t).map((v,i)=>`<div class="kpi"><span>${head[i].toUpperCase()}</span><b>${v}</b></div>`).join('')+`<div class="kpi"><span>SỐ MÃ</span><b>${f(list.length)}</b></div></div>`)
+   +box('Theo '+(gh?'dạng giao hàng':'nhóm'),tb([gh?'Dạng':'Nhóm',...head],groups.map(g=>[esc(g),...cells(sum(r.filter(x=>x[3]==g)))])))
+   +box('Theo tháng',tb(['Tháng',...head,'Biểu đồ GT thực tế'],ms.map(([m,s])=>[ml(m),...cells(s),`<div style="height:10px;width:${Math.max(0,s[2]/max*220)}px;background:var(--blue)"></div>`])))
+   +box('Chi tiết theo mã'+(list.length>500?' (500 mã giá trị lớn nhất)':''),tb(['Mã','Tên',...head],list.slice(0,500).map(([a,s])=>[esc(a[0][1]),esc(a[0][2]),...cells(s)])));
+ }
+ $('m').onchange=$('g').onchange=$('q').oninput=draw;draw();
 }
 function card(rows){
  const val=r=>r.filter(c=>c);let title='',out='',body=[];
