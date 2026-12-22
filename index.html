@@ -1,0 +1,95 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="icon" href="logo.png"><title>Siba - Nhà Máy Cà Mau</title>
+<style>
+:root{--navy:#00666a;--blue:#009294;--red:#fe0000;--line:#e4e9f0;--bg:#f2f4f8}
+*{box-sizing:border-box}body{font:13px/1.45 "Segoe UI",Arial,sans-serif;margin:0;background:var(--bg);color:#1d2939;height:100vh;display:flex;flex-direction:column}
+header{background:#fff;display:flex;align-items:center;gap:20px;padding:8px 24px 0;border-bottom:3px solid var(--blue)}header img{height:88px;margin-bottom:8px}header>div{align-self:flex-end;min-width:0}h1{color:var(--navy);font-size:19px;margin:0 0 8px}
+nav{display:flex;gap:4px;overflow-x:auto}nav button{font:600 13px "Segoe UI",Arial;white-space:nowrap;background:none;color:#475467;border:0;border-bottom:3px solid transparent;padding:8px 14px;cursor:pointer}
+nav button.on{color:var(--blue);border-bottom-color:var(--red)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 24px;align-items:center;color:#667085}
+input,select,.bar button{font:inherit;padding:7px 10px;border:1px solid #cfd6e0;border-radius:6px;background:#fff;max-width:100%}
+.wrap{flex:1;overflow:auto;padding:0 24px 24px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 1px 3px #1018280d;margin-bottom:16px;overflow-x:auto}
+.card h2{font-size:14px;margin:0;padding:12px 16px;border-bottom:1px solid var(--line);color:var(--navy)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;padding:14px}
+.kpi{border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:8px;padding:10px 12px}
+.kpi span{font-size:11px;font-weight:600;color:#667085}.kpi b{display:block;font-size:24px;color:var(--navy)}.kpi small{color:var(--blue)}
+.note{padding:6px 16px;color:#667085;white-space:pre-line}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:7px 12px;text-align:left;max-width:340px}
+th,tr.head td{background:#e3f3f3;color:var(--navy);font-weight:600}tbody tr:hover td{background:#f2fafa}
+tr.total td{background:#d2eded;font-weight:700}td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.grid{background:#fff;border:1px solid var(--line);border-radius:10px}.grid th{position:sticky;top:0}
+</style>
+<header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><nav id="nav"></nav></div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let meta,pass='',cur=0;const cache={};
+async function load(i){
+ if(cache[i])return cache[i];
+ let b=await(await fetch(`data/${i}.bin?t=${Date.now()}`)).arrayBuffer();
+ if(meta.enc){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b.slice(0,16),iterations:200000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);
+  b=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},key,b.slice(28));
+ }
+ return cache[i]=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+}
+async function show(i){
+ cur=i;[...$('nav').children].forEach((x,j)=>x.className=i==j?'on':'');
+ $('bar').innerHTML='';$('view').textContent='Đang tải…';
+ let d;try{d=await load(i)}catch(e){
+  if(meta.enc){pass=prompt('Sai hoặc chưa nhập mật khẩu. Mật khẩu:')||'';if(pass)return show(i)}
+  $('view').textContent='Không tải được dữ liệu.';return}
+ if(cur!=i)return;
+ const time='Dữ liệu file lưu lúc '+meta.tabs[i].time;
+ if(d.type=='report'){
+  $('bar').textContent=time;
+  $('view').innerHTML=d.blocks.map(card).join('');$('view').scrollTop=0;
+ }else table(d,time);
+}
+function card(rows){
+ const val=r=>r.filter(c=>c);let title='',out='',body=[];
+ if(rows.length&&val(rows[0]).length==1){title=val(rows[0])[0][0];rows=rows.slice(1)}
+ rows=rows.filter((r,i)=>{const a=val(r),p=i?val(rows[i-1]):[];return !(p.length==a.length&&a.length&&p.every(c=>c[0].endsWith('%'))&&a.every(c=>c[5]&&!c[0].endsWith('%')))});
+ const flush=()=>{if(body.length)out+=tbl(body);body=[]};
+ for(let i=0;i<rows.length;i++){
+  const a=val(rows[i]),b=val(rows[i+1]||[]),n=a.length;
+  if(rows.length<=8&&n>=2&&b.length==n&&a.every(c=>!c[5])&&b.every(c=>c[5])){
+   flush();let sub=val(rows[i+2]||[]),k=sub.findIndex(c=>!c[5]),used=(k<0?sub.length:k)>=Math.max(2,n-1);
+   out+='<div class="kpis">'+a.map((c,j)=>`<div class="kpi"><span>${esc(c[0])}</span><b>${esc(b[j][0])}</b>${used?`<small>${sub[j]&&sub[j][5]?esc(sub[j][0]):''}</small>`:''}</div>`).join('')+'</div>';
+   if(used)out+=sub.filter((c,j)=>j>=n||!c[5]).map(c=>`<div class="note">${esc(c[0])}</div>`).join('');
+   i+=used?2:1;
+  }else body.push(rows[i]);
+ }
+ flush();
+ return `<section class="card">${title?`<h2>${esc(title)}</h2>`:''}${out}</section>`;
+}
+function tbl(rows){
+ if(rows.every(r=>r.filter(c=>c).length==1))return rows.map(r=>`<div class="note">${esc(r.find(c=>c)[0])}</div>`).join('');
+ return '<table><tbody>'+rows.map(r=>{const v=r.filter(c=>c),head=v.length>1&&v.every(c=>c[4]||!c[5])&&v.some(c=>c[4]),total=v[0]&&/^(TỔNG|Tổng)/.test(v[0][0])&&v.some(c=>c[5]);
+  return `<tr class="${head?'head':total?'total':''}">`+r.map(c=>c?`<td rowspan="${c[1]}" colspan="${c[2]}" class="${c[5]?'n':''}" ${c[3]?'style="font-weight:600"':''}>${esc(c[0])}</td>`:'<td></td>').join('')+'</tr>'}).join('')+'</tbody></table>';
+}
+function table(d,time){
+ const f=['DỰ ÁN','HẠNG MỤC','TÊN CỤM CHI TIẾT'].map(n=>d.head.indexOf(n)).filter(x=>x>=0);
+ let page=0,rows=d.rows;
+ $('bar').innerHTML=f.map(c=>`<select data-c="${c}"></select>`).join('')+'<input id="q" placeholder="Tìm mã, tên…"><button id="p">‹</button><span id="info"></span><button id="x">›</button><span>'+time+'</span>';
+ const sel=[...$('bar').querySelectorAll('select')];
+ function filter(){
+  let r=d.rows;
+  sel.forEach(s=>{const c=+s.dataset.c,old=s.value,opts=[...new Set(r.map(x=>x[c]))].filter(Boolean).sort();
+   s.innerHTML=`<option value="">${esc(d.head[c])}: Tất cả</option>`+opts.map(o=>`<option>${esc(o)}</option>`).join('');
+   s.value=opts.includes(old)?old:'';if(s.value)r=r.filter(x=>x[c]==s.value)});
+  const q=$('q').value.toLowerCase();rows=q?r.filter(x=>x.join(' ').toLowerCase().includes(q)):r;page=0;draw();
+ }
+ function draw(){
+  const n=Math.max(1,Math.ceil(rows.length/200));page=Math.min(Math.max(page,0),n-1);
+  $('info').textContent=`${rows.length.toLocaleString('vi')} dòng · trang ${page+1}/${n}`;
+  $('view').innerHTML='<table class="grid"><tr>'+d.head.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+rows.slice(page*200,page*200+200).map(r=>'<tr>'+r.map(v=>`<td>${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
+  $('view').scrollTop=0;
+ }
+ sel.forEach(s=>s.onchange=filter);$('q').oninput=filter;$('p').onclick=()=>{page--;draw()};$('x').onclick=()=>{page++;draw()};filter();
+}
+(async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
+ if(meta.enc)pass=prompt('Mật khẩu:')||'';
+ meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.title;b.onclick=()=>show(i);$('nav').append(b)});show(0)})();
+</script></html>
