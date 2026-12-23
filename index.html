@@ -76,13 +76,14 @@ td.ma{white-space:nowrap;max-width:none}.grid.kh th,.grid.kh td{max-width:none}.
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let meta,pass='',cur=0;const cache={};
+let meta,pass='',cur=0;const cache={},keys={};
 async function load(i){
  if(cache[i])return cache[i];
  let b=await(await fetch(`data/${i}.bin?t=${Date.now()}`)).arrayBuffer();
  if(meta.enc){
-  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
-  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b.slice(0,16),iterations:200000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);
+  const salt=b.slice(0,16),id=pass+'|'+new Uint8Array(salt);
+  const key=await(keys[id]??=crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey'])
+   .then(k=>crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt'])));
   b=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},key,b.slice(28));
  }
  return cache[i]=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
@@ -301,6 +302,7 @@ function table(d,time){
  const KH=meta.tabs[cur].title=='KH CP',low=d.head.map(h=>h.normalize('NFC').trim().toLowerCase()),pb=low.indexOf('phân bổ');
  const val=v=>Number(String(v).replace(/\./g,'').replace(',','.'))||0;
  if(KH&&pb>=0)d.rows.forEach(r=>(r.raw=r.slice()).forEach((v,i)=>{if(i>pb&&String(v).trim()!=='')r[i]=Math.round(val(v)).toLocaleString('vi')}));
+ if(KH&&pb>=0)al.forEach((_,i)=>{if(i>pb)al[i]='right'});
  if(KH){const c=d.head.indexOf('Code');if(c>=0){al[c]='left';d.rows.forEach(r=>r[c]=String(r[c]).replace(/\./g,''))}}
  if(meta.tabs[cur].title=='Khối lượng')d.head.forEach((h,i)=>{if(!h.normalize('NFC').toLowerCase().includes('khối lượng'))return;al[i]='right';
   d.rows.forEach(r=>{const x=Number(String(r[i]).replace(/\./g,'').replace(',','.'));if(String(r[i]).trim()!==''&&!isNaN(x))r[i]=Math.round(x).toLocaleString('vi')})});
