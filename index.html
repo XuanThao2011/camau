@@ -35,6 +35,12 @@ tr.total td,tbody tr.total:nth-child(even) td{background:#bfe3e3}
 .cols{display:flex;gap:10px;align-items:flex-end;padding:10px 16px 14px;overflow-x:auto}.col{flex:1;min-width:48px;text-align:center}.col>div{max-width:46px;margin:0 auto}.col b{font-size:13px}.col span{display:block;font-size:13px;border-top:2px solid #98a2b3;padding-top:4px}
 .dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}.pie{display:flex;gap:24px;align-items:center;justify-content:center;flex-wrap:wrap;padding:16px}
 .donut{width:200px;height:200px;border-radius:50%;-webkit-mask:radial-gradient(circle,#0000 52px,#000 53px);mask:radial-gradient(circle,#0000 52px,#000 53px)}
+.card{border-top:4px solid var(--blue)}.card h2,tr.head td,tbody tr.total td,tbody tr.total:nth-child(even) td{background:#e3f3f3}
+input:focus,select:focus{outline-color:var(--blue)}nav button:hover{background:#e3f3f3}
+.kpi{--k:#2563eb;--b:#eff5ff}.kpi:nth-child(6n+2){--k:#e8720c;--b:#fff4e8}.kpi:nth-child(6n+3){--k:#0f9f5a;--b:#ecfaf2}.kpi:nth-child(6n+4){--k:#7c3aed;--b:#f4efff}.kpi:nth-child(6n+5){--k:#dc2626;--b:#fef0f0}.kpi:nth-child(6n){--k:#0891b2;--b:#e9f9fc}
+.kpi{background:var(--b);border-color:var(--k)}.kpi b,.kpi small{color:var(--k)}
+td.ma{font-weight:700;color:var(--navy)}td.sl{font-weight:700;font-size:16px;color:#1d4ed8}td.ok{font-weight:700;font-size:16px;color:#067647}
+td.con{font-weight:700;font-size:16px;color:#d92d20}td.tien{font-weight:700;color:#6d28d9}td.tt{font-weight:700;color:#b54708}td.mid{font-weight:700;font-size:16px;color:#b54708}
 </style>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><nav id="nav"></nav></div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
@@ -91,8 +97,8 @@ function dash(d,time){
     +box('Theo công đoạn',kpi(stages.map(([n,s])=>[n.toUpperCase(),pc(s.nk,s.sl),num(s.n)+' mã · '+num(s.nk)+' / '+num(s.sl)])))
     ;const N=Math.max(1,Math.ceil(r.length/500));page=Math.min(Math.max(page,0),N-1);const dt=v=>v.split('-').reverse().join('/');
    h+=box(`Chi tiết theo mã: ${num(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button>`,
-    tb(['STT','Mã chi tiết','Tên chi tiết','SLYC','Đã nhập kho','Còn lại','% đã sản xuất','Công đoạn NK','Công đoạn','Công đoạn phụ','Kho','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày','Nhập kho (MB51)','Tiêu hao (MB51)','Giao hàng (MB51)','Tồn kho (MB52)'],
-     r.slice(page*500,page*500+500).map((x,i)=>[page*500+i+1,x[3],x[4],x[5],x[6],x[5]-x[6],x[5]?num(x[6]/x[5]*100)+'%':'',x[9],x[10],x[11],x[12],x[8],x[13],x[14],dt(x[15]),dt(x[16]),x[17],x[18],x[19],x[20]])));
+    tb(['STT','Mã chi tiết','Tên chi tiết','SLYC','Đã nhập kho','Còn lại','% đã sản xuất','Công đoạn NK','Công đoạn phụ','Kho','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày','Nhập kho (MB51)','Tiêu hao (MB51)','Giao hàng (MB51)','Tồn kho (MB52)'],
+     r.slice(page*500,page*500+500).map((x,i)=>[page*500+i+1,x[3],x[4],x[5],x[6],x[5]-x[6],x[5]?num(x[6]/x[5]*100)+'%':'',x[9],x[11],x[12],x[8],x[13],x[14],dt(x[15]),dt(x[16]),x[17],x[18],x[19],x[20]])));
   }
   $('view').innerHTML=h;
   $('view').querySelectorAll('[data-p]').forEach(q=>q.onclick=()=>{page+=+q.dataset.p;draw()});
@@ -181,6 +187,19 @@ function table(d,time){
  }
  sel.forEach(s=>s.onchange=filter);$('q').oninput=filter;$('p').onclick=()=>{page--;draw()};$('x').onclick=()=>{page++;draw()};filter();
 }
+new MutationObserver(()=>{for(const t of $('view').querySelectorAll('table:not([data-c])')){t.dataset.c=1;let h=[];
+ for(const tr of t.rows){const c=[...tr.cells];
+  if(c[0]?.tagName=='TH'||tr.className=='head'){h=c.flatMap(x=>Array(x.colSpan).fill(x.textContent.normalize('NFC').toLowerCase()));continue}
+  let p=0;for(const x of c){const k=h[p]||'',v=x.textContent.trim();p+=x.colSpan;
+   if(!v)continue;const num=parseFloat(v.replace(/\./g,'').replace(',','.'));
+   if(k.includes('%'))x.className+=num>=100?' ok':num>0?' mid':' con';
+   else if(k.startsWith('mã'))x.className+=' ma';
+   else if(k.includes('còn lại'))x.className+=num>0?' con':' ok';
+   else if(k.includes('đã nhập')||k.includes('nhập kho (')||k.includes('tồn kho'))x.className+=' ok';
+   else if(k.includes('thực tế'))x.className+=' tt';
+   else if(k.includes('giá trị'))x.className+=' tien';
+   else if(k.startsWith('sl')||k.includes('số lượng')||k.includes('khối lượng'))x.className+=' sl';
+  }}}}).observe($('view'),{childList:true});
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
  if(meta.enc)pass=prompt('Mật khẩu:')||'';
  meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.title;b.onclick=()=>show(i);$('nav').append(b)});show(0)})();
