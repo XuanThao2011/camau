@@ -178,7 +178,7 @@ function table(d,time){
   const end=d.head.findIndex(h=>nm(h)=='column1'),keep=d.head.map((h,i)=>bo.includes(nm(h))||(end>=0&&i>=end)?-1:i).filter(i=>i>=0);
   d={head:keep.map(i=>d.head[i]),rows:d.rows.map(r=>keep.map(i=>r[i]))};
  }
- const AN=meta.tabs[cur].title=='BCSX'?['đánhgiá','côngđoạn','địnhmức8h','khosx']:cur?[]:['công đoạn 1','công đoạn 2','công đoạn 3','công đoạn 4','bv tham khảo','kho'],keep=d.head.map((h,i)=>!cur&&cur==0&&AN.map(x=>x.replace(/\s+/g,'')).includes(h.normalize('NFC').replace(/\s+/g,'').toLowerCase())?-1:i).filter(i=>i>=0);
+ const AN=meta.tabs[cur].title=='BCSX'?['đánhgiá','côngđoạn','địnhmức8h','khốilượng','khosx']:cur?[]:['công đoạn 1','công đoạn 2','công đoạn 3','công đoạn 4','bv tham khảo','kho'],keep=d.head.map((h,i)=>!cur&&cur==0&&AN.map(x=>x.replace(/\s+/g,'')).includes(h.normalize('NFC').replace(/\s+/g,'').toLowerCase())?-1:i).filter(i=>i>=0);
  d={head:keep.map(i=>d.head[i]),rows:d.rows.map(r=>keep.map(i=>r[i]))};
  const f=['DỰ ÁN','HẠNG MỤC','TÊN CỤM CHI TIẾT'].map(n=>d.head.indexOf(n)).filter(x=>x>=0);
  let page=0,rows=d.rows;
@@ -214,5 +214,5 @@ new MutationObserver(()=>{for(const t of $('view').querySelectorAll('table:not([
   }}}}).observe($('view'),{childList:true});
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
  if(meta.enc)pass=prompt('Mật khẩu:')||'';
- meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.title;b.onclick=()=>show(i);$('nav').append(b)});show(0)})();
+ meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.title=='Bom ban hành'?'Bom':t.title;b.onclick=()=>show(i);$('nav').append(b)});show(0)})();
 </script></html>
