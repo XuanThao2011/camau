@@ -383,7 +383,7 @@ new MutationObserver(freeze).observe($('view'),{childList:true});addEventListene
 function maCT(){for(const t of $('view').querySelectorAll('table')){const used=[],cols=new Set();
  [...t.rows].forEach((r,y)=>{let x=0;for(const c of r.cells){while(used[y]?.[x])x++;
   for(let i=1;i<c.rowSpan;i++)for(let j=0;j<c.colSpan;j++)(used[y+i]??=[])[x+j]=1;
-  if(/mã\s*(số\s*)?(chi\s*tiết|ct(?!\p{L}))/u.test(c.textContent.normalize('NFC').toLowerCase())&&c.textContent.length<40)cols.add(x);
+  if(/mã\s*(số\s*)?(chi\s*tiết|ct(?!\p{L}))/u.test(c.textContent.normalize('NFC').toLowerCase())&&c.textContent.length<40||meta?.tabs[cur]?.title=='VTTH - Kho'&&c.tagName=='TH'&&c.textContent.normalize('NFC').trim()=='Mã')cols.add(x);
   if(cols.has(x)&&c.colSpan==1){c.style.setProperty('white-space','nowrap','important');c.style.setProperty('text-align','center','important');c.style.setProperty('max-width','none','important')}
   x+=c.colSpan}})}}
 new MutationObserver(maCT).observe($('view'),{childList:true,subtree:true});
