@@ -72,6 +72,28 @@ td.ma{white-space:nowrap;max-width:none}.grid.kh th,.grid.kh td{max-width:none}.
 .tong::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);animation:tongShine 3s ease-in-out infinite}
 @keyframes tongShine{0%{left:-60%}55%,100%{left:130%}}@keyframes tongIn{from{opacity:0;transform:translateY(10px) scale(.95)}}
 @media(prefers-reduced-motion:reduce){.tong,.tong::after{animation:none}}
+/* giao diện nâng cấp */
+.duo .col{min-width:33px!important}
+.card{border-top:0;border-radius:14px;box-shadow:0 4px 18px rgba(0,78,82,.10);animation:vao .45s ease-out}
+.card>h2{background:linear-gradient(100deg,#00565a,#009294 70%,#14b8a6);color:#fff;border-bottom:3px solid #ffd45c}.card>h2 button{background:#fff;color:#00666a}
+.kpi{border-radius:12px;transition:transform .2s,box-shadow .2s}.kpi:hover{transform:translateY(-5px);box-shadow:0 10px 22px rgba(0,60,70,.18)}
+.col>div{transform-origin:bottom;animation:cot .8s cubic-bezier(.2,.8,.2,1)}.col>div>div{border-radius:4px 4px 0 0}.col:hover>div{filter:brightness(1.12) saturate(1.2)}
+svg rect{transition:opacity .15s}svg rect:hover{opacity:.75}
+.donut{animation:xoay .9s ease-out;filter:drop-shadow(0 6px 10px rgba(0,0,0,.15))}
+.wrap table tr:not(.plan):not(.total):hover td:not(.sumcol){background:#e0f7f5}
+#bar select,#bar input,#bar button{border-radius:8px;transition:border-color .2s,box-shadow .2s}#bar select:hover,#bar input:focus,#bar button:hover{border-color:#009294;box-shadow:0 0 0 3px rgba(0,146,148,.18)}
+#grp button,nav button{transition:transform .18s,background-color .18s,box-shadow .18s}
+@media(min-width:900px){
+header{background:linear-gradient(180deg,#003f45,#00666a 55%,#008c86);border-right:0;box-shadow:4px 0 18px rgba(0,40,45,.25);z-index:6}
+header img{background:#fff;border-radius:14px;padding:8px;width:130px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+header h1{color:#fff}
+header #grp button{background:linear-gradient(90deg,#e30613,#ff4d3d);border:0;box-shadow:0 4px 10px rgba(0,0,0,.22)}
+header nav button{background:transparent;color:#e6fffb}
+header nav button:hover{background:rgba(255,255,255,.16);color:#fff;transform:translateX(5px)}
+header nav button.on,header nav button.on:hover{background:#fff;color:#00565a;box-shadow:inset 5px 0 0 #ffb800,0 5px 14px rgba(0,0,0,.25)}
+header #who{color:#fff}header #who span{color:#ffe08a!important}}
+@keyframes vao{from{opacity:0;transform:translateY(14px)}}@keyframes cot{from{transform:scaleY(0)}}@keyframes xoay{from{transform:rotate(-120deg) scale(.7);opacity:0}}
+@media(prefers-reduced-motion:reduce){.card,.col>div,.donut{animation:none}.kpi,nav button{transition:none}}
 </style>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
