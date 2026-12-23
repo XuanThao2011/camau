@@ -65,6 +65,7 @@ nav button{text-align:left;border-radius:8px;border:0;padding:8px 14px;font-size
 #who{margin:auto 0 0;text-align:center;align-self:center!important;font-size:13px}}
 .wrap:has(.grid.kh){padding:0}.grid.kh th,.grid.kh td{white-space:nowrap}.wrap .grid.kh .fz{position:sticky;z-index:2}.wrap .grid.kh th.fz{z-index:4}.grid.kh td.fz{background:#fff}.wrap .grid.kh tr.plan td.fz{z-index:3}.grid.kh .fzl{box-shadow:inset -3px 0 0 var(--blue)}
 #who{text-align:center}
+td.ma{white-space:nowrap}.wrap .grid.kh .sumcol{position:sticky;right:0;z-index:3;background:var(--navy)!important;color:#fff!important;font-weight:700!important;font-size:16px!important;border-left:3px solid var(--red)}.wrap .grid.kh th.sumcol{z-index:5;color:#ffe08a!important}.wrap .grid.kh tr.plan td.sumcol{z-index:4;color:#ffe08a!important}
 </style>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
@@ -312,12 +313,12 @@ function table(d,time){
   const n=Math.max(1,Math.ceil(rows.length/200));page=Math.min(Math.max(page,0),n-1);
   $('info').textContent=`${rows.length.toLocaleString('vi')} dòng · trang ${page+1}/${n}`;
   $('view').innerHTML='<table class="grid"><tr>'+d.head.map((h,i)=>`<th style="text-align:${al[i]}${nw[i]}">${esc(h)}</th>`).join('')+'</tr>'+rows.slice(page*200,page*200+200).map(r=>'<tr>'+r.map((v,i)=>`<td style="text-align:${al[i]}${nw[i]}">${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
-  if(KH&&sel.some(x=>x.value)){
-   const items=d.head.map((h,i)=>[h,i]).filter(([h,i])=>i>pb&&!/^tổng/.test(low[i])).map(([h,i])=>[h,rows.reduce((a,r)=>a+val(r[i]),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  if(KH){const tot=r=>r.some(v=>String(v).trim().normalize('NFC').toUpperCase()=='KẾ HOẠCH'),base=rows.every(tot)?rows:rows.filter(r=>!tot(r));
+   const items=d.head.map((h,i)=>[h,i]).filter(([h,i])=>i>pb&&!/^tổng/.test(low[i])).map(([h,i])=>[h,base.reduce((a,r)=>a+val(r[i]),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
    const top=items.slice(0,7),rest=items.slice(7).reduce((a,x)=>a+x[1],0);if(rest)top.push(['Chi phí còn lại',rest]);
    const total=top.reduce((a,x)=>a+x[1],0),C=['#2563eb','#f59e0b','#10b981','#7c3aed','#dc2626','#0891b2','#db2777','#98a2b3'];let p=0;
    const stops=top.map((x,i)=>{const a=p;p+=x[1]/total*100;return `${C[i]} ${a}% ${p}%`});
-   const name=sel.filter(x=>x.value).map(x=>x.value).join(' · ');
+   const name=sel.filter(x=>x.value).map(x=>x.value).join(' · ')||'Tất cả';
    $('view').insertAdjacentHTML('afterbegin',`<section class="card" style="margin:12px"><h2>Cơ cấu chi phí: ${esc(name)}</h2>`+(total?`<div class="pie" style="padding:16px"><div class="donut" style="width:220px;height:220px;border-radius:50%;background:conic-gradient(${stops})"></div><div>`+top.map((x,i)=>`<p><i class="dot" style="background:${C[i]}"></i>${esc(x[0])}: <b>${x[1].toLocaleString('vi')}</b> (${(x[1]/total*100).toFixed(1).replace('.',',')}%)</p>`).join('')+`<p><b>Tổng: ${total.toLocaleString('vi')}</b></p></div></div>`:'<div class="note">Không có chi phí.</div>')+'</section>');
   }
   $('view').scrollTop=0;
@@ -343,6 +344,7 @@ function freeze(){if(meta?.tabs[cur]?.title!='KH CP')return;
  const t=$('view').querySelector('table.grid');if(!t)return;
  const n=[...t.rows[0].cells].findIndex(c=>c.textContent.trim().normalize('NFC').toLowerCase()=='phân bổ')+1;if(!n)return;
  t.classList.add('kh');
+ const z=[...t.rows[0].cells].findIndex(c=>c.textContent.trim().normalize('NFC').toLowerCase()=='tổng cp');if(z>=0)[...t.rows].forEach(r=>r.cells[z]?.classList.add('sumcol'));
  const w=[...t.rows[0].cells].slice(0,n).map(c=>c.offsetWidth),ok=w.reduce((a,b)=>a+b,0)<$('view').clientWidth*.75;
  [...t.rows].forEach((r,k)=>{let x=0;[...r.cells].slice(0,n).forEach((c,i)=>{c.classList.toggle('fz',ok);c.classList.toggle('fzl',ok&&i==n-1);c.style.left=ok?x+'px':'';x+=w[i]})})}
 new MutationObserver(freeze).observe($('view'),{childList:true});addEventListener('resize',freeze);
