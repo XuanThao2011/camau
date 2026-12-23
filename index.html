@@ -44,8 +44,10 @@ td.con{font-weight:700;font-size:16px;color:#d92d20}td.tien{font-weight:700;colo
 .range{flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-weight:600}
 .pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}.pair .col{min-width:34px}.pair .cols{gap:6px}.pair .pie{flex-direction:column;gap:8px}.pair .pie p{margin:4px 0}
 @media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
+#who{margin-left:auto;align-self:center!important;flex:none;text-align:right;white-space:nowrap;font-weight:600;color:var(--navy);font-size:15px;line-height:1.7}
+@media(max-width:700px){header{flex-wrap:wrap}#who{width:100%;font-size:13px}}
 </style>
-<header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><nav id="nav"></nav></div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
+<header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><nav id="nav"></nav></div><div id="who">Ngày: <span id="today"></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let meta,pass='',cur=0;const cache={};
@@ -212,6 +214,7 @@ new MutationObserver(()=>{for(const t of $('view').querySelectorAll('table:not([
    else if(k.includes('giá trị'))x.className+=' tien';
    else if(k.startsWith('sl')||k.includes('số lượng')||k.includes('khối lượng'))x.className+=' sl';
   }}}}).observe($('view'),{childList:true});
+$('today').textContent=new Date().toLocaleDateString('en-GB');
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
  if(meta.enc)pass=prompt('Mật khẩu:')||'';
  meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.title=='Bom ban hành'?'Bom':t.title;b.onclick=()=>show(i);$('nav').append(b)});show(0)})();
