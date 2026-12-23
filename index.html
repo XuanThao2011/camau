@@ -63,6 +63,8 @@ header h1+#grp{display:contents}header>div:not(#who){display:flex;flex-direction
 #grp button{text-align:left;padding:8px 12px;font-size:14px;background:var(--red);color:#fff;margin-top:8px}
 nav button{text-align:left;border-radius:8px;border:0;padding:8px 14px;font-size:14px;white-space:normal}nav button[hidden]{display:block}
 #who{margin:auto 0 0;text-align:center;align-self:center!important;font-size:13px}}
+.wrap:has(.grid.kh){padding:0}.grid.kh th,.grid.kh td{white-space:nowrap}.wrap .grid.kh .fz{position:sticky;z-index:2}.wrap .grid.kh th.fz{z-index:4}.grid.kh td.fz{background:#fff}.wrap .grid.kh tr.plan td.fz{z-index:3}.grid.kh .fzl{box-shadow:inset -3px 0 0 var(--blue)}
+#who{text-align:center}
 </style>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
@@ -159,17 +161,21 @@ function move(d,time){
  const tb=(h,r)=>'<table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(l=>'<tr>'+l.map((v,i)=>`<td class="${i&&/^-?[\d.,]+$/.test(v)?'n':''}">${v}</td>`).join('')+'</tr>').join('')+'</table>';
  const box=(t,c)=>`<section class="card"><h2>${t}</h2>${c}</section>`;
  const head=['Số lượng','Giá trị SAP (VND)','Giá trị thực tế (VND)'].concat(gh?['Khối lượng (tấn)']:[]);
- const cells=s=>[f1(s[0]),f(s[1]),f(s[2])].concat(gh?[f1(s[3])]:[]);
+ const money=v=>(Math.abs(v)>=1e9?f2(v/1e9)+' tỷ':f2(v/1e6)+' triệu'),f2=v=>v.toLocaleString('vi',{maximumFractionDigits:2});
+ const cells=s=>[gh?f(s[0]):f1(s[0]),f(s[1]),f(s[2])].concat(gh?[f1(s[3])]:[]);
  function draw(){
   const q=$('q').value.toLowerCase(),base=d.rows.filter(x=>(!$('g').value||x[3]==$('g').value)&&(x[1]+' '+x[2]).toLowerCase().includes(q));
   const r=base.filter(x=>!$('m').value||x[0]==$('m').value),t=sum(r);
   const by={};for(const x of r)(by[x[1]]??=[]).push(x);
   const list=Object.values(by).map(a=>[a,sum(a)]).sort((a,b)=>b[1][2]-a[1][2]);
   const ms=months.map(m=>[m,sum(base.filter(x=>x[0]==m))]);
-  $('view').innerHTML=box('Tổng quan',`<div class="kpis">`+cells(t).map((v,i)=>`<div class="kpi"><span>${head[i].toUpperCase()}</span><b>${v}</b></div>`).join('')+`<div class="kpi"><span>SỐ MÃ</span><b>${f(list.length)}</b></div></div>`)
+  const byType=ms=>{const G=['201+202','Z17+Z18'],n=v=>`<td class="n">${v}</td>`;
+   return '<table><tr><th rowspan="2">Tháng</th><th rowspan="2">Số lượng</th><th colspan="3" style="text-align:center">Giá trị SAP (VND)</th><th colspan="3" style="text-align:center">Giá trị thực tế (VND)</th></tr><tr>'+['Tổng',...G,'Tổng',...G].map(x=>`<th style="text-align:right">${x}</th>`).join('')+'</tr>'+ms.map(([m,s])=>{const p=G.map(g=>sum(base.filter(x=>x[0]==m&&x[3]==g)));return `<tr><td>${ml(m)}</td>`+n(f1(s[0]))+[1,2].map(i=>n(`<b>${f(s[i])}</b>`)+p.map(q=>n(f(q[i]))).join('')).join('')+'</tr>'}).join('')+'</table>'};
+  $('view').innerHTML=box('Tổng quan',`<div class="kpis">`+cells(t).map((v,i)=>`<div class="kpi"><span>${head[i].replace(' (VND)','').toUpperCase()}</span><b>${i==1||i==2?money(t[i]):v}</b></div>`).join('')+`<div class="kpi"><span>SỐ MÃ</span><b>${f(list.length)}</b></div></div>`)
    +box('Theo '+(gh?'dạng giao hàng':'nhóm'),tb([gh?'Dạng':'Nhóm',...head],groups.map(g=>[esc(g),...cells(sum(r.filter(x=>x[3]==g)))])))
-   +(gh?'<div class="pair">'+columns('Giao hàng theo SAP (tỷ đồng)',base,months,groups,5,1e9)+donut('Cơ cấu giá trị SAP',r,groups,5)+'</div>'+'<div class="pair">'+columns('Giao hàng thực tế (tỷ đồng)',base,months,groups,6,1e9)+donut('Cơ cấu giá trị thực tế',r,groups,6)+'</div>'+columns('Khối lượng giao (tấn)',base,months,groups,7,1):columns('Số lượng xuất theo tháng',base,months,groups,4,1)+columns('Giá trị SAP (triệu đồng)',base,months,groups,5,1e6)+columns('Giá trị thực tế (triệu đồng)',base,months,groups,6,1e6))
-   +box('Bảng số liệu theo tháng',tb(['Tháng',...head],ms.map(([m,s])=>[ml(m),...cells(s)])))
+   +(gh?'<div class="pair">'+columns('Giao hàng theo SAP (tỷ đồng)',base,months,groups,5,1e9)+donut('Cơ cấu giá trị SAP',r,groups,5)+'</div>'+'<div class="pair">'+columns('Giao hàng thực tế (tỷ đồng)',base,months,groups,6,1e9)+donut('Cơ cấu giá trị thực tế',r,groups,6)+'</div>'+columns('Khối lượng giao (tấn)',base,months,groups,7,1):columns('Số lượng xuất theo tháng',base,months,groups,4,1)+'<div class="duo">'+columns('Giá trị SAP (triệu đồng)',base,months,groups,5,1e6)+columns('Giá trị thực tế (triệu đồng)',base,months,groups,6,1e6)+'</div>')
+   +box('Bảng số liệu theo tháng',gh?tb(['Tháng',...head],ms.map(([m,s])=>[ml(m),...cells(s)])):byType(ms))
+   +(gh?'':box('Top 10 mã có giá trị thực tế lớn nhất',tb(['STT','Mã','Tên',...head,'Tỷ trọng'],list.slice(0,10).map(([a,s],i)=>[i+1,esc(a[0][1]),esc(a[0][2]),...cells(s),t[2]?f1(s[2]/t[2]*100)+'%':'']))))
    +box('Chi tiết theo mã'+(list.length>500?' (500 mã giá trị lớn nhất)':''),tb(['Mã','Tên',...head],list.slice(0,500).map(([a,s])=>[esc(a[0][1]),esc(a[0][2]),...cells(s)])));
  }
  $('m').onchange=$('g').onchange=$('q').oninput=draw;draw();
@@ -206,14 +212,13 @@ function cp(data,time,m){
  const pie=`<div class="pie" style="padding:16px"><div class="donut" style="background:conic-gradient(${stops})"></div><div>`+d.pie.map((x,i)=>`<p><i class="dot" style="background:${PC[i%6]}"></i>${esc(x[0])}: <b>${f(x[1])}</b> tr.đ (${f(x[1]/total,1)})</p>`).join('')+'</div></div>';
  const nh=d.nhom,nm=nh.rows.filter(r=>r.slice(1).some(v=>v>0)),top=Math.max(1,...nm.map(r=>r.slice(1).reduce((s,v)=>s+(v||0),0)));
  const stack='<div class="note">'+nh.head.slice(1).map((n,i)=>`<i class="dot" style="background:${PC[i]}"></i>${esc(n)} &nbsp; `).join('')+'</div><div class="cols">'+nm.map(r=>`<div class="col" style="min-width:40px"><b>${f(Math.round(r.slice(1).reduce((s,v)=>s+(v||0),0)))}</b>`+r.slice(1).map((v,i)=>`<div title="${esc(nh.head[i+1])}: ${f(v)}" style="height:${(v||0)/top*240}px;background:${PC[i]}"></div>`).join('')+`<span>${esc(r[0].slice(0,3))}</span></div>`).join('')+'</div>';
- const xh={head:d.th.head.concat(d.xh.head.slice(1)),rows:d.th.rows.map(r=>r.concat((d.xh.rows.find(x=>x[0]==r[0])||[0,null,null]).slice(1)))};
  const months=d.th.rows.filter(r=>/^T\d/.test(r[0])),items=d.km.rows;
  $('bar').innerHTML=`<select id="mm"><option value="all">Tháng: Tất cả</option>`+data.km.head.slice(1).map((t,j)=>data.km.rows.some(r=>r[j+1]>0)?`<option value="${t}">Tháng ${t.slice(1)}</option>`:'').join('')+`</select><select id="km">${data.km.rows.map(r=>`<option>${esc(r[0])}</option>`).join('')}</select><span>${time}</span>`;
 $('mm').value=m;
  $('view').innerHTML=box('Báo cáo chi phí · '+esc(d.month),'<div class="kpis row">'+d.kpi.map(k=>`<div class="kpi"><span>${esc(k[0])}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('')+'</div>')
   +'<div class="duo">'+box('Xu hướng chi phí theo tháng',bars(months.map(r=>r[0]),months.map(r=>r[1]),months.map(r=>r[2])))
   +box('Cơ cấu chi phí theo nhóm qua các tháng (tr.đ)',stack)+'</div>'
-  +box('Tổng hợp theo tháng, xu hướng và dự báo',tb(xh))+box('Cơ cấu chi phí tháng',pie)+box('Bảng chi tiết theo khoản mục',tb(d.ct))
+  +box('Tổng hợp theo tháng',tb(d.th))+box('Cơ cấu chi phí tháng',pie)+box('Bảng chi tiết theo khoản mục',tb(d.ct))
   +box('Phân tích từng khoản mục (tr.đ)',tb(d.km));
  $('view').insertAdjacentHTML('beforeend','<div id="one"></div>');
  const one=()=>{const r=data.km.rows.find(x=>x[0]==CPKM);if(!r){$('one').innerHTML='';return}
@@ -272,26 +277,52 @@ function table(d,time){
   const end=d.head.findIndex(h=>nm(h)=='column1'),keep=d.head.map((h,i)=>bo.includes(nm(h))||(end>=0&&i>=end)?-1:i).filter(i=>i>=0);
   d={head:keep.map(i=>d.head[i]),rows:d.rows.map(r=>keep.map(i=>r[i]))};
  }
- const AN=meta.tabs[cur].title=='BCSX'?['đánhgiá','côngđoạn','địnhmức8h','khốilượng','khosx']:cur?[]:['công đoạn 1','công đoạn 2','công đoạn 3','công đoạn 4','bv tham khảo','kho'],keep=d.head.map((h,i)=>!cur&&cur==0&&AN.map(x=>x.replace(/\s+/g,'')).includes(h.normalize('NFC').replace(/\s+/g,'').toLowerCase())?-1:i).filter(i=>i>=0);
+ const AN=meta.tabs[cur].title=='BCSX'?['đánhgiá','côngđoạn','địnhmức8h','khốilượng','khosx']:cur?[]:['công đoạn 1','công đoạn 2','công đoạn 3','công đoạn 4','bv tham khảo','kho'],keep=d.head.map((h,i)=>AN.map(x=>x.replace(/\s+/g,'')).includes(h.normalize('NFC').replace(/\s+/g,'').toLowerCase())?-1:i).filter(i=>i>=0);
  d={head:keep.map(i=>d.head[i]),rows:d.rows.map(r=>keep.map(i=>r[i]))};
+ const al=d.head.map(()=>'');
+ if(meta.tabs[cur].title=='BCSX'){
+  const K=d.head.map(h=>h.normalize('NFC').replace(/\s+/g,'').toLowerCase()),used=K.indexOf('slthựcnhận');
+  const num=(v,n)=>{const x=Number(String(v).replace(/\./g,'').replace(',','.'));return String(v).trim()===''||isNaN(x)?v:x.toLocaleString('vi',{minimumFractionDigits:n,maximumFractionDigits:n})};
+  K.forEach((k,i)=>{let fm;
+   if(/^(từ|đến).*giờ/.test(k))fm=v=>String(v).replace(/^(\d{1,2}):(\d\d)(:\d\d(\.\d+)?)?$/,(m,h,p)=>h.padStart(2,'0')+':'+p);
+   else if(k=='địnhmức8h/ca')al[i]='center';
+   else if(used>=0&&i>=used&&['slthựcnhận','slsửdụng','slcònlại'].includes(k)){al[i]='right';fm=v=>num(v,2)}
+   else if(['slyc','lũykếđãsảnxuất','slsx','slcònlại'].includes(k)||k.startsWith('diệntích')){al[i]='right';fm=v=>num(v,0)}
+   if(fm)d.rows.forEach(r=>r[i]=fm(r[i]));
+  });
+ }
+ const KH=meta.tabs[cur].title=='KH CP',low=d.head.map(h=>h.normalize('NFC').trim().toLowerCase()),pb=low.indexOf('phân bổ');
+ const val=v=>Number(String(v).replace(/\./g,'').replace(',','.'))||0;
+ if(KH&&pb>=0)d.rows.forEach(r=>r.forEach((v,i)=>{if(i>pb&&String(v).trim()!=='')r[i]=Math.round(val(v)).toLocaleString('vi')}));
+ if(KH){const c=d.head.indexOf('Code');if(c>=0){al[c]='left';d.rows.forEach(r=>r[c]=String(r[c]).replace(/\./g,''))}}
+ const nw=d.head.map(h=>/mã\s*(số\s*)?chi\s*tiết/.test(h.normalize('NFC').toLowerCase())?';white-space:nowrap':'');
  const f=['DỰ ÁN','HẠNG MỤC','TÊN CỤM CHI TIẾT'].map(n=>d.head.indexOf(n)).filter(x=>x>=0);
+ if(KH)f.splice(0,f.length,...['mã số bp','tên phòng ban'].map(n=>low.indexOf(n)).filter(x=>x>=0));
  let page=0,rows=d.rows;
- $('bar').innerHTML=f.map(c=>`<select data-c="${c}"></select>`).join('')+'<input id="q" placeholder="Tìm mã, tên…"><button id="p">‹</button><span id="info"></span><button id="x">›</button><span>'+time+'</span>';
+ $('bar').innerHTML=f.map(c=>`<select data-c="${c}"></select>`).join('')+(KH?'':'<input id="q" placeholder="Tìm mã, tên…">')+'<button id="p">‹</button><span id="info"></span><button id="x">›</button><span>'+time+'</span>';
  const sel=[...$('bar').querySelectorAll('select')];
  function filter(){
   let r=d.rows;
   sel.forEach(s=>{const c=+s.dataset.c,old=s.value,opts=[...new Set(r.map(x=>x[c]))].filter(Boolean).sort();
    s.innerHTML=`<option value="">${esc(d.head[c])}: Tất cả</option>`+opts.map(o=>`<option>${esc(o)}</option>`).join('');
    s.value=opts.includes(old)?old:'';if(s.value)r=r.filter(x=>x[c]==s.value)});
-  const q=$('q').value.toLowerCase();rows=q?r.filter(x=>x.join(' ').toLowerCase().includes(q)):r;page=0;draw();
+  const q=$('q')?.value.toLowerCase();rows=q?r.filter(x=>x.join(' ').toLowerCase().includes(q)):r;page=0;draw();
  }
  function draw(){
   const n=Math.max(1,Math.ceil(rows.length/200));page=Math.min(Math.max(page,0),n-1);
   $('info').textContent=`${rows.length.toLocaleString('vi')} dòng · trang ${page+1}/${n}`;
-  $('view').innerHTML='<table class="grid"><tr>'+d.head.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+rows.slice(page*200,page*200+200).map(r=>'<tr>'+r.map(v=>`<td>${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
+  $('view').innerHTML='<table class="grid"><tr>'+d.head.map((h,i)=>`<th style="text-align:${al[i]}${nw[i]}">${esc(h)}</th>`).join('')+'</tr>'+rows.slice(page*200,page*200+200).map(r=>'<tr>'+r.map((v,i)=>`<td style="text-align:${al[i]}${nw[i]}">${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
+  if(KH&&sel.some(x=>x.value)){
+   const items=d.head.map((h,i)=>[h,i]).filter(([h,i])=>i>pb&&!/^tổng/.test(low[i])).map(([h,i])=>[h,rows.reduce((a,r)=>a+val(r[i]),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+   const top=items.slice(0,7),rest=items.slice(7).reduce((a,x)=>a+x[1],0);if(rest)top.push(['Chi phí còn lại',rest]);
+   const total=top.reduce((a,x)=>a+x[1],0),C=['#2563eb','#f59e0b','#10b981','#7c3aed','#dc2626','#0891b2','#db2777','#98a2b3'];let p=0;
+   const stops=top.map((x,i)=>{const a=p;p+=x[1]/total*100;return `${C[i]} ${a}% ${p}%`});
+   const name=sel.filter(x=>x.value).map(x=>x.value).join(' · ');
+   $('view').insertAdjacentHTML('afterbegin',`<section class="card" style="margin:12px"><h2>Cơ cấu chi phí: ${esc(name)}</h2>`+(total?`<div class="pie" style="padding:16px"><div class="donut" style="width:220px;height:220px;border-radius:50%;background:conic-gradient(${stops})"></div><div>`+top.map((x,i)=>`<p><i class="dot" style="background:${C[i]}"></i>${esc(x[0])}: <b>${x[1].toLocaleString('vi')}</b> (${(x[1]/total*100).toFixed(1).replace('.',',')}%)</p>`).join('')+`<p><b>Tổng: ${total.toLocaleString('vi')}</b></p></div></div>`:'<div class="note">Không có chi phí.</div>')+'</section>');
+  }
   $('view').scrollTop=0;
  }
- sel.forEach(s=>s.onchange=filter);$('q').oninput=filter;$('p').onclick=()=>{page--;draw()};$('x').onclick=()=>{page++;draw()};filter();
+ sel.forEach(s=>s.onchange=filter);if($('q'))$('q').oninput=filter;$('p').onclick=()=>{page--;draw()};$('x').onclick=()=>{page++;draw()};filter();
 }
 new MutationObserver(()=>{for(const t of $('view').querySelectorAll('table:not([data-c])')){t.dataset.c=1;let h=[];
  for(const tr of t.rows){const c=[...tr.cells];
@@ -308,6 +339,13 @@ new MutationObserver(()=>{for(const t of $('view').querySelectorAll('table:not([
   }}}}).observe($('view'),{childList:true});
 new MutationObserver(()=>{if(meta?.tabs[cur]?.title!='KH CP')return;
  $('view').querySelectorAll('tr:not(.plan)').forEach(r=>{const c=[...r.cells].find(x=>x.textContent.trim().normalize('NFC').toUpperCase()=='KẾ HOẠCH');if(c){r.classList.add('plan');c.classList.add('lbl')}})}).observe($('view'),{childList:true,subtree:true});
+function freeze(){if(meta?.tabs[cur]?.title!='KH CP')return;
+ const t=$('view').querySelector('table.grid');if(!t)return;
+ const n=[...t.rows[0].cells].findIndex(c=>c.textContent.trim().normalize('NFC').toLowerCase()=='phân bổ')+1;if(!n)return;
+ t.classList.add('kh');
+ const w=[...t.rows[0].cells].slice(0,n).map(c=>c.offsetWidth),ok=w.reduce((a,b)=>a+b,0)<$('view').clientWidth*.75;
+ [...t.rows].forEach((r,k)=>{let x=0;[...r.cells].slice(0,n).forEach((c,i)=>{c.classList.toggle('fz',ok);c.classList.toggle('fzl',ok&&i==n-1);c.style.left=ok?x+'px':'';x+=w[i]})})}
+new MutationObserver(freeze).observe($('view'),{childList:true});addEventListener('resize',freeze);
 $('today').textContent=new Date().toLocaleDateString('en-GB');
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
  if(meta.enc)pass=prompt('Mật khẩu:')||'';
