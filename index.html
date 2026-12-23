@@ -32,6 +32,9 @@ tr.head td{background:#cdebeb}td,th{padding:9px 12px}tbody tr:nth-child(even) td
 tr.total td,tbody tr.total:nth-child(even) td{background:#bfe3e3}
 .kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.kpi{border-top-width:5px;background:#f7fcfc}.kpi span{font-size:13px;color:#344054}.kpi b{font-size:30px}.kpi small{font-size:14px}
 @media(max-width:700px){header img{display:none}.bar,.wrap{padding-left:10px;padding-right:10px}select,#q{width:100%}}
+.cols{display:flex;gap:10px;align-items:flex-end;padding:10px 16px 14px;overflow-x:auto}.col{flex:1;min-width:48px;text-align:center}.col>div{max-width:46px;margin:0 auto}.col b{font-size:13px}.col span{display:block;font-size:13px;border-top:2px solid #98a2b3;padding-top:4px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}.pie{display:flex;gap:24px;align-items:center;justify-content:center;flex-wrap:wrap;padding:16px}
+.donut{width:200px;height:200px;border-radius:50%;-webkit-mask:radial-gradient(circle,#0000 52px,#000 53px);mask:radial-gradient(circle,#0000 52px,#000 53px)}
 </style>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><nav id="nav"></nav></div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
@@ -96,6 +99,19 @@ function dash(d,time){
  }
  $('bar').querySelectorAll('select,input').forEach(s=>s.onchange=()=>{page=0;draw()});draw();
 }
+const COLORS={'Nhúng kẽm':'#2563eb','Giao SO':'#f59e0b','Giao WBS':'#10b981','Tổn thương':'#98a2b3','201+202':'#10b981','Z17+Z18':'#f59e0b'};
+const color=(g,i)=>COLORS[g]||['#2563eb','#f59e0b','#10b981','#98a2b3','#7c3aed'][i%5];
+const legend=g=>'<div class="note">'+g.map((n,i)=>`<i class="dot" style="background:${color(n,i)}"></i>${esc(n)} &nbsp; `).join('')+'</div>';
+function columns(title,rows,months,groups,k,div){
+ const v=months.map(m=>groups.map(g=>rows.reduce((a,x)=>a+(x[0]==m&&x[3]==g?x[k]:0),0)/div));
+ const tot=v.map(a=>a.reduce((p,q)=>p+Math.max(0,q),0)),max=Math.max(...tot,1e-9),fm=n=>n.toLocaleString('vi',{maximumFractionDigits:1});
+ return `<section class="card"><h2>${title}</h2>${legend(groups)}<div class="cols">`+months.map((m,j)=>`<div class="col"><b>${fm(tot[j])}</b>`+groups.map((g,i)=>`<div title="${esc(g)}: ${fm(v[j][i])}" style="height:${Math.max(0,v[j][i])/max*220}px;background:${color(g,i)}"></div>`).reverse().join('')+`<span>${m.slice(5)}/${m.slice(2,4)}</span></div>`).join('')+'</div></section>';
+}
+function donut(title,rows,groups,k){
+ const v=groups.map(g=>Math.max(0,rows.reduce((a,x)=>a+(x[3]==g?x[k]:0),0))),t=v.reduce((a,b)=>a+b,0)||1;let p=0;
+ const stops=v.map((n,i)=>`${color(groups[i],i)} ${p}% ${p+=n/t*100}%`).join(',');
+ return `<section class="card"><h2>${title}</h2><div class="pie"><div class="donut" style="background:conic-gradient(${stops})"></div><div>`+groups.map((g,i)=>`<p><i class="dot" style="background:${color(g,i)}"></i>${esc(g)}: <b>${(v[i]/t*100).toFixed(1).replace('.',',')}%</b></p>`).join('')+'</div></div></section>';
+}
 function move(d,time){
  const gh=d.view=='gh',f=v=>Math.round(v).toLocaleString('vi'),f1=v=>v.toLocaleString('vi',{maximumFractionDigits:1});
  const months=[...new Set(d.rows.map(x=>x[0]))].sort(),groups=[...new Set(d.rows.map(x=>x[3]))].sort(),ml=m=>m.slice(5)+'/'+m.slice(0,4);
@@ -115,7 +131,8 @@ function move(d,time){
   const ms=months.map(m=>[m,sum(base.filter(x=>x[0]==m))]),max=Math.max(1,...ms.map(x=>x[1][2]));
   $('view').innerHTML=box('Tổng quan',`<div class="kpis">`+cells(t).map((v,i)=>`<div class="kpi"><span>${head[i].toUpperCase()}</span><b>${v}</b></div>`).join('')+`<div class="kpi"><span>SỐ MÃ</span><b>${f(list.length)}</b></div></div>`)
    +box('Theo '+(gh?'dạng giao hàng':'nhóm'),tb([gh?'Dạng':'Nhóm',...head],groups.map(g=>[esc(g),...cells(sum(r.filter(x=>x[3]==g)))])))
-   +box('Theo tháng',tb(['Tháng',...head,'Biểu đồ GT thực tế'],ms.map(([m,s])=>[ml(m),...cells(s),`<div style="height:10px;width:${Math.max(0,s[2]/max*220)}px;background:var(--blue)"></div>`])))
+   +(gh?columns('Giao hàng theo SAP (tỷ đồng)',base,months,groups,5,1e9)+columns('Giao hàng thực tế (tỷ đồng)',base,months,groups,6,1e9)+columns('Khối lượng giao (tấn)',base,months,groups,7,1)+'<div class="two">'+donut('Cơ cấu giá trị SAP',r,groups,5)+donut('Cơ cấu giá trị thực tế',r,groups,6)+'</div>':columns('Số lượng xuất theo tháng',base,months,groups,4,1)+columns('Giá trị SAP (triệu đồng)',base,months,groups,5,1e6)+columns('Giá trị thực tế (triệu đồng)',base,months,groups,6,1e6))
+   +box('Bảng số liệu theo tháng',tb(['Tháng',...head,'Biểu đồ GT thực tế'],ms.map(([m,s])=>[ml(m),...cells(s),`<div style="height:10px;width:${Math.max(0,s[2]/max*220)}px;background:var(--blue)"></div>`])))
    +box('Chi tiết theo mã'+(list.length>500?' (500 mã giá trị lớn nhất)':''),tb(['Mã','Tên',...head],list.slice(0,500).map(([a,s])=>[esc(a[0][1]),esc(a[0][2]),...cells(s)])));
  }
  $('m').onchange=$('g').onchange=$('q').oninput=draw;draw();
