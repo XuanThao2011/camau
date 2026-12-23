@@ -67,6 +67,11 @@ nav button{text-align:left;border-radius:8px;border:0;padding:8px 14px;font-size
 #who{text-align:center}
 td.ma{white-space:nowrap;max-width:none}.grid.kh th,.grid.kh td{max-width:none}.wrap .grid.kh .sumcol{position:sticky;right:0;z-index:3;background:var(--navy)!important;color:#fff!important;font-weight:700!important;font-size:16px!important;border-left:3px solid var(--red)}.wrap .grid.kh th.sumcol{z-index:5;color:#ffe08a!important}.wrap .grid.kh tr.plan td.sumcol{z-index:4;color:#ffe08a!important}
 .wrap tr.total td{background:var(--navy)!important;color:#fff!important;font-weight:700!important;font-size:16px!important;border-top:3px solid var(--red)}.wrap tr.total td:first-child{color:#ffe08a!important}
+.tong{position:relative;overflow:hidden;display:inline-block;min-width:300px;margin-top:10px;padding:12px 22px;border-radius:12px;background:linear-gradient(120deg,#00666a,#009294);border-left:6px solid var(--red);box-shadow:0 6px 18px rgba(0,102,106,.35);color:#fff;animation:tongIn .6s ease-out}
+.tong span{display:block;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;opacity:.9}.tong b{display:block;font-size:32px;line-height:1.25;color:#ffe08a}.tong small{font-size:14px;color:#fff}
+.tong::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);animation:tongShine 3s ease-in-out infinite}
+@keyframes tongShine{0%{left:-60%}55%,100%{left:130%}}@keyframes tongIn{from{opacity:0;transform:translateY(10px) scale(.95)}}
+@media(prefers-reduced-motion:reduce){.tong,.tong::after{animation:none}}
 </style>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
@@ -295,7 +300,7 @@ function table(d,time){
  }
  const KH=meta.tabs[cur].title=='KH CP',low=d.head.map(h=>h.normalize('NFC').trim().toLowerCase()),pb=low.indexOf('phân bổ');
  const val=v=>Number(String(v).replace(/\./g,'').replace(',','.'))||0;
- if(KH&&pb>=0)d.rows.forEach(r=>r.forEach((v,i)=>{if(i>pb&&String(v).trim()!=='')r[i]=Math.round(val(v)).toLocaleString('vi')}));
+ if(KH&&pb>=0)d.rows.forEach(r=>(r.raw=r.slice()).forEach((v,i)=>{if(i>pb&&String(v).trim()!=='')r[i]=Math.round(val(v)).toLocaleString('vi')}));
  if(KH){const c=d.head.indexOf('Code');if(c>=0){al[c]='left';d.rows.forEach(r=>r[c]=String(r[c]).replace(/\./g,''))}}
  if(meta.tabs[cur].title=='Khối lượng')d.head.forEach((h,i)=>{if(!h.normalize('NFC').toLowerCase().includes('khối lượng'))return;al[i]='right';
   d.rows.forEach(r=>{const x=Number(String(r[i]).replace(/\./g,'').replace(',','.'));if(String(r[i]).trim()!==''&&!isNaN(x))r[i]=Math.round(x).toLocaleString('vi')})});
@@ -317,12 +322,12 @@ function table(d,time){
   $('info').textContent=`${rows.length.toLocaleString('vi')} dòng · trang ${page+1}/${n}`;
   $('view').innerHTML='<table class="grid"><tr>'+d.head.map((h,i)=>`<th style="text-align:${al[i]}${nw[i]}">${esc(h)}</th>`).join('')+'</tr>'+rows.slice(page*200,page*200+200).map(r=>'<tr>'+r.map((v,i)=>`<td style="text-align:${al[i]}${nw[i]}">${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
   if(KH){const tot=r=>r.some(v=>['KẾ HOẠCH','TỔNG CỘNG'].includes(String(v).trim().normalize('NFC').toUpperCase())),base=rows.every(tot)?rows:rows.filter(r=>!tot(r));
-   const items=d.head.map((h,i)=>[h,i]).filter(([h,i])=>i>pb&&!/^tổng/.test(low[i])).map(([h,i])=>[h,base.reduce((a,r)=>a+val(r[i]),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+   const items=d.head.map((h,i)=>[h,i]).filter(([h,i])=>i>pb&&!/^tổng/.test(low[i])).map(([h,i])=>[h,base.reduce((a,r)=>a+val((r.raw||r)[i]),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
    const top=items.slice(0,7),rest=items.slice(7).reduce((a,x)=>a+x[1],0);if(rest)top.push(['Chi phí còn lại',rest]);
    const total=top.reduce((a,x)=>a+x[1],0),C=['#2563eb','#f59e0b','#10b981','#7c3aed','#dc2626','#0891b2','#db2777','#98a2b3'];let p=0;
    const stops=top.map((x,i)=>{const a=p;p+=x[1]/total*100;return `${C[i]} ${a}% ${p}%`});
    const name=sel.filter(x=>x.value).map(x=>x.value).join(' · ')||'Tất cả';
-   $('view').insertAdjacentHTML('afterbegin',`<section class="card" style="margin:12px"><h2>Cơ cấu chi phí: ${esc(name)}</h2>`+(total?`<div class="pie" style="padding:16px"><div class="donut" style="width:220px;height:220px;border-radius:50%;background:conic-gradient(${stops})"></div><div>`+top.map((x,i)=>`<p><i class="dot" style="background:${C[i]}"></i>${esc(x[0])}: <b>${x[1].toLocaleString('vi')}</b> (${(x[1]/total*100).toFixed(1).replace('.',',')}%)</p>`).join('')+`<p><b>Tổng: ${total.toLocaleString('vi')}</b></p></div></div>`:'<div class="note">Không có chi phí.</div>')+'</section>');
+   $('view').insertAdjacentHTML('afterbegin',`<section class="card" style="margin:12px"><h2>Cơ cấu chi phí: ${esc(name)}</h2>`+(total?`<div class="pie" style="padding:16px"><div class="donut" style="width:220px;height:220px;border-radius:50%;background:conic-gradient(${stops})"></div><div>`+top.map((x,i)=>`<p><i class="dot" style="background:${C[i]}"></i>${esc(x[0])}: <b>${Math.round(x[1]).toLocaleString('vi')}</b> (${(x[1]/total*100).toFixed(1).replace('.',',')}%)</p>`).join('')+`<div class="tong"><span>Tổng chi phí</span><b>${Math.round(total).toLocaleString('vi')}<small> VND</small></b></div></div></div>`:'<div class="note">Không có chi phí.</div>')+'</section>');
   }
   $('view').scrollTop=0;
  }
