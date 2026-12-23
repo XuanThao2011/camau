@@ -19,6 +19,19 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
 th,tr.head td{background:#e3f3f3;color:var(--navy);font-weight:600}tbody tr:hover td{background:#f2fafa}
 tr.total td{background:#d2eded;font-weight:700}td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .grid{background:#fff;border:1px solid var(--line);border-radius:10px}.grid th{position:sticky;top:0}
+
+body{font-size:15px;color:#101828}header img{height:70px}h1{font-size:23px}
+nav button{font-size:15px;padding:10px 18px;border-radius:8px 8px 0 0}nav button:hover{background:#e3f3f3}nav button.on{background:var(--blue);color:#fff}
+.bar{gap:12px;background:#fff;border-bottom:1px solid #cfd6e0;margin-bottom:14px;color:#344054}
+input,select,.bar button{font-size:15px;min-height:42px;border:1.5px solid #98a2b3}select{min-width:190px}#q{min-width:240px}
+input:focus,select:focus{outline:3px solid #00929455;border-color:var(--blue)}
+button{cursor:pointer}.bar button,h2 button{font-weight:600;color:var(--navy)}h2 button{font-size:16px;padding:4px 16px;border:1.5px solid var(--blue);border-radius:6px;background:#fff}
+.card{max-height:80vh;overflow:auto;border-color:#cfd6e0}.card h2{font-size:17px;background:#e3f3f3}
+th{background:var(--navy);color:#fff;position:sticky;top:0;white-space:nowrap;font-size:14px}
+tr.head td{background:#cdebeb}td,th{padding:9px 12px}tbody tr:nth-child(even) td,.grid tr:nth-child(even) td{background:#f5f8fa}tbody tr:hover td,.grid tr:hover td{background:#fff3c4}
+tr.total td,tbody tr.total:nth-child(even) td{background:#bfe3e3}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.kpi{border-top-width:5px;background:#f7fcfc}.kpi span{font-size:13px;color:#344054}.kpi b{font-size:30px}.kpi small{font-size:14px}
+@media(max-width:700px){header img{display:none}.bar,.wrap{padding-left:10px;padding-right:10px}select,#q{width:100%}}
 </style>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><nav id="nav"></nav></div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
@@ -46,6 +59,7 @@ async function show(i){
   $('bar').textContent=time;
   $('view').innerHTML=d.blocks.map(card).join('');$('view').scrollTop=0;
  }else if(d.type=='dash')dash(d,time);else if(d.type=='move')move(d,time);else table(d,time);
+ const z=document.createElement('button');z.textContent='↺ Đặt lại bộ lọc';z.onclick=()=>show(i);$('bar').append(z);
 }
 function dash(d,time){
  const names=['Dự án','Hạng mục','Cụm chi tiết'],num=v=>v.toLocaleString('vi',{maximumFractionDigits:1}),pc=(a,b)=>b?(Math.min(1,a/b)*100).toFixed(1).replace('.',',')+'%':'0%';
