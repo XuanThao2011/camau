@@ -314,7 +314,7 @@ function table(d,time){
   const n=Math.max(1,Math.ceil(rows.length/200));page=Math.min(Math.max(page,0),n-1);
   $('info').textContent=`${rows.length.toLocaleString('vi')} dòng · trang ${page+1}/${n}`;
   $('view').innerHTML='<table class="grid"><tr>'+d.head.map((h,i)=>`<th style="text-align:${al[i]}${nw[i]}">${esc(h)}</th>`).join('')+'</tr>'+rows.slice(page*200,page*200+200).map(r=>'<tr>'+r.map((v,i)=>`<td style="text-align:${al[i]}${nw[i]}">${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
-  if(KH){const tot=r=>r.some(v=>String(v).trim().normalize('NFC').toUpperCase()=='KẾ HOẠCH'),base=rows.every(tot)?rows:rows.filter(r=>!tot(r));
+  if(KH){const tot=r=>r.some(v=>['KẾ HOẠCH','TỔNG CỘNG'].includes(String(v).trim().normalize('NFC').toUpperCase())),base=rows.every(tot)?rows:rows.filter(r=>!tot(r));
    const items=d.head.map((h,i)=>[h,i]).filter(([h,i])=>i>pb&&!/^tổng/.test(low[i])).map(([h,i])=>[h,base.reduce((a,r)=>a+val(r[i]),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
    const top=items.slice(0,7),rest=items.slice(7).reduce((a,x)=>a+x[1],0);if(rest)top.push(['Chi phí còn lại',rest]);
    const total=top.reduce((a,x)=>a+x[1],0),C=['#2563eb','#f59e0b','#10b981','#7c3aed','#dc2626','#0891b2','#db2777','#98a2b3'];let p=0;
@@ -340,7 +340,7 @@ new MutationObserver(()=>{for(const t of $('view').querySelectorAll('table:not([
    else if(k.startsWith('sl')||k.includes('số lượng')||k.includes('khối lượng'))x.className+=' sl';
   }}}}).observe($('view'),{childList:true});
 new MutationObserver(()=>{if(meta?.tabs[cur]?.title!='KH CP')return;
- $('view').querySelectorAll('tr:not(.plan)').forEach(r=>{const c=[...r.cells].find(x=>x.textContent.trim().normalize('NFC').toUpperCase()=='KẾ HOẠCH');if(c){r.classList.add('plan');c.classList.add('lbl')}})}).observe($('view'),{childList:true,subtree:true});
+ $('view').querySelectorAll('tr:not(.plan)').forEach(r=>{const c=[...r.cells].find(x=>['KẾ HOẠCH','TỔNG CỘNG'].includes(x.textContent.trim().normalize('NFC').toUpperCase()));if(c){r.classList.add('plan');c.classList.add('lbl')}})}).observe($('view'),{childList:true,subtree:true});
 function freeze(){if(meta?.tabs[cur]?.title!='KH CP')return;
  const t=$('view').querySelector('table.grid');if(!t)return;
  const n=[...t.rows[0].cells].findIndex(c=>c.textContent.trim().normalize('NFC').toLowerCase()=='phân bổ')+1;if(!n)return;
@@ -349,6 +349,13 @@ function freeze(){if(meta?.tabs[cur]?.title!='KH CP')return;
  const w=[...t.rows[0].cells].slice(0,n).map(c=>c.offsetWidth),ok=w.reduce((a,b)=>a+b,0)<$('view').clientWidth*.75;
  [...t.rows].forEach((r,k)=>{let x=0;[...r.cells].slice(0,n).forEach((c,i)=>{c.classList.toggle('fz',ok);c.classList.toggle('fzl',ok&&i==n-1);c.style.left=ok?x+'px':'';x+=w[i]})})}
 new MutationObserver(freeze).observe($('view'),{childList:true});addEventListener('resize',freeze);
+function maCT(){for(const t of $('view').querySelectorAll('table')){const used=[],cols=new Set();
+ [...t.rows].forEach((r,y)=>{let x=0;for(const c of r.cells){while(used[y]?.[x])x++;
+  for(let i=1;i<c.rowSpan;i++)for(let j=0;j<c.colSpan;j++)(used[y+i]??=[])[x+j]=1;
+  if(/mã\s*(số\s*)?(chi\s*tiết|ct(?!\p{L}))/u.test(c.textContent.normalize('NFC').toLowerCase())&&c.textContent.length<40)cols.add(x);
+  if(cols.has(x)&&c.colSpan==1){c.style.setProperty('white-space','nowrap','important');c.style.setProperty('text-align','center','important');c.style.setProperty('max-width','none','important')}
+  x+=c.colSpan}})}}
+new MutationObserver(maCT).observe($('view'),{childList:true,subtree:true});
 $('today').textContent=new Date().toLocaleDateString('en-GB');
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
  if(meta.enc)pass=prompt('Mật khẩu:')||'';
