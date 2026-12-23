@@ -46,8 +46,9 @@ td.con{font-weight:700;font-size:16px;color:#d92d20}td.tien{font-weight:700;colo
 @media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
 #who{margin-left:auto;align-self:center!important;flex:none;text-align:right;white-space:nowrap;font-weight:600;color:var(--navy);font-size:15px;line-height:1.7}
 @media(max-width:700px){header{flex-wrap:wrap}#who{width:100%;font-size:13px}}
+#grp{display:flex;gap:8px;margin-bottom:6px}#grp button{font:700 16px "Segoe UI",Arial;padding:7px 28px;border:2px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy)}#grp button.on{background:var(--navy);color:#fff}
 </style>
-<header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><nav id="nav"></nav></div><div id="who">Ngày: <span id="today"></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
+<header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who">Ngày: <span id="today"></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let meta,pass='',cur=0;const cache={};
@@ -61,7 +62,12 @@ async function load(i){
  }
  return cache[i]=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
+const QL=['KH CP','BC CP','VTTH - Kho','Giao Hàng'],GRP=['Quản lý','Sản xuất'];
+const group=i=>QL.includes(meta.tabs[i].title)?0:1,rank=i=>group(i)?i:QL.indexOf(meta.tabs[i].title);
+const first=g=>meta.tabs.map((t,i)=>i).filter(i=>group(i)==g).sort((a,b)=>rank(a)-rank(b))[0];
 async function show(i){
+ [...$('grp').children].forEach((x,g)=>x.className=group(i)==g?'on':'');
+ [...$('nav').children].forEach((x,j)=>x.hidden=group(j)!=group(i));
  cur=i;[...$('nav').children].forEach((x,j)=>x.className=i==j?'on':'');
  $('bar').innerHTML='';$('view').textContent='Đang tải…';
  let d;try{d=await load(i)}catch(e){
@@ -72,7 +78,7 @@ async function show(i){
  if(d.type=='report'){
   $('bar').textContent=time;
   $('view').innerHTML=d.blocks.map(card).join('');$('view').scrollTop=0;
- }else if(d.type=='dash')dash(d,time);else if(d.type=='move')move(d,time);else table(d,time);
+ }else if(d.type=='cp')cp(d,time);else if(d.type=='dash')dash(d,time);else if(d.type=='move')move(d,time);else table(d,time);
  const z=document.createElement('button');z.textContent='↺ Đặt lại bộ lọc';z.onclick=()=>show(i);$('bar').append(z);
 }
 function dash(d,time){
@@ -152,6 +158,26 @@ function move(d,time){
  }
  $('m').onchange=$('g').onchange=$('q').oninput=draw;draw();
 }
+function cp(d,time){
+ const f=(v,p)=>typeof v!='number'?esc(v??''):p?(v*100).toFixed(1).replace('.',',')+'%':v.toLocaleString('vi',{maximumFractionDigits:1});
+ const box=(t,c)=>`<section class="card"><h2>${t}</h2>${c}</section>`;
+ const tb=o=>'<table><tr>'+o.head.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+o.rows.map(r=>`<tr class="${/^(TỔNG|CỘNG)/.test(r[0])?'total':''}">`+r.map((v,i)=>`<td class="${typeof v=='number'?'n':''}">${f(v,o.head[i].includes('%'))}</td>`).join('')+'</tr>').join('')+'</table>';
+ const C=['#009294','#f59e0b'],key=a=>'<div class="note">'+a.map((n,i)=>`<i class="dot" style="background:${C[i]}"></i>${n} &nbsp; `).join('')+'</div>';
+ const bars=(labels,a,b)=>{const max=Math.max(1,...a,...b);return key(['Thực tế (tr.đ)','Kế hoạch (tr.đ)'])+'<div class="cols">'+labels.map((l,j)=>`<div class="col" style="min-width:74px"><b>${a[j]?f(a[j]):''}</b><div style="display:flex;align-items:flex-end;justify-content:center;gap:3px;height:200px">`+[a[j],b[j]].map((v,i)=>`<div title="${f(v)}" style="width:18px;height:${Math.max(0,v||0)/max*200}px;background:${C[i]}"></div>`).join('')+`</div><span>${esc(l)}</span></div>`).join('')+'</div>'};
+ const PC=['#2563eb','#f59e0b','#10b981','#7c3aed','#dc2626','#98a2b3'],total=d.pie.reduce((s,x)=>s+x[1],0)||1;let p=0;
+ const stops=d.pie.map((x,i)=>{const a=p;p+=x[1]/total*100;return `${PC[i%6]} ${a}% ${p}%`});
+ const pie=`<div class="pie" style="padding:16px"><div class="donut" style="background:conic-gradient(${stops})"></div><div>`+d.pie.map((x,i)=>`<p><i class="dot" style="background:${PC[i%6]}"></i>${esc(x[0])}: <b>${f(x[1])}</b> tr.đ (${f(x[1]/total,1)})</p>`).join('')+'</div></div>';
+ const months=d.th.rows.filter(r=>/^T\d/.test(r[0])),items=d.km.rows;
+ $('bar').innerHTML=`<b>${esc(d.month)}</b><select id="km">${items.map((r,i)=>`<option value="${i}">${esc(r[0])}</option>`).join('')}</select><span>${time}</span>`;
+ $('km').value=items.length-1;
+ $('view').innerHTML=box('Báo cáo chi phí · '+esc(d.month),'<div class="kpis">'+d.kpi.map(k=>`<div class="kpi"><span>${esc(k[0])}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('')+'</div>')
+  +box('Xu hướng chi phí theo tháng',bars(months.map(r=>r[0]),months.map(r=>r[1]),months.map(r=>r[2])))
+  +box('Cơ cấu chi phí tháng',pie)+box('Thực tế so với kế hoạch (tr.đ)',tb(d.ct))+box('Tổng hợp theo tháng',tb(d.th))
+  +box('Phân tích từng khoản mục (tr.đ)',tb(d.km))+'<div id="one"></div>';
+ const one=()=>{const r=items[$('km').value],name=r[0],ct=d.ct.rows.find(x=>x[0]==name),plan=ct?ct[2]:0;
+  $('one').innerHTML=box('Chi tiết: '+esc(name),bars(d.km.head.slice(1),r.slice(1),r.slice(1).map(()=>plan)))};
+ $('km').onchange=()=>{one();$('one').scrollIntoView()};one();$('view').scrollTop=0;
+}
 function card(rows){
  const val=r=>r.filter(c=>c);let title='',out='',body=[];
  if(rows.length&&val(rows[0]).length==1){title=val(rows[0])[0][0];rows=rows.slice(1)}
@@ -217,5 +243,6 @@ new MutationObserver(()=>{for(const t of $('view').querySelectorAll('table:not([
 $('today').textContent=new Date().toLocaleDateString('en-GB');
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
  if(meta.enc)pass=prompt('Mật khẩu:')||'';
- meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.title=='Bom ban hành'?'Bom':t.title;b.onclick=()=>show(i);$('nav').append(b)});show(0)})();
+ meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.title=='Bom ban hành'?'Bom':t.title;b.onclick=()=>show(i);b.style.order=rank(i);$('nav').append(b)});
+ GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??0)})();
 </script></html>
