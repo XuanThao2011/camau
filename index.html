@@ -225,8 +225,8 @@ $('mm').value=m;
   if(plan)svg+=line(X(0),Y(plan),X(T.length-1),Y(plan),'#e00000','10 6',3);
   if(N>1){svg+=line(X(0),Y(tr(0)),X(last),Y(tr(last)),'#1f4e79','2 5',3);if(last+1<T.length)svg+=line(X(last),Y(tr(last)),X(last+1),Y(tr(last+1)),'#2e75b6','9 5',3)}
   const lg=[['#009294','Thực tế','■'],['#e00000','Kế hoạch','╍'],['#1f4e79','Xu hướng','┄'],['#2e75b6','Dự báo xu hướng','╌']].map(x=>`<span style="color:${x[0]};margin:0 8px"><b>${x[2]}</b> ${x[1]}</span>`).join('');
-  const gc=CPKM==data.ten6?data.notes.filter(x=>x.startsWith('*')):[];
-  $('one').innerHTML=box('Phân tích chi tiết: '+esc(CPKM),'<div class="duo" style="padding:12px"><div style="overflow-x:auto">'+table+(nx.length?'<div class="note"><b>Nhận xét:</b></div>'+nx.map(x=>`<div class="note">• ${x}</div>`).join(''):'')+'</div><div><svg viewBox="0 0 600 320" font-size="12" style="display:block;width:100%">'+svg+'</svg><div style="text-align:center">'+lg+'</div></div></div>'+(gc.length?'<details class="note"><summary>Ghi chú trong file Excel</summary>'+gc.map(x=>esc(x)).join('\n')+'</details>':''))};
+  
+  $('one').innerHTML=box('Phân tích chi tiết: '+esc(CPKM),'<div class="duo" style="padding:12px"><div style="overflow-x:auto">'+table+(nx.length?'<div class="note"><b>Nhận xét:</b></div>'+nx.map(x=>`<div class="note">• ${x}</div>`).join(''):'')+'</div><div><svg viewBox="0 0 600 320" font-size="12" style="display:block;width:100%">'+svg+'</svg><div style="text-align:center">'+lg+'</div></div></div>')};
  CPKM||=data.ten6;$('km').value=CPKM;$('mm').value=m;one();
  $('km').onchange=()=>{CPKM=$('km').value;one();$('one').scrollIntoView()};
  $('mm').onchange=()=>{const z=$('bar').querySelector('button'),v=$('mm').value;cp(data,time,v);if(z)$('bar').append(z)};
