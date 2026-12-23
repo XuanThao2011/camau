@@ -180,6 +180,7 @@ function cpMonth(d,m){
  const sorted=ct.slice(0,-1).sort((a,b)=>b[1]-a[1]),pie=sorted.slice(0,5).map(r=>[r[0],r[1]]).concat([['Các khoản mục còn lại',sum(sorted.slice(5).map(r=>r[1]))]]);
  return {...d,kpi,pie,month:m=='all'?'Tất cả các tháng':'Tháng '+m.slice(1),ct:{head:d.ct.head,rows:ct}};
 }
+let CPKM='';
 function cp(data,time,m){
  const saved='T'+data.month.replace(/\D*(?=\d)/,'');m??=saved;const d=m==saved?data:cpMonth(data,m);
  const f=(v,p)=>typeof v!='number'?esc(v??''):p?(v*100).toFixed(1).replace('.',',')+'%':v.toLocaleString('vi',{maximumFractionDigits:1});
@@ -196,14 +197,25 @@ function cp(data,time,m){
  const hbar='<div style="padding:10px 16px">'+d.ct.rows.filter(r=>!/^TỔNG/.test(r[0])).map(r=>`<div style="display:flex;gap:10px;align-items:center;margin:6px 0"><span style="width:190px;flex:none">${esc(r[0])}</span><div style="flex:1">`+[r[1],r[2]].map((v,i)=>`<div style="display:flex;gap:6px;align-items:center"><div style="height:9px;width:${Math.max(0,v||0)/mx*85}%;background:${C[i]}"></div><small>${f(v)}</small></div>`).join('')+'</div></div>').join('')+'</div>';
  const xh={head:d.th.head.concat(d.xh.head.slice(1)),rows:d.th.rows.map(r=>r.concat((d.xh.rows.find(x=>x[0]==r[0])||[0,null,null]).slice(1)))};
  const months=d.th.rows.filter(r=>/^T\d/.test(r[0])),items=d.km.rows;
- $('bar').innerHTML=`<select id="mm"><option value="all">Tháng: Tất cả</option>`+data.km.head.slice(1).map((t,j)=>data.km.rows.some(r=>r[j+1]>0)?`<option value="${t}">Tháng ${t.slice(1)}</option>`:'').join('')+`</select><span>${time}</span>`;
+ $('bar').innerHTML=`<select id="mm"><option value="all">Tháng: Tất cả</option>`+data.km.head.slice(1).map((t,j)=>data.km.rows.some(r=>r[j+1]>0)?`<option value="${t}">Tháng ${t.slice(1)}</option>`:'').join('')+`</select><select id="km"><option value="">Khoản mục: chọn để phân tích</option>${data.km.rows.filter(r=>!/^TỔNG/.test(r[0])).map(r=>`<option>${esc(r[0])}</option>`).join('')}</select><span>${time}</span>`;
 $('mm').value=m;
+ $('view').insertAdjacentHTML('beforeend','<div id="one"></div>');
+ const one=()=>{const r=data.km.rows.find(x=>x[0]==CPKM);if(!r){$('one').innerHTML='';return}
+  const plan=(data.ct.rows.find(x=>x[0]==CPKM)||[])[2]||0,all=data.km.head.slice(1).map((t,j)=>[t,+r[j+1]||0]).filter(x=>data.km.rows.some(k=>k[data.km.head.indexOf(x[0])]>0));
+  const rows=all.map(([t,a],i)=>[t,a,plan,a-plan,plan?(a-plan)/plan:null,i&&all[i-1][1]?(a-all[i-1][1])/all[i-1][1]:null]);
+  const A=rows.reduce((s,x)=>s+x[1],0),P=plan*rows.length,v=rows.map(x=>x[1]),hi=rows.find(x=>x[1]==Math.max(...v)),lo=rows.find(x=>x[1]==Math.min(...v));
+  const nx=rows.length?[`Trung bình ${f(A/rows.length)} triệu/tháng; cao nhất ${f(hi[1])} (${hi[0]}), thấp nhất ${f(lo[1])} (${lo[0]}).`,plan?`Vượt kế hoạch ${rows.filter(x=>x[3]>1e-6).length}/${rows.length} tháng; cộng dồn ${A>P?'vượt':'thấp hơn'} ${f(Math.abs(A-P))} triệu so với kế hoạch.`:'Khoản mục không có kế hoạch.']:[];
+  rows.push(['TỔNG CỘNG',A,P,A-P,P?(A-P)/P:null,null]);
+  const gc=CPKM==data.ten6?data.notes.filter(n=>n.startsWith('*')):[];
+  $('one').innerHTML=box('Phân tích chi tiết: '+esc(CPKM),tb({head:['Tháng','Thực tế (tr.đ)','Kế hoạch (tr.đ)','Chênh lệch (tr.đ)','% so KH','% so tháng trước'],rows})+nx.map(n=>`<div class="note">• ${esc(n)}</div>`).join('')+gc.map(n=>`<div class="note">${esc(n)}</div>`).join(''))};
+ $('km').value=CPKM;one();
+ $('km').onchange=()=>{CPKM=$('km').value;one();if(CPKM)$('one').scrollIntoView()};
  $('mm').onchange=()=>{const z=$('bar').querySelector('button'),v=$('mm').value;cp(data,time,v);if(z)$('bar').append(z)};
  $('view').innerHTML=box('Báo cáo chi phí · '+esc(d.month),'<div class="kpis">'+d.kpi.map(k=>`<div class="kpi"><span>${esc(k[0])}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('')+'</div>')
   +'<div class="duo">'+box('Xu hướng chi phí theo tháng',bars(months.map(r=>r[0]),months.map(r=>r[1]),months.map(r=>r[2])))
   +box('Cơ cấu chi phí theo nhóm qua các tháng (tr.đ)',stack)+'</div>'
   +'<div class="duo">'+box('Cơ cấu chi phí tháng',pie)+box('Thực tế so với kế hoạch theo khoản mục (tr.đ)',key(['Thực tế','Kế hoạch'])+hbar)+'</div>'+box('Bảng chi tiết theo khoản mục',tb(d.ct))+box('Tổng hợp theo tháng, xu hướng và dự báo',tb(xh))
-  +box('Phân tích từng khoản mục (tr.đ)',tb(d.km))+box('Phân tích chi tiết: '+esc(d.ten6),tb(d.m6)+d.notes.map(n=>`<div class="note">${esc(n)}</div>`).join(''));
+  +box('Phân tích từng khoản mục (tr.đ)',tb(d.km));
  $('view').scrollTop=0;
 }
 function card(rows){
