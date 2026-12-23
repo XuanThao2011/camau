@@ -399,7 +399,7 @@ $('today').textContent=new Date().toLocaleDateString('en-GB');
 #lights i{width:9px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:blink 1.4s infinite alternate}
 #lights i:nth-child(even){animation-delay:.7s}
 @keyframes blink{to{opacity:.35;box-shadow:none}}
-#xmas{position:fixed;right:12px;bottom:56px;z-index:9999;border:0;border-radius:20px;padding:7px 12px;background:#b91c1c;color:#fff;font-weight:600;cursor:pointer;box-shadow:0 2px 8px #0004}
+#xmas{position:fixed;right:12px;top:24px;width:150px;z-index:9999;border:0;border-radius:20px;padding:7px 12px;background:#b91c1c;color:#fff;font-weight:600;cursor:pointer;box-shadow:0 2px 8px #0004}
 body.noxmas #snow,body.noxmas #lights{display:none}
 @media (prefers-reduced-motion:reduce){#lights i{animation:none}}
 @media print{#snow,#lights,#xmas{display:none}}
@@ -413,12 +413,12 @@ const F=Array.from({length:innerWidth<700?40:90},()=>({x:Math.random()*W,y:Math.
 function draw(){cx.clearRect(0,0,W,H);cx.fillStyle='#7cc4f0';cx.globalAlpha=.75;
  for(const f of F){f.y+=f.v;f.p+=.01;f.x+=Math.sin(f.p)*.4;if(f.y>H+10){f.y=-10;f.x=Math.random()*W}cx.font=f.s+'px serif';cx.fillText('❄',f.x,f.y)}
  id=requestAnimationFrame(draw)}
-function set(v){on=v;document.body.classList.toggle('noxmas',!on);btn.textContent=on?'🎄 Tắt hiệu ứng':'🎄 Bật Noel';cancelAnimationFrame(id);if(on)draw()}
+function set(v){on=v;document.body.classList.toggle('noxmas',!on);btn.textContent=on?'🎄 Tắt Hiệu ứng':'🎄 Bật Hiệu ứng';cancelAnimationFrame(id);if(on)draw()}
 let saved;try{saved=localStorage.getItem('noel')}catch(e){}
 set(saved?saved=='1':!matchMedia('(prefers-reduced-motion:reduce)').matches);
 btn.onclick=()=>{set(!on);try{localStorage.setItem('noel',on?'1':'0')}catch(e){}};})();
 </script>
-<style>#music{position:fixed;right:12px;bottom:100px;z-index:9999;border:0;border-radius:20px;padding:7px 12px;background:#14532d;color:#fff;font-weight:600;cursor:pointer;box-shadow:0 2px 8px #0004}@media print{#music{display:none}}</style>
+<style>#music{position:fixed;right:170px;top:24px;width:150px;z-index:9999;border:0;border-radius:20px;padding:7px 12px;background:#14532d;color:#fff;font-weight:600;cursor:pointer;box-shadow:0 2px 8px #0004}@media(min-width:900px){body>.bar{padding-right:336px;min-height:66px}}@media(max-width:899px){body>header{padding-top:62px}#xmas,#music{position:absolute}}@media print{#music{display:none}}</style>
 <button id="music" type="button">🎵 Bật nhạc</button>
 <script>
 (()=>{const btn=document.getElementById('music');let ac,timer;
