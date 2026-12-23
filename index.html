@@ -65,7 +65,7 @@ nav button{text-align:left;border-radius:8px;border:0;padding:8px 14px;font-size
 #who{margin:auto 0 0;text-align:center;align-self:center!important;font-size:13px}}
 .wrap:has(.grid.kh){padding:0}.grid.kh th,.grid.kh td{white-space:nowrap}.wrap .grid.kh .fz{position:sticky;z-index:2}.wrap .grid.kh th.fz{z-index:4}.grid.kh td.fz{background:#fff}.wrap .grid.kh tr.plan td.fz{z-index:3}.grid.kh .fzl{box-shadow:inset -3px 0 0 var(--blue)}
 #who{text-align:center}
-td.ma{white-space:nowrap}.wrap .grid.kh .sumcol{position:sticky;right:0;z-index:3;background:var(--navy)!important;color:#fff!important;font-weight:700!important;font-size:16px!important;border-left:3px solid var(--red)}.wrap .grid.kh th.sumcol{z-index:5;color:#ffe08a!important}.wrap .grid.kh tr.plan td.sumcol{z-index:4;color:#ffe08a!important}
+td.ma{white-space:nowrap;max-width:none}.grid.kh th,.grid.kh td{max-width:none}.wrap .grid.kh .sumcol{position:sticky;right:0;z-index:3;background:var(--navy)!important;color:#fff!important;font-weight:700!important;font-size:16px!important;border-left:3px solid var(--red)}.wrap .grid.kh th.sumcol{z-index:5;color:#ffe08a!important}.wrap .grid.kh tr.plan td.sumcol{z-index:4;color:#ffe08a!important}
 </style>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
@@ -105,7 +105,7 @@ function dash(d,time){
  $('bar').innerHTML=names.map(n=>`<select title="${n}"></select>`).join('')+(d.view=='td'?'<div class="range">Từ ngày <input type="date" id="f"> đến ngày <input type="date" id="t"></div>':'')+'<span>'+time+'</span>';let page=0;
  const sel=[...$('bar').querySelectorAll('select')];
  const kpi=a=>'<div class="kpis">'+a.map(x=>`<div class="kpi"><span>${x[0]}</span><b>${x[1]}</b><small>${x[2]||''}</small></div>`).join('')+'</div>';
- const tb=(h,r)=>'<table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(l=>'<tr>'+l.map(v=>typeof v=='number'?`<td class="n">${num(v)}</td>`:`<td>${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
+ const tb=(h,r)=>'<table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(l=>'<tr>'+l.map((v,i)=>typeof v=='number'?`<td class="n">${num(v)}</td>`:`<td${h[i]=='Mã chi tiết'?' style="white-space:nowrap;max-width:none"':h[i]=='Tên chi tiết'?' style="min-width:240px"':''}>${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
  const box=(t,c)=>`<section class="card"><h2>${t}</h2>${c}</section>`;
  const sum=r=>{let sl=0,nk=0,du=0;for(const x of r){sl+=x[5];nk+=x[6];if(x[5]>0&&x[6]>=x[5])du++}return{n:r.length,sl,nk,du}};
  const uniq=(r,k)=>new Set(r.map(x=>x[k-1]).filter(v=>v&&!v.startsWith('(chưa'))).size;
@@ -296,7 +296,7 @@ function table(d,time){
  const val=v=>Number(String(v).replace(/\./g,'').replace(',','.'))||0;
  if(KH&&pb>=0)d.rows.forEach(r=>r.forEach((v,i)=>{if(i>pb&&String(v).trim()!=='')r[i]=Math.round(val(v)).toLocaleString('vi')}));
  if(KH){const c=d.head.indexOf('Code');if(c>=0){al[c]='left';d.rows.forEach(r=>r[c]=String(r[c]).replace(/\./g,''))}}
- const nw=d.head.map(h=>/mã\s*(số\s*)?chi\s*tiết/.test(h.normalize('NFC').toLowerCase())?';white-space:nowrap':'');
+ const nw=d.head.map(h=>/mã\s*(số\s*)?chi\s*tiết/.test(h.normalize('NFC').toLowerCase())?';white-space:nowrap;max-width:none':'');
  const f=['DỰ ÁN','HẠNG MỤC','TÊN CỤM CHI TIẾT'].map(n=>d.head.indexOf(n)).filter(x=>x>=0);
  if(KH)f.splice(0,f.length,...['mã số bp','tên phòng ban'].map(n=>low.indexOf(n)).filter(x=>x>=0));
  let page=0,rows=d.rows;
