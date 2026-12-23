@@ -47,8 +47,9 @@ td.con{font-weight:700;font-size:16px;color:#d92d20}td.tien{font-weight:700;colo
 #who{margin-left:auto;align-self:center!important;flex:none;text-align:right;white-space:nowrap;font-weight:600;color:var(--navy);font-size:15px;line-height:1.7}
 @media(max-width:700px){header{flex-wrap:wrap}#who{width:100%;font-size:13px}}
 #grp{display:flex;gap:8px;margin-bottom:6px}#grp button{font:700 16px "Segoe UI",Arial;padding:7px 28px;border:2px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy)}#grp button.on{background:var(--navy);color:#fff}
+#grp button{text-transform:uppercase;border-color:var(--red);color:var(--red)}#grp button.on{background:var(--red);color:#fff}
 </style>
-<header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who">Ngày: <span id="today"></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
+<header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let meta,pass='',cur=0;const cache={};
@@ -243,6 +244,6 @@ new MutationObserver(()=>{for(const t of $('view').querySelectorAll('table:not([
 $('today').textContent=new Date().toLocaleDateString('en-GB');
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
  if(meta.enc)pass=prompt('Mật khẩu:')||'';
- meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.title=='Bom ban hành'?'Bom':t.title;b.onclick=()=>show(i);b.style.order=rank(i);$('nav').append(b)});
+ meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent={'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=rank(i);$('nav').append(b)});
  GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??0)})();
 </script></html>
