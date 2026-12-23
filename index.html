@@ -50,6 +50,7 @@ td.con{font-weight:700;font-size:16px;color:#d92d20}td.tien{font-weight:700;colo
 #grp button{text-transform:uppercase;border-color:var(--red);color:var(--red)}#grp button.on{background:var(--red);color:#fff}
 .wrap tr.plan td{background:var(--navy)!important;color:#fff!important;font-weight:700!important;font-size:16px!important;border-top:3px solid var(--red);border-bottom:0;position:sticky;bottom:0;white-space:nowrap}.wrap tr.plan td.lbl{color:#ffe08a!important;text-transform:uppercase;letter-spacing:.5px}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.duo .cols{gap:4px}.duo .card{max-height:none}@media(max-width:1100px){.duo{grid-template-columns:minmax(0,1fr)}}
+#one .card{max-height:none}
 </style>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
@@ -197,6 +198,11 @@ function cp(data,time,m){
  const months=d.th.rows.filter(r=>/^T\d/.test(r[0])),items=d.km.rows;
  $('bar').innerHTML=`<select id="mm"><option value="all">Tháng: Tất cả</option>`+data.km.head.slice(1).map((t,j)=>data.km.rows.some(r=>r[j+1]>0)?`<option value="${t}">Tháng ${t.slice(1)}</option>`:'').join('')+`</select><select id="km">${data.km.rows.map(r=>`<option>${esc(r[0])}</option>`).join('')}</select><span>${time}</span>`;
 $('mm').value=m;
+ $('view').innerHTML=box('Báo cáo chi phí · '+esc(d.month),'<div class="kpis">'+d.kpi.map(k=>`<div class="kpi"><span>${esc(k[0])}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('')+'</div>')
+  +'<div class="duo">'+box('Xu hướng chi phí theo tháng',bars(months.map(r=>r[0]),months.map(r=>r[1]),months.map(r=>r[2])))
+  +box('Cơ cấu chi phí theo nhóm qua các tháng (tr.đ)',stack)+'</div>'
+  +box('Tổng hợp theo tháng, xu hướng và dự báo',tb(xh))+box('Cơ cấu chi phí tháng',pie)+box('Bảng chi tiết theo khoản mục',tb(d.ct))
+  +box('Phân tích từng khoản mục (tr.đ)',tb(d.km));
  $('view').insertAdjacentHTML('beforeend','<div id="one"></div>');
  const one=()=>{const r=data.km.rows.find(x=>x[0]==CPKM);if(!r){$('one').innerHTML='';return}
   const plan=(data.ct.rows.find(x=>x[0]==CPKM)||[])[2]||0,T=data.km.head.slice(1),a=T.map((_,j)=>+r[j+1]||0),N=a.filter(v=>v>0).length;
@@ -212,7 +218,7 @@ $('mm').value=m;
   const nx=N?[`Trung bình ${n1(A/N)} triệu/tháng; cao nhất ${n1(hi)} triệu (${T[a.indexOf(hi)]}), thấp nhất ${n1(lo)} triệu (${T[a.indexOf(lo)]}).`,
    plan?`Vượt kế hoạch ${a.filter(x=>x>plan+1e-6).length}/${N} tháng có số liệu; cộng dồn ${A>P?'vượt':'thấp hơn'} ${n1(A-P)} triệu so với KH lũy kế.`:'Khoản mục không có kế hoạch.',
    `Tháng ${T[c].slice(1)}: ${n1(a[c])} triệu`+(g(c)===null?'':`, ${word(g(c),'tăng','giảm')} so với tháng trước`)+(q(c)===null?'':`, ${word(q(c),'vượt','thấp hơn')} so với KH`)+'.']:[];
-  const top=Math.max(1,...a,plan,N>1?tr(last+1):0)*1.12,X=i=>75+i*44,Y=x=>250-Math.max(0,x)/top*230;
+  const hm=Math.max(1,...a,plan,N>1?tr(last+1):0)*1.05,e=10**Math.floor(Math.log10(hm/5)),step=[1,2,2.5,5,10].map(x=>x*e).find(x=>x*5>=hm),top=step*5,X=i=>75+i*44,Y=x=>250-Math.max(0,x)/top*230;
   const line=(x1,y1,x2,y2,col,dash,w)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;
   let svg=[0,1,2,3,4,5].map(i=>{const x=top*i/5;return line(53,Y(x),581,Y(x),'#e4e9f0','',1)+`<text x="48" y="${Y(x)+4}" text-anchor="end">${Math.round(x).toLocaleString('vi')}</text>`}).join('');
   svg+=a.map((x,i)=>`<rect x="${X(i)-14}" y="${Y(x)}" width="28" height="${250-Y(x)}" fill="#009294"><title>${T[i]}: ${n1(x)}</title></rect><text transform="translate(${X(i)+4},264) rotate(-45)" text-anchor="end">${T[i]}</text>`).join('');
@@ -224,11 +230,6 @@ $('mm').value=m;
  CPKM||=data.ten6;$('km').value=CPKM;$('mm').value=m;one();
  $('km').onchange=()=>{CPKM=$('km').value;one();$('one').scrollIntoView()};
  $('mm').onchange=()=>{const z=$('bar').querySelector('button'),v=$('mm').value;cp(data,time,v);if(z)$('bar').append(z)};
- $('view').innerHTML=box('Báo cáo chi phí · '+esc(d.month),'<div class="kpis">'+d.kpi.map(k=>`<div class="kpi"><span>${esc(k[0])}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('')+'</div>')
-  +'<div class="duo">'+box('Xu hướng chi phí theo tháng',bars(months.map(r=>r[0]),months.map(r=>r[1]),months.map(r=>r[2])))
-  +box('Cơ cấu chi phí theo nhóm qua các tháng (tr.đ)',stack)+'</div>'
-  +box('Tổng hợp theo tháng, xu hướng và dự báo',tb(xh))+box('Cơ cấu chi phí tháng',pie)+box('Bảng chi tiết theo khoản mục',tb(d.ct))
-  +box('Phân tích từng khoản mục (tr.đ)',tb(d.km));
  $('view').scrollTop=0;
 }
 function card(rows){
