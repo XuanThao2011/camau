@@ -383,7 +383,7 @@ new MutationObserver(freeze).observe($('view'),{childList:true});addEventListene
 function maCT(){for(const t of $('view').querySelectorAll('table')){const used=[],cols=new Set();
  [...t.rows].forEach((r,y)=>{let x=0;for(const c of r.cells){while(used[y]?.[x])x++;
   for(let i=1;i<c.rowSpan;i++)for(let j=0;j<c.colSpan;j++)(used[y+i]??=[])[x+j]=1;
-  if(/mã\s*(số\s*)?(chi\s*tiết|ct(?!\p{L}))/u.test(c.textContent.normalize('NFC').toLowerCase())&&c.textContent.length<40||meta?.tabs[cur]?.title=='VTTH - Kho'&&c.tagName=='TH'&&c.textContent.normalize('NFC').trim()=='Mã')cols.add(x);
+  if(/mã\s*(số\s*)?(chi\s*tiết|ct(?!\p{L}))/u.test(c.textContent.normalize('NFC').toLowerCase())&&c.textContent.length<40||['VTTH - Kho','Giao Hàng'].includes(meta?.tabs[cur]?.title)&&c.tagName=='TH'&&c.textContent.normalize('NFC').trim()=='Mã')cols.add(x);
   if(cols.has(x)&&c.colSpan==1){c.style.setProperty('white-space','nowrap','important');c.style.setProperty('text-align','center','important');c.style.setProperty('max-width','none','important')}
   x+=c.colSpan}})}}
 new MutationObserver(maCT).observe($('view'),{childList:true,subtree:true});
@@ -392,4 +392,48 @@ $('today').textContent=new Date().toLocaleDateString('en-GB');
  if(meta.enc)pass=prompt('Mật khẩu:')||'';
  meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent={'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);$('nav').append(b)});
  GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??0)})();
-</script></html>
+</script><!-- NOEL: bắt đầu (xóa đến "NOEL: kết thúc" để gỡ) -->
+<style>
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}
+#lights{position:fixed;top:0;left:0;right:0;height:18px;display:flex;justify-content:space-around;pointer-events:none;z-index:9999;border-top:2px solid #14532d}
+#lights i{width:9px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:blink 1.4s infinite alternate}
+#lights i:nth-child(even){animation-delay:.7s}
+@keyframes blink{to{opacity:.35;box-shadow:none}}
+#xmas{position:fixed;right:12px;bottom:56px;z-index:9999;border:0;border-radius:20px;padding:7px 12px;background:#b91c1c;color:#fff;font-weight:600;cursor:pointer;box-shadow:0 2px 8px #0004}
+body.noxmas #snow,body.noxmas #lights{display:none}
+@media (prefers-reduced-motion:reduce){#lights i{animation:none}}
+@media print{#snow,#lights,#xmas{display:none}}
+</style>
+<canvas id="snow" aria-hidden="true"></canvas><div id="lights" aria-hidden="true"></div><button id="xmas" type="button"></button>
+<script>
+(()=>{const cv=document.getElementById('snow'),cx=cv.getContext('2d'),btn=document.getElementById('xmas'),L=document.getElementById('lights');
+L.innerHTML=Array.from({length:Math.max(10,innerWidth/55|0)},(_,i)=>`<i style="--c:${['#ef4444','#facc15','#22c55e','#3b82f6'][i%4]}"></i>`).join('');
+let W,H,on,id;const size=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};size();addEventListener('resize',size);
+const F=Array.from({length:innerWidth<700?40:90},()=>({x:Math.random()*W,y:Math.random()*H,s:8+Math.random()*12,v:.4+Math.random(),p:Math.random()*6}));
+function draw(){cx.clearRect(0,0,W,H);cx.fillStyle='#7cc4f0';cx.globalAlpha=.75;
+ for(const f of F){f.y+=f.v;f.p+=.01;f.x+=Math.sin(f.p)*.4;if(f.y>H+10){f.y=-10;f.x=Math.random()*W}cx.font=f.s+'px serif';cx.fillText('❄',f.x,f.y)}
+ id=requestAnimationFrame(draw)}
+function set(v){on=v;document.body.classList.toggle('noxmas',!on);btn.textContent=on?'🎄 Tắt hiệu ứng':'🎄 Bật Noel';cancelAnimationFrame(id);if(on)draw()}
+let saved;try{saved=localStorage.getItem('noel')}catch(e){}
+set(saved?saved=='1':!matchMedia('(prefers-reduced-motion:reduce)').matches);
+btn.onclick=()=>{set(!on);try{localStorage.setItem('noel',on?'1':'0')}catch(e){}};})();
+</script>
+<style>#music{position:fixed;right:12px;bottom:100px;z-index:9999;border:0;border-radius:20px;padding:7px 12px;background:#14532d;color:#fff;font-weight:600;cursor:pointer;box-shadow:0 2px 8px #0004}@media print{#music{display:none}}</style>
+<button id="music" type="button">🎵 Bật nhạc</button>
+<script>
+(()=>{const btn=document.getElementById('music');let ac,timer;
+// Giai điệu Silent Night (1818): [nốt MIDI, số móc đơn]
+const A=[69,4,69,2,72,3,71,1,69,2,67,3,69,1,67,2,64,6];
+const M=[67,3,69,1,67,2,64,6,67,3,69,1,67,2,64,6,74,4,74,2,71,6,72,4,72,2,67,6,...A,...A,74,4,74,2,77,3,74,1,71,2,72,6,76,6,72,2,67,2,64,2,67,3,65,1,62,2,60,12];
+const CH={C:[48,55,64],F:[53,57,60],G:[43,55,62]},BARS='CCCCGGCCFFCCFFCCGGCCCGCC',E=.36;
+function note(n,t,d,vol){for(const [m,k] of [[1,1],[2,.18]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=440*2**((n-69)/12)*m;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*k,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+d+.6);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.7)}}
+function loop(){let t=ac.currentTime+.1;for(let i=0;i<M.length;i+=2){note(M[i],t,M[i+1]*E,.12);t+=M[i+1]*E}
+ [...BARS].forEach((c,b)=>[0,1,2,1,2,1].forEach((j,i)=>note(CH[c][j],ac.currentTime+.1+(b*6+i)*E,E*2,.035)));
+ timer=setTimeout(loop,(BARS.length*6*E+2)*1000)}
+function set(on){clearTimeout(timer);if(ac){ac.close();ac=null}if(on){ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();loop()}btn.textContent=on?'🔇 Tắt nhạc':'🎵 Bật nhạc'}
+btn.onclick=()=>set(!ac);
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});})();
+</script>
+<!-- NOEL: kết thúc -->
+</html>
