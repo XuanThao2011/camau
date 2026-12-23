@@ -42,6 +42,8 @@ input:focus,select:focus{outline-color:var(--blue)}nav button:hover{background:#
 td.ma{font-weight:700;color:var(--navy)}td.sl{font-weight:700;font-size:16px;color:#1d4ed8}td.ok{font-weight:700;font-size:16px;color:#067647}
 td.con{font-weight:700;font-size:16px;color:#d92d20}td.tien{font-weight:700;color:#6d28d9}td.tt{font-weight:700;color:#b54708}td.mid{font-weight:700;font-size:16px;color:#b54708}
 .range{flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-weight:600}
+.pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}.pair .col{min-width:34px}.pair .cols{gap:6px}.pair .pie{flex-direction:column;gap:8px}.pair .pie p{margin:4px 0}
+@media(max-width:900px){.pair{grid-template-columns:minmax(0,1fr)}}
 </style>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><nav id="nav"></nav></div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
@@ -139,11 +141,11 @@ function move(d,time){
   const r=base.filter(x=>!$('m').value||x[0]==$('m').value),t=sum(r);
   const by={};for(const x of r)(by[x[1]]??=[]).push(x);
   const list=Object.values(by).map(a=>[a,sum(a)]).sort((a,b)=>b[1][2]-a[1][2]);
-  const ms=months.map(m=>[m,sum(base.filter(x=>x[0]==m))]),max=Math.max(1,...ms.map(x=>x[1][2]));
+  const ms=months.map(m=>[m,sum(base.filter(x=>x[0]==m))]);
   $('view').innerHTML=box('Tổng quan',`<div class="kpis">`+cells(t).map((v,i)=>`<div class="kpi"><span>${head[i].toUpperCase()}</span><b>${v}</b></div>`).join('')+`<div class="kpi"><span>SỐ MÃ</span><b>${f(list.length)}</b></div></div>`)
    +box('Theo '+(gh?'dạng giao hàng':'nhóm'),tb([gh?'Dạng':'Nhóm',...head],groups.map(g=>[esc(g),...cells(sum(r.filter(x=>x[3]==g)))])))
-   +(gh?columns('Giao hàng theo SAP (tỷ đồng)',base,months,groups,5,1e9)+columns('Giao hàng thực tế (tỷ đồng)',base,months,groups,6,1e9)+columns('Khối lượng giao (tấn)',base,months,groups,7,1)+'<div class="two">'+donut('CƠ CẤU GIAO HÀNG THEO SAP',r,groups,5)+donut('CƠ CẤU GIAO HÀNG THEO THỰC TẾ',r,groups,6)+'</div>':columns('Số lượng xuất theo tháng',base,months,groups,4,1)+columns('Giá trị SAP (triệu đồng)',base,months,groups,5,1e6)+columns('Giá trị thực tế (triệu đồng)',base,months,groups,6,1e6))
-   +box('Bảng số liệu theo tháng',tb(['Tháng',...head,...(gh?['Biểu đồ GT thực tế']:[])],ms.map(([m,s])=>[ml(m),...cells(s),`<div style="height:10px;width:${Math.max(0,s[2]/max*220)}px;background:var(--blue)"></div>`].slice(0,gh?9:1+head.length))))
+   +(gh?'<div class="pair">'+columns('Giao hàng theo SAP (tỷ đồng)',base,months,groups,5,1e9)+donut('Cơ cấu giá trị SAP',r,groups,5)+'</div>'+'<div class="pair">'+columns('Giao hàng thực tế (tỷ đồng)',base,months,groups,6,1e9)+donut('Cơ cấu giá trị thực tế',r,groups,6)+'</div>'+columns('Khối lượng giao (tấn)',base,months,groups,7,1):columns('Số lượng xuất theo tháng',base,months,groups,4,1)+columns('Giá trị SAP (triệu đồng)',base,months,groups,5,1e6)+columns('Giá trị thực tế (triệu đồng)',base,months,groups,6,1e6))
+   +box('Bảng số liệu theo tháng',tb(['Tháng',...head],ms.map(([m,s])=>[ml(m),...cells(s)])))
    +box('Chi tiết theo mã'+(list.length>500?' (500 mã giá trị lớn nhất)':''),tb(['Mã','Tên',...head],list.slice(0,500).map(([a,s])=>[esc(a[0][1]),esc(a[0][2]),...cells(s)])));
  }
  $('m').onchange=$('g').onchange=$('q').oninput=draw;draw();
