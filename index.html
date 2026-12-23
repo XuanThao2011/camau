@@ -160,7 +160,27 @@ function move(d,time){
  }
  $('m').onchange=$('g').onchange=$('q').oninput=draw;draw();
 }
-function cp(d,time){
+function cpMonth(d,m){
+ const names=d.km.head.slice(1),items=d.km.rows.filter(r=>!/^TỔNG/.test(r[0])),sum=a=>a.reduce((s,v)=>s+(+v||0),0);
+ const tot=names.map((_,j)=>sum(items.map(r=>r[j+1]))),used=names.map((_,j)=>j).filter(j=>tot[j]>0);
+ const j=names.indexOf(m),sel=m=='all'?used:[j],prev=m!='all'&&j>0?j-1:-1;
+ const plan=r=>(d.ct.rows.find(x=>x[0]==r[0])||[])[2]||0,div=(a,b)=>b?a/b:null;
+ const rate=(a,p)=>!p?(a>0?'Ngoài KH (phát sinh)':''):a/p>1.1?'Vượt KH >10%':a>p+1e-6?'Vượt nhẹ KH':'Đạt KH';
+ const A=sum(sel.map(k=>tot[k])),P=sum(items.map(plan))*sel.length;
+ const ct=items.map(r=>{const a=sum(sel.map(k=>r[k+1])),p=plan(r)*sel.length,b=prev<0?null:+r[prev+1]||0;return[r[0],a,p,a-p,div(a-p,p),div(a,A),b,b===null?null:div(a-b,b),rate(a,p)]});
+ const bad=ct.filter(r=>/Vượt|Ngoài/.test(r[8])).length,B=prev<0?null:tot[prev];
+ ct.push(['TỔNG CỘNG',A,P,A-P,div(A-P,P),1,B,B===null?null:div(A-B,B),rate(A,P)]);
+ const nv=sel.map(k=>(d.th.rows.find(r=>r[0]==names[k])||[])[6]||0).filter(v=>v>0),N=nv.length?sum(nv)/nv.length:0;
+ const n=v=>v.toLocaleString('vi',{maximumFractionDigits:2}),ty=v=>n(v/1000)+' tỷ',pc=v=>v===null?'—':(v>0?'+':'')+n(v*100)+'%';
+ const upto=m=='all'?used:used.filter(k=>k<=j),luy=sum(upto.map(k=>tot[k])),kl=sum(items.map(plan))*upto.length;
+ const kpi=[['TỔNG CHI PHÍ',ty(A),'Kế hoạch: '+ty(P)],['SO VỚI KẾ HOẠCH',pc(div(A-P,P)),(A>P?'Vượt: ':'Còn lại: ')+n(Math.abs(A-P))+' triệu'],
+  ['SO VỚI THÁNG TRƯỚC',pc(B===null?null:div(A-B,B)),B===null?'':'Tháng trước: '+ty(B)],['LŨY KẾ TỪ ĐẦU NĂM',ty(luy),'KH lũy kế: '+ty(kl)],
+  ['SỐ LƯỢNG NHÂN VIÊN',n(Math.round(N))+' NV',N?'CP bình quân: '+n(A/sel.length/N)+' tr/NV/tháng':'Chưa có số liệu'],['ĐÁNH GIÁ CHUNG',rate(A,P).toUpperCase(),bad+' khoản mục vượt/ngoài KH']];
+ const sorted=ct.slice(0,-1).sort((a,b)=>b[1]-a[1]),pie=sorted.slice(0,5).map(r=>[r[0],r[1]]).concat([['Các khoản mục còn lại',sum(sorted.slice(5).map(r=>r[1]))]]);
+ return {...d,kpi,pie,month:m=='all'?'Tất cả các tháng':'Tháng '+m.slice(1),ct:{head:d.ct.head,rows:ct}};
+}
+function cp(data,time,m){
+ const saved='T'+data.month.replace(/\D*(?=\d)/,'');m??=saved;const d=m==saved?data:cpMonth(data,m);
  const f=(v,p)=>typeof v!='number'?esc(v??''):p?(v*100).toFixed(1).replace('.',',')+'%':v.toLocaleString('vi',{maximumFractionDigits:1});
  const box=(t,c)=>`<section class="card"><h2>${t}</h2>${c}</section>`;
  const tb=o=>'<table><tr>'+o.head.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+o.rows.map(r=>`<tr class="${/^(TỔNG|CỘNG)/.test(r[0])?'total':''}">`+r.map((v,i)=>`<td class="${typeof v=='number'?'n':''}">${f(v,o.head[i].includes('%'))}</td>`).join('')+'</tr>').join('')+'</table>';
@@ -175,8 +195,9 @@ function cp(d,time){
  const hbar='<div style="padding:10px 16px">'+d.ct.rows.filter(r=>!/^TỔNG/.test(r[0])).map(r=>`<div style="display:flex;gap:10px;align-items:center;margin:6px 0"><span style="width:190px;flex:none">${esc(r[0])}</span><div style="flex:1">`+[r[1],r[2]].map((v,i)=>`<div style="display:flex;gap:6px;align-items:center"><div style="height:9px;width:${Math.max(0,v||0)/mx*85}%;background:${C[i]}"></div><small>${f(v)}</small></div>`).join('')+'</div></div>').join('')+'</div>';
  const xh={head:d.th.head.concat(d.xh.head.slice(1)),rows:d.th.rows.map(r=>r.concat((d.xh.rows.find(x=>x[0]==r[0])||[0,null,null]).slice(1)))};
  const months=d.th.rows.filter(r=>/^T\d/.test(r[0])),items=d.km.rows;
- $('bar').innerHTML=`<b>${esc(d.month)}</b><select id="km">${items.map((r,i)=>`<option value="${i}">${esc(r[0])}</option>`).join('')}</select><span>${time}</span>`;
- $('km').value=items.length-1;
+ $('bar').innerHTML=`<select id="mm"><option value="all">Tháng: Tất cả</option>`+data.km.head.slice(1).map((t,j)=>data.km.rows.some(r=>r[j+1]>0)?`<option value="${t}">Tháng ${t.slice(1)}</option>`:'').join('')+`</select><select id="km">${items.map((r,i)=>`<option value="${i}">${esc(r[0])}</option>`).join('')}</select><span>${time}</span>`;
+ $('km').value=items.length-1;$('mm').value=m;
+ $('mm').onchange=()=>{const z=$('bar').querySelector('button'),v=$('mm').value;cp(data,time,v);if(z)$('bar').append(z)};
  $('view').innerHTML=box('Báo cáo chi phí · '+esc(d.month),'<div class="kpis">'+d.kpi.map(k=>`<div class="kpi"><span>${esc(k[0])}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('')+'</div>')
   +box('Xu hướng chi phí theo tháng',bars(months.map(r=>r[0]),months.map(r=>r[1]),months.map(r=>r[2])))
   +box('Cơ cấu chi phí theo nhóm qua các tháng (tr.đ)',stack+tb(nh))
