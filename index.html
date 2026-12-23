@@ -51,6 +51,18 @@ td.con{font-weight:700;font-size:16px;color:#d92d20}td.tien{font-weight:700;colo
 .wrap tr.plan td{background:var(--navy)!important;color:#fff!important;font-weight:700!important;font-size:16px!important;border-top:3px solid var(--red);border-bottom:0;position:sticky;bottom:0;white-space:nowrap}.wrap tr.plan td.lbl{color:#ffe08a!important;text-transform:uppercase;letter-spacing:.5px}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.duo .cols{gap:4px}.duo .card{max-height:none}@media(max-width:1100px){.duo{grid-template-columns:minmax(0,1fr)}}
 #one .card{max-height:none}
+.kpis.row{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.row .kpi{padding:8px}.row .kpi b{font-size:clamp(17px,1.7vw,28px)}.row .kpi span{font-size:11px}.row .kpi small{font-size:12px}
+@media(max-width:700px){.kpis.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.duo .col b{font-size:10px;letter-spacing:-.3px}
+nav button.on,nav button.on:hover{background:var(--blue);color:#fff}
+@media(min-width:900px){
+body{display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}body>:not(header){grid-column:2}
+header{grid-column:1;grid-row:1/span 2;flex-direction:column;align-items:stretch;gap:6px;padding:14px 12px;border-bottom:0;border-right:3px solid var(--blue);overflow:auto}
+header img{height:auto;width:110px;align-self:center}header>div{align-self:stretch!important}h1{font-size:17px;text-align:center}
+header h1+#grp{display:contents}header>div:not(#who){display:flex;flex-direction:column;gap:3px}nav{display:contents}
+#grp button{text-align:left;padding:8px 12px;font-size:14px;background:var(--red);color:#fff;margin-top:8px}
+nav button{text-align:left;border-radius:8px;border:0;padding:8px 14px;font-size:14px;white-space:normal}nav button[hidden]{display:block}
+#who{margin:auto 0 0;text-align:center;align-self:center!important;font-size:13px}}
 </style>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
@@ -188,17 +200,17 @@ function cp(data,time,m){
  const box=(t,c)=>`<section class="card"><h2>${t}</h2>${c}</section>`;
  const tb=o=>'<table><tr>'+o.head.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+o.rows.map(r=>`<tr class="${/^(TỔNG|CỘNG)/.test(r[0])?'total':''}">`+r.map((v,i)=>`<td class="${typeof v=='number'?'n':''}">${f(v,o.head[i].includes('%'))}</td>`).join('')+'</tr>').join('')+'</table>';
  const C=['#009294','#f59e0b'],key=a=>'<div class="note">'+a.map((n,i)=>`<i class="dot" style="background:${C[i]}"></i>${n} &nbsp; `).join('')+'</div>';
- const bars=(labels,a,b)=>{const max=Math.max(1,...a,...b);return key(['Thực tế (tr.đ)','Kế hoạch (tr.đ)'])+'<div class="cols">'+labels.map((l,j)=>`<div class="col" style="min-width:40px"><b>${a[j]?f(a[j]):''}</b><div style="display:flex;align-items:flex-end;justify-content:center;gap:3px;height:200px">`+[a[j],b[j]].map((v,i)=>`<div title="${f(v)}" style="width:13px;height:${Math.max(0,v||0)/max*200}px;background:${C[i]}"></div>`).join('')+`</div><span>${esc(l.slice(0,3))}</span></div>`).join('')+'</div>'};
+ const bars=(labels,a,b)=>{const max=Math.max(1,...a,...b);return key(['Thực tế (tr.đ)','Kế hoạch (tr.đ)'])+'<div class="cols">'+labels.map((l,j)=>`<div class="col" style="min-width:40px"><b>${a[j]?f(Math.round(a[j])):''}</b><div style="display:flex;align-items:flex-end;justify-content:center;gap:3px;height:200px">`+[a[j],b[j]].map((v,i)=>`<div title="${f(v)}" style="width:13px;height:${Math.max(0,v||0)/max*200}px;background:${C[i]}"></div>`).join('')+`</div><span>${esc(l.slice(0,3))}</span></div>`).join('')+'</div>'};
  const PC=['#2563eb','#f59e0b','#10b981','#7c3aed','#dc2626','#98a2b3'],total=d.pie.reduce((s,x)=>s+x[1],0)||1;let p=0;
  const stops=d.pie.map((x,i)=>{const a=p;p+=x[1]/total*100;return `${PC[i%6]} ${a}% ${p}%`});
  const pie=`<div class="pie" style="padding:16px"><div class="donut" style="background:conic-gradient(${stops})"></div><div>`+d.pie.map((x,i)=>`<p><i class="dot" style="background:${PC[i%6]}"></i>${esc(x[0])}: <b>${f(x[1])}</b> tr.đ (${f(x[1]/total,1)})</p>`).join('')+'</div></div>';
  const nh=d.nhom,nm=nh.rows.filter(r=>r.slice(1).some(v=>v>0)),top=Math.max(1,...nm.map(r=>r.slice(1).reduce((s,v)=>s+(v||0),0)));
- const stack='<div class="note">'+nh.head.slice(1).map((n,i)=>`<i class="dot" style="background:${PC[i]}"></i>${esc(n)} &nbsp; `).join('')+'</div><div class="cols">'+nm.map(r=>`<div class="col" style="min-width:40px"><b>${f(r.slice(1).reduce((s,v)=>s+(v||0),0))}</b>`+r.slice(1).map((v,i)=>`<div title="${esc(nh.head[i+1])}: ${f(v)}" style="height:${(v||0)/top*240}px;background:${PC[i]}"></div>`).join('')+`<span>${esc(r[0].slice(0,3))}</span></div>`).join('')+'</div>';
+ const stack='<div class="note">'+nh.head.slice(1).map((n,i)=>`<i class="dot" style="background:${PC[i]}"></i>${esc(n)} &nbsp; `).join('')+'</div><div class="cols">'+nm.map(r=>`<div class="col" style="min-width:40px"><b>${f(Math.round(r.slice(1).reduce((s,v)=>s+(v||0),0)))}</b>`+r.slice(1).map((v,i)=>`<div title="${esc(nh.head[i+1])}: ${f(v)}" style="height:${(v||0)/top*240}px;background:${PC[i]}"></div>`).join('')+`<span>${esc(r[0].slice(0,3))}</span></div>`).join('')+'</div>';
  const xh={head:d.th.head.concat(d.xh.head.slice(1)),rows:d.th.rows.map(r=>r.concat((d.xh.rows.find(x=>x[0]==r[0])||[0,null,null]).slice(1)))};
  const months=d.th.rows.filter(r=>/^T\d/.test(r[0])),items=d.km.rows;
  $('bar').innerHTML=`<select id="mm"><option value="all">Tháng: Tất cả</option>`+data.km.head.slice(1).map((t,j)=>data.km.rows.some(r=>r[j+1]>0)?`<option value="${t}">Tháng ${t.slice(1)}</option>`:'').join('')+`</select><select id="km">${data.km.rows.map(r=>`<option>${esc(r[0])}</option>`).join('')}</select><span>${time}</span>`;
 $('mm').value=m;
- $('view').innerHTML=box('Báo cáo chi phí · '+esc(d.month),'<div class="kpis">'+d.kpi.map(k=>`<div class="kpi"><span>${esc(k[0])}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('')+'</div>')
+ $('view').innerHTML=box('Báo cáo chi phí · '+esc(d.month),'<div class="kpis row">'+d.kpi.map(k=>`<div class="kpi"><span>${esc(k[0])}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('')+'</div>')
   +'<div class="duo">'+box('Xu hướng chi phí theo tháng',bars(months.map(r=>r[0]),months.map(r=>r[1]),months.map(r=>r[2])))
   +box('Cơ cấu chi phí theo nhóm qua các tháng (tr.đ)',stack)+'</div>'
   +box('Tổng hợp theo tháng, xu hướng và dự báo',tb(xh))+box('Cơ cấu chi phí tháng',pie)+box('Bảng chi tiết theo khoản mục',tb(d.ct))
@@ -299,6 +311,6 @@ new MutationObserver(()=>{if(meta?.tabs[cur]?.title!='KH CP')return;
 $('today').textContent=new Date().toLocaleDateString('en-GB');
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
  if(meta.enc)pass=prompt('Mật khẩu:')||'';
- meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent={'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=rank(i);$('nav').append(b)});
- GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??0)})();
+ meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent={'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);$('nav').append(b)});
+ GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??0)})();
 </script></html>
