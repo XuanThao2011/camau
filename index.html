@@ -267,7 +267,7 @@ $('mm').value=m;
  $('view').innerHTML=box('Báo cáo chi phí · '+esc(d.month),'<div class="kpis row">'+d.kpi.map(k=>`<div class="kpi"><span>${esc(k[0])}</span><b>${esc(k[1])}</b><small>${esc(k[2])}</small></div>`).join('')+'</div>')
   +'<div class="duo">'+box('Xu hướng chi phí theo tháng',bars(months.map(r=>r[0]),months.map(r=>r[1]),months.map(r=>r[2])))
   +box('Cơ cấu chi phí theo nhóm qua các tháng (tr.đ)',stack)+'</div>'
-  +box('Tổng hợp theo tháng',tb(d.th))+box('Cơ cấu chi phí tháng',pie)+box('Bảng chi tiết theo khoản mục',tb(d.ct))
+  +box('Tổng hợp theo tháng',tb({...d.th,rows:d.th.rows.map(r=>r.map(v=>typeof v=='string'?v.normalize('NFC').replace(/cộng dồn/gi,'TỔNG CỘNG'):v))}))+box('Cơ cấu chi phí tháng',pie)+box('Bảng chi tiết theo khoản mục',tb(d.ct))
   +box('Phân tích từng khoản mục (tr.đ)',tb(d.km));
  $('view').insertAdjacentHTML('beforeend','<div id="one"></div>');
  const one=()=>{const r=data.km.rows.find(x=>x[0]==CPKM);if(!r){$('one').innerHTML='';return}
