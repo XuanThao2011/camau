@@ -661,4 +661,40 @@ const chon=v=>{doi(v);box.querySelectorAll('button').forEach(x=>{const on=x.data
 chon(['web','dt'].includes(m)?m:'');
 box.querySelectorAll('button').forEach(x=>x.onclick=()=>{chon(x.dataset.v);try{localStorage.setItem('kieuxem',x.dataset.v)}catch(e){}})})();
 </script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>/* font chữ và hiệu ứng chuyên nghiệp */
+body,button,input,select,table{font-family:"Be Vietnam Pro","Segoe UI",Arial,sans-serif!important}
+body{font-size:14px;-webkit-font-smoothing:antialiased}table{font-variant-numeric:tabular-nums}
+th{font-size:12.5px!important;font-weight:600;letter-spacing:.2px}td{line-height:1.5}
+td.sl,td.ok,td.con,td.mid{font-size:14px}td.ma{letter-spacing:.2px}
+h1{font-weight:700;letter-spacing:.2px}.card>h2{font-size:15px;font-weight:600}.kpi b{font-size:26px;letter-spacing:-.3px}
+/* hiệu ứng nhẹ để số liệu nổi rõ */
+body::after{opacity:.35!important}#snow{opacity:.35}#lights{opacity:.6;transform:scaleY(.7);transform-origin:top}#lights i{box-shadow:0 0 4px var(--c);animation-duration:3s}
+.card{border-radius:12px;box-shadow:0 1px 2px #1018280f,0 8px 24px #10182812;animation:vao .35s ease-out}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 6px 16px #10182818}
+.wrap tbody tr td{transition:background-color .15s}.wrap tr:not(.plan):not(.total):hover>td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+.bar button,.bar input,.bar select,#theme,#music,#xmas{font-size:13.5px!important;font-weight:600}
+.bar button:active,nav button:active,#grp button:active{transform:scale(.97)}
+.tong::after{animation-iteration-count:2}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.card{animation:none}}</style>
+<style>/* hiệu ứng khi bấm */
+.gon-song{position:fixed;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid var(--blue);background:color-mix(in srgb,var(--blue) 25%,transparent);pointer-events:none;z-index:10000;animation:song .5s ease-out forwards}
+@keyframes song{to{transform:scale(5);opacity:0}}
+.wrap tbody tr.chon:not(.plan):not(.total) td:not(.sumcol){background:#fff1b8!important}
+.wrap tr.chon>td:first-child{box-shadow:inset 4px 0 0 var(--red)!important}
+.vua-mo{animation:vuamo .35s ease-out}@keyframes vuamo{from{opacity:0;transform:translateY(10px)}}
+@media(prefers-reduced-motion:reduce){.gon-song{display:none}.vua-mo{animation:none}}</style>
+<script>(()=>{const view=document.getElementById('view');
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('button,summary,select,.wrap tr'))return;
+ const d=document.createElement('span');d.className='gon-song';d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';document.body.append(d);setTimeout(()=>d.remove(),550)});
+// chuyển tab: nội dung trượt nhẹ lên
+document.addEventListener('click',e=>{if(!e.target.closest('#nav button,#grp button'))return;view.classList.remove('vua-mo');void view.offsetWidth;view.classList.add('vua-mo')});
+view.addEventListener('animationend',e=>{if(e.target==view)view.classList.remove('vua-mo')});
+// bấm dòng: tô sáng cả nhóm công đoạn của mã đó, bấm lại để bỏ
+view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))return;let r=e.target.closest('tr');if(!r||r.querySelector('th'))return;
+ while(r.classList.contains('phu'))r=r.previousElementSibling;
+ const nhom=[r];for(let x=r.nextElementSibling;x&&x.classList.contains('phu');x=x.nextElementSibling)nhom.push(x);
+ const bat=!r.classList.contains('chon');view.querySelectorAll('tr.chon').forEach(x=>x.classList.remove('chon'));if(bat)nhom.forEach(x=>x.classList.add('chon'))})})();
+</script>
 </html>
