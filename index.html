@@ -99,14 +99,14 @@ header #who{color:#fff}header #who span{color:#ffe08a!important}}
 #login form{display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;background:#fff;border-radius:14px;padding:24px;text-align:center;color:#00666a}
 #login img{height:90px;align-self:center}#login input{font-size:16px;padding:10px;border:1.5px solid #98a2b3;border-radius:8px}
 #login button{font-size:16px;font-weight:700;padding:10px;border:0;border-radius:8px;background:#00666a;color:#fff}#err{color:#c00000;min-height:1.4em;font-size:14px}
-#out{margin-top:4px;padding:3px 12px;border-radius:6px;border:1px solid #98a2b3;background:#fff;color:#00666a;font-weight:600}</style>
-<div id="login" hidden><form><img src="logo.png" alt="SIBA Group"><b>Đăng nhập báo cáo</b>
+.khoa{display:none!important}#out{margin-top:4px;padding:3px 12px;border-radius:6px;border:1px solid #98a2b3;background:#fff;color:#00666a;font-weight:600}</style>
+<div id="login" hidden><form><img src="logo.png" alt="SIBA Group">
 <input name="u" placeholder="Tài khoản" autocomplete="username" required><input name="p" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
 <button>Đăng nhập</button><div id="err" role="alert"></div></form></div>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br><span id="ten"></span><br><button id="out" type="button" hidden onclick="logout()">Đăng xuất</button></div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let meta,dataKey,cur=0;const cache={};
+let meta,dataKeys={},cur=0;const cache={};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function unlock(u,p){
  const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u.trim().toLowerCase())))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -117,20 +117,21 @@ async function unlock(u,p){
 function login(){return new Promise(done=>{const box=$('login'),f=box.querySelector('form');box.hidden=false;
  f.onsubmit=async e=>{e.preventDefault();$('err').textContent='Đang kiểm tra…';
   try{const r=await unlock(f.u.value,f.p.value);box.hidden=true;done(r)}catch(x){$('err').textContent='Sai tài khoản hoặc mật khẩu.'}}})}
-function logout(){try{sessionStorage.removeItem('dn')}catch(e){}location.reload()}
+function logout(){try{sessionStorage.removeItem('dn2')}catch(e){}location.reload()}
 async function load(i){
  if(cache[i])return cache[i];
  let b=await(await fetch(`data/${i}.bin?t=${Date.now()}`)).arrayBuffer();
- if(meta.enc)b=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},dataKey,b.slice(28));
+ if(meta.enc)b=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},dataKeys[meta.tabs[i].g],b.slice(28));
  return cache[i]=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
 const QL=['KH CP','BC CP','VTTH - Kho','Giao Hàng'],GRP=['Quản lý','Sản xuất'];
 const group=i=>QL.includes(meta.tabs[i].title)?0:1,rank=i=>group(i)?i:QL.indexOf(meta.tabs[i].title);
-const first=g=>meta.tabs.map((t,i)=>i).filter(i=>group(i)==g).sort((a,b)=>rank(a)-rank(b))[0];
+const allowed=i=>!meta.enc||!!dataKeys[meta.tabs[i].g];
+const first=g=>meta.tabs.map((t,i)=>i).filter(i=>group(i)==g&&allowed(i)).sort((a,b)=>rank(a)-rank(b))[0];
 async function show(i){
- [...$('grp').children].forEach((x,g)=>x.className=group(i)==g?'on':'');
+ [...$('grp').children].forEach((x,g)=>x.className=first(g)===undefined?'khoa':group(i)==g?'on':'');
  [...$('nav').children].forEach((x,j)=>x.hidden=group(j)!=group(i));
- cur=i;[...$('nav').children].forEach((x,j)=>x.className=i==j?'on':'');
+ cur=i;[...$('nav').children].forEach((x,j)=>x.className=!allowed(j)?'khoa':i==j?'on':'');
  $('bar').innerHTML='';$('view').textContent='Đang tải…';
  let d;try{d=await load(i)}catch(e){
   if(e.name=='OperationError')return logout();
@@ -403,11 +404,11 @@ function maCT(){for(const t of $('view').querySelectorAll('table')){const used=[
 new MutationObserver(maCT).observe($('view'),{childList:true,subtree:true});
 $('today').textContent=new Date().toLocaleDateString('en-GB');
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
- if(meta.enc){let r;try{r=JSON.parse(sessionStorage.getItem('dn'))}catch(e){}
-  if(!r){r=await login();try{sessionStorage.setItem('dn',JSON.stringify(r))}catch(e){}}
-  dataKey=await crypto.subtle.importKey('raw',unb64(r.k),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;$('out').hidden=false}
- meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent={'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);$('nav').append(b)});
- GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??0)})();
+ if(meta.enc){let r;try{r=JSON.parse(sessionStorage.getItem('dn2'))}catch(e){}
+  if(!r){r=await login();try{sessionStorage.setItem('dn2',JSON.stringify(r))}catch(e){}}
+  for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;$('out').hidden=false}
+ meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent={'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i))b.className='khoa';$('nav').append(b)});
+ GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1))})();
 </script><!-- NOEL: bắt đầu (xóa đến "NOEL: kết thúc" để gỡ) -->
 <style>
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}
