@@ -443,15 +443,15 @@ function table(d,time){
  const f=[['TÊN DỰ ÁN','DỰ ÁN'],['HẠNG MỤC'],['TÊN CỤM CHI TIẾT']].map(ns=>U.findIndex(h=>ns.includes(h))).filter(x=>x>=0);
  if(KH)f.splice(0,f.length,...['mã số bp','tên phòng ban'].map(n=>low.indexOf(n)).filter(x=>x>=0));
  let page=0,rows=d.rows;
- $('bar').innerHTML=f.map(c=>`<select data-c="${c}"></select>`).join('')+(KH?'':`<input id="q" placeholder="${meta.tabs[cur].title=='Bom ban hành'?'Gõ đúng mã chi tiết…':'Tìm mã, tên…'}">`)+'<button id="p">‹</button><span id="info"></span><button id="x">›</button><span>'+time+'</span>';
+ $('bar').innerHTML=f.map(c=>`<select data-c="${c}"></select>`).join('')+(KH?'':`<input id="q" placeholder="${['Bom ban hành','BCSX','Định mức'].includes(meta.tabs[cur].title)?'Gõ đúng mã chi tiết…':'Tìm mã, tên…'}">`)+'<button id="p">‹</button><span id="info"></span><button id="x">›</button><span>'+time+'</span>';
  const sel=[...$('bar').querySelectorAll('select')];
  function filter(){
   let r=d.rows;
   sel.forEach(s=>{const c=+s.dataset.c,old=s.value,opts=[...new Set(r.map(x=>x[c]))].filter(Boolean).sort();
    s.innerHTML=`<option value="">${esc(d.head[c])}: Tất cả</option>`+opts.map(o=>`<option>${esc(o)}</option>`).join('');
    s.value=opts.includes(old)?old:'';if(s.value)r=r.filter(x=>x[c]==s.value)});
-  const q=$('q')?.value.toLowerCase();// tab Bom: chỉ lấy đúng mã chi tiết gõ vào
-  const ma=meta.tabs[cur].title=='Bom ban hành'?d.head.findIndex(h=>/mã (số )?(chi tiết|ct(?!\p{L}))/u.test(h.normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase())):-1;
+  const q=$('q')?.value.toLowerCase();// tab Bom, BCSX, Định mức: chỉ lấy đúng mã chi tiết gõ vào
+  const ma=['Bom ban hành','BCSX','Định mức'].includes(meta.tabs[cur].title)?d.head.findIndex(h=>/mã (số )?(chi tiết|ct(?!\p{L}))/u.test(h.normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase())):-1;
   const nc=v=>String(v).normalize('NFC').trim().toLowerCase();
   rows=!q?r:ma>=0?r.filter(x=>nc(x[ma])==nc(q)):r.filter(x=>x.join(' ').toLowerCase().includes(q));page=0;draw();
  }
