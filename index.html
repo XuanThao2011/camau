@@ -207,7 +207,7 @@ function move(d,time){
  $('bar').innerHTML=`<select id="m">${opt(months,'Tháng: Tất cả',ml)}</select><select id="g">${opt(groups,(gh?'Dạng giao hàng':'Nhóm')+': Tất cả')}</select><input id="q" placeholder="Tìm mã, tên…"><span>${time}</span>`;
  $('m').value=months.at(-1)||'';
  const sum=r=>r.reduce((s,x)=>[s[0]+x[4],s[1]+x[5],s[2]+x[6],s[3]+x[7]],[0,0,0,0]);
- const tb=(h,r)=>'<table><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>'+r.map(l=>'<tr>'+l.map((v,i)=>`<td class="${i&&/^-?[\d.,]+$/.test(v)?'n':''}">${v}</td>`).join('')+'</tr>').join('')+'</table>';
+ const tb=(h,r)=>'<table><tr>'+h.map(x=>`<th${x=='Tỷ trọng'?' style="text-align:right"':''}>${x}</th>`).join('')+'</tr>'+r.map(l=>'<tr>'+l.map((v,i)=>`<td class="${i&&/^-?[\d.,]+%?$/.test(v)?'n':''}">${v}</td>`).join('')+'</tr>').join('')+'</table>';
  const box=(t,c)=>`<section class="card"><h2>${t}</h2>${c}</section>`;
  const head=['Số lượng','Giá trị SAP (VND)','Giá trị thực tế (VND)'].concat(gh?['Khối lượng (tấn)']:[]);
  const money=v=>(Math.abs(v)>=1e9?f2(v/1e9)+' tỷ':f2(v/1e6)+' triệu'),f2=v=>v.toLocaleString('vi',{maximumFractionDigits:2});
@@ -219,12 +219,12 @@ function move(d,time){
   const list=Object.values(by).map(a=>[a,sum(a)]).sort((a,b)=>b[1][2]-a[1][2]);
   const ms=months.map(m=>[m,sum(base.filter(x=>x[0]==m))]);
   const byType=ms=>{const G=['201+202','Z17+Z18'],n=v=>`<td class="n">${v}</td>`;
-   return '<table><tr><th rowspan="2">Tháng</th><th rowspan="2">Số lượng</th><th colspan="3" style="text-align:center">Giá trị SAP (VND)</th><th colspan="3" style="text-align:center">Giá trị thực tế (VND)</th></tr><tr>'+['Tổng',...G,'Tổng',...G].map(x=>`<th style="text-align:right">${x}</th>`).join('')+'</tr>'+ms.map(([m,s])=>{const p=G.map(g=>sum(base.filter(x=>x[0]==m&&x[3]==g)));return `<tr><td>${ml(m)}</td>`+n(f1(s[0]))+[1,2].map(i=>n(`<b>${f(s[i])}</b>`)+p.map(q=>n(f(q[i]))).join('')).join('')+'</tr>'}).join('')+'</table>'};
+   return '<table><tr><th rowspan="2">Tháng</th><th rowspan="2">Số lượng</th><th colspan="3" style="text-align:center">Giá trị SAP (VND)</th><th colspan="3" style="text-align:center">Giá trị thực tế (VND)</th></tr><tr>'+['Tổng',...G,'Tổng',...G].map(x=>`<th class="${x=='Tổng'?'cot-tong':''}" style="text-align:right">${x}</th>`).join('')+'</tr>'+ms.map(([m,s])=>{const p=G.map(g=>sum(base.filter(x=>x[0]==m&&x[3]==g)));return `<tr><td>${ml(m)}</td>`+n(f1(s[0]))+[1,2].map(i=>`<td class="n cot-tong">${f(s[i])}</td>`+p.map(q=>n(f(q[i]))).join('')).join('')+'</tr>'}).join('')+'</table>'};
   $('view').innerHTML=box('Tổng quan',`<div class="kpis">`+cells(t).map((v,i)=>`<div class="kpi"><span>${head[i].replace(' (VND)','').toUpperCase()}</span><b>${i==1||i==2?money(t[i]):v}</b></div>`).join('')+`<div class="kpi"><span>SỐ MÃ</span><b>${f(list.length)}</b></div></div>`)
    +box('Theo '+(gh?'dạng giao hàng':'nhóm'),tb([gh?'Dạng':'Nhóm',...head],groups.map(g=>[esc(g),...cells(sum(r.filter(x=>x[3]==g)))])))
    +(gh?'<div class="pair">'+columns('Giao hàng theo SAP (tỷ đồng)',base,months,groups,5,1e9)+donut('Cơ cấu giá trị SAP',r,groups,5)+'</div>'+'<div class="pair">'+columns('Giao hàng thực tế (tỷ đồng)',base,months,groups,6,1e9)+donut('Cơ cấu giá trị thực tế',r,groups,6)+'</div>'+columns('Khối lượng giao (tấn)',base,months,groups,7,1):columns('Số lượng xuất theo tháng',base,months,groups,4,1)+'<div class="duo">'+columns('Giá trị SAP (triệu đồng)',base,months,groups,5,1e6)+columns('Giá trị thực tế (triệu đồng)',base,months,groups,6,1e6)+'</div>')
    +box('Bảng số liệu theo tháng',gh?tb(['Tháng',...head],ms.map(([m,s])=>[ml(m),...cells(s)])):byType(ms))
-   +(gh?'':box('Top 10 mã có giá trị thực tế lớn nhất',tb(['STT','Mã','Tên',...head,'Tỷ trọng'],list.slice(0,10).map(([a,s],i)=>[i+1,esc(a[0][1]),esc(a[0][2]),...cells(s),t[2]?f1(s[2]/t[2]*100)+'%':'']))))
+   +(gh?'':box('Top 10 mã có giá trị thực tế lớn nhất',tb(['STT','Mã','Tên',...head,'Tỷ trọng'],list.slice(0,10).map(([a,s],i)=>[i+1,esc(a[0][1]),esc(a[0][2]),...cells(s),t[2]?(s[2]/t[2]*100).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'']))))
    +box('Chi tiết theo mã'+(list.length>500?' (500 mã giá trị lớn nhất)':''),tb(['Mã','Tên',...head],list.slice(0,500).map(([a,s])=>[esc(a[0][1]),esc(a[0][2]),...cells(s)])));
  }
  $('m').onchange=$('g').onchange=$('q').oninput=draw;draw();
@@ -438,7 +438,7 @@ function table(d,time){
  if(KH){const c=d.head.indexOf('Code');if(c>=0){al[c]='left';d.rows.forEach(r=>r[c]=String(r[c]).replace(/\./g,''))}}
  if(meta.tabs[cur].title=='Khối lượng')d.head.forEach((h,i)=>{if(!h.normalize('NFC').toLowerCase().includes('khối lượng'))return;al[i]='right';
   d.rows.forEach(r=>{const x=Number(String(r[i]).replace(/\./g,'').replace(',','.'));if(String(r[i]).trim()!==''&&!isNaN(x))r[i]=Math.round(x).toLocaleString('vi')})});
- const nw=d.head.map(h=>/mã\s*(số\s*)?chi\s*tiết/.test(h.normalize('NFC').toLowerCase())?';white-space:nowrap;max-width:none':'');
+ const nw=d.head.map(h=>/mã\s*(số\s*)?chi\s*tiết/.test(h.normalize('NFC').toLowerCase())?';white-space:nowrap;max-width:none':meta.tabs[cur].title=='Bom ban hành'&&/tên/.test(h.normalize('NFC').toLowerCase())?';min-width:180px':'');
  const U=d.head.map(h=>h.normalize('NFC').replace(/\s+/g,' ').trim().toUpperCase());
  const f=[['TÊN DỰ ÁN','DỰ ÁN'],['HẠNG MỤC'],['TÊN CỤM CHI TIẾT']].map(ns=>U.findIndex(h=>ns.includes(h))).filter(x=>x>=0);
  if(KH)f.splice(0,f.length,...['mã số bp','tên phòng ban'].map(n=>low.indexOf(n)).filter(x=>x>=0));
@@ -458,7 +458,7 @@ function table(d,time){
  function draw(){
   const n=Math.max(1,Math.ceil(rows.length/200));page=Math.min(Math.max(page,0),n-1);
   $('info').textContent=`${rows.length.toLocaleString('vi')} dòng · trang ${page+1}/${n}`;
-  $('view').innerHTML='<table class="grid"><tr>'+d.head.map((h,i)=>`<th style="text-align:${al[i]}${nw[i]}">${esc(h)}</th>`).join('')+'</tr>'+rows.slice(page*200,page*200+200).map(r=>'<tr>'+r.map((v,i)=>`<td style="text-align:${al[i]}${nw[i]}">${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
+  $('view').innerHTML='<table class="grid'+(meta.tabs[cur].title=='Bom ban hành'?' bom':'')+'"><tr>'+d.head.map((h,i)=>`<th style="text-align:${al[i]}${nw[i]}">${esc(h)}</th>`).join('')+'</tr>'+rows.slice(page*200,page*200+200).map(r=>'<tr>'+r.map((v,i)=>`<td style="text-align:${al[i]}${nw[i]}">${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
   if(KH){const tot=r=>r.some(v=>['KẾ HOẠCH','TỔNG CỘNG'].includes(String(v).trim().normalize('NFC').toUpperCase())),base=rows.every(tot)?rows:rows.filter(r=>!tot(r));
    const items=d.head.map((h,i)=>[h,i]).filter(([h,i])=>i>pb&&!/^tổng/.test(low[i])).map(([h,i])=>[h,base.reduce((a,r)=>a+val((r.raw||r)[i]),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
    const top=items.slice(0,7),rest=items.slice(7).reduce((a,x)=>a+x[1],0);if(rest)top.push(['Chi phí còn lại',rest]);
@@ -684,7 +684,18 @@ body::after{opacity:.35!important}#snow{opacity:.35}#lights{opacity:.6;transform
 .wrap tbody tr.chon:not(.plan):not(.total) td:not(.sumcol){background:#fff1b8!important}
 .wrap tr.chon>td:first-child{box-shadow:inset 4px 0 0 var(--red)!important}
 .vua-mo{animation:vuamo .35s ease-out}@keyframes vuamo{from{opacity:0;transform:translateY(10px)}}
-@media(prefers-reduced-motion:reduce){.gon-song{display:none}.vua-mo{animation:none}}</style>
+@media(prefers-reduced-motion:reduce){.gon-song{display:none}.vua-mo{animation:none}}/* cột Tổng nổi bật trong bảng số liệu theo tháng */
+.wrap table th.cot-tong{background:#ffc83d!important;color:#3b2300!important;font-size:14px!important;font-weight:800!important;border-left:3px solid #e08a00;border-right:3px solid #e08a00;border-top:3px solid #e08a00}
+.wrap table tr td.cot-tong{background:#fff1b8!important;color:#7a1f00!important;font-size:15px!important;font-weight:800!important;border-left:3px solid #e08a00;border-right:3px solid #e08a00}
+.wrap table tr:last-child td.cot-tong{border-bottom:3px solid #e08a00}
+.wrap table tr:hover td.cot-tong{background:#ffdf6b!important}
+/* tab Bom: hàng, cột thoáng và dễ đọc; mã chi tiết nằm trên 1 dòng */
+.wrap table.grid.bom{width:100%}
+.wrap table.grid.bom th,.wrap table.grid.bom td{padding:10px 12px!important;max-width:320px!important;vertical-align:middle;border-right:1px solid var(--line)}
+.wrap table.grid.bom td{font-size:14px!important;line-height:1.45}
+.wrap table.grid.bom th{font-size:13.5px!important}
+.wrap table.grid.bom td.ma{white-space:nowrap!important;max-width:none!important}
+</style>
 <script>(()=>{const view=document.getElementById('view');
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('button,summary,select,.wrap tr'))return;
  const d=document.createElement('span');d.className='gon-song';d.style.left=e.clientX+'px';d.style.top=e.clientY+'px';document.body.append(d);setTimeout(()=>d.remove(),550)});
