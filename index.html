@@ -357,7 +357,7 @@ async function files(d,time){
   if(loi)return`<div class="note">${loi}</div>`;
   const hit=bom.filter(x=>nm(x[0])==q);
   if(!hit.length)return'<div class="note">Không thấy mã chi tiết này trong Bom ban hành.</div>';
-  return`<section class="card" style="margin:0 0 12px;max-height:none"><h2>Thông tin mã chi tiết: ${hit.length.toLocaleString('vi')} kết quả${hit.length>50?' (hiện 50)':''}</h2><table><tr><th>Mã chi tiết</th><th>Tên chi tiết</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th>${thVT()}${thKL()}<th>Bản vẽ</th></tr>`+hit.slice(0,50).map(x=>'<tr>'+x.map(v=>`<td>${esc(v)}</td>`).join('')+oKL(x[0])+'<td>'+(draws(x[0]).map(r=>`<button data-f="${d.rows.indexOf(r)}">Mở ${esc(r[0])}</button>`).join(' ')||'Chưa có')+'</td></tr>').join('')+'</table></section>';
+  return`<section class="card" style="margin:0 0 12px;max-height:none"><h2>Thông tin mã chi tiết: ${hit.length.toLocaleString('vi')} kết quả${hit.length>50?' (hiện 50)':''}</h2><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px"><b>Bản vẽ:</b>${draws(hit[0][0]).map(r=>`<button data-f="${d.rows.indexOf(r)}" style="padding:6px 12px;border:1.5px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font-weight:700">Mở ${esc(r[0])}</button>`).join('')||'Chưa có'}</div><table><tr><th>Mã chi tiết</th><th>Tên chi tiết</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th>${thVT()}${thKL()}</tr>`+hit.slice(0,50).map(x=>'<tr>'+x.map((v,i)=>`<td${i?'':' style="white-space:nowrap;max-width:none"'}>${esc(v)}</td>`).join('')+oKL(x[0])+'</tr>').join('')+'</table></section>';
  }
  async function open(r){
   const w=window.open('','_blank');if(w)w.document.title='Đang mở '+r[0];$('msg').textContent='Đang mở '+r[0]+'…';
