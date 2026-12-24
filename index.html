@@ -95,19 +95,33 @@ header #who{color:#fff}header #who span{color:#ffe08a!important}}
 @keyframes vao{from{opacity:0;transform:translateY(14px)}}@keyframes cot{from{transform:scaleY(0)}}@keyframes xoay{from{transform:rotate(-120deg) scale(.7);opacity:0}}
 @media(prefers-reduced-motion:reduce){.card,.col>div,.donut{animation:none}.kpi,nav button{transition:none}}
 </style>
-<header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br>Xuân Thảo - BP.TK</div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
+<style>#login{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(160deg,#003f45,#008c86)}#login[hidden]{display:none}
+#login form{display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;background:#fff;border-radius:14px;padding:24px;text-align:center;color:#00666a}
+#login img{height:90px;align-self:center}#login input{font-size:16px;padding:10px;border:1.5px solid #98a2b3;border-radius:8px}
+#login button{font-size:16px;font-weight:700;padding:10px;border:0;border-radius:8px;background:#00666a;color:#fff}#err{color:#c00000;min-height:1.4em;font-size:14px}
+#out{margin-top:4px;padding:3px 12px;border-radius:6px;border:1px solid #98a2b3;background:#fff;color:#00666a;font-weight:600}</style>
+<div id="login" hidden><form><img src="logo.png" alt="SIBA Group"><b>Đăng nhập báo cáo</b>
+<input name="u" placeholder="Tài khoản" autocomplete="username" required><input name="p" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
+<button>Đăng nhập</button><div id="err" role="alert"></div></form></div>
+<header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br><span id="ten"></span><br><button id="out" type="button" hidden onclick="logout()">Đăng xuất</button></div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let meta,pass='',cur=0;const cache={},keys={};
+let meta,dataKey,cur=0;const cache={};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unlock(u,p){
+ const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u.trim().toLowerCase())))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ const a=(meta.users||[]).find(x=>x.u==h);if(!a)throw 0;
+ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);
+ const kek=await crypto.subtle.deriveKey({name:'PBKDF2',salt:unb64(a.s),iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(a.iv)},kek,unb64(a.d))))}
+function login(){return new Promise(done=>{const box=$('login'),f=box.querySelector('form');box.hidden=false;
+ f.onsubmit=async e=>{e.preventDefault();$('err').textContent='Đang kiểm tra…';
+  try{const r=await unlock(f.u.value,f.p.value);box.hidden=true;done(r)}catch(x){$('err').textContent='Sai tài khoản hoặc mật khẩu.'}}})}
+function logout(){try{sessionStorage.removeItem('dn')}catch(e){}location.reload()}
 async function load(i){
  if(cache[i])return cache[i];
  let b=await(await fetch(`data/${i}.bin?t=${Date.now()}`)).arrayBuffer();
- if(meta.enc){
-  const salt=b.slice(0,16),id=pass+'|'+new Uint8Array(salt);
-  const key=await(keys[id]??=crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey'])
-   .then(k=>crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt'])));
-  b=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},key,b.slice(28));
- }
+ if(meta.enc)b=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},dataKey,b.slice(28));
  return cache[i]=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
 const QL=['KH CP','BC CP','VTTH - Kho','Giao Hàng'],GRP=['Quản lý','Sản xuất'];
@@ -119,7 +133,7 @@ async function show(i){
  cur=i;[...$('nav').children].forEach((x,j)=>x.className=i==j?'on':'');
  $('bar').innerHTML='';$('view').textContent='Đang tải…';
  let d;try{d=await load(i)}catch(e){
-  if(meta.enc){pass=prompt('Sai hoặc chưa nhập mật khẩu. Mật khẩu:')||'';if(pass)return show(i)}
+  if(e.name=='OperationError')return logout();
   $('view').textContent='Không tải được dữ liệu.';return}
  if(cur!=i)return;
  const time='Dữ liệu file lưu lúc '+meta.tabs[i].time;
@@ -389,7 +403,9 @@ function maCT(){for(const t of $('view').querySelectorAll('table')){const used=[
 new MutationObserver(maCT).observe($('view'),{childList:true,subtree:true});
 $('today').textContent=new Date().toLocaleDateString('en-GB');
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
- if(meta.enc)pass=prompt('Mật khẩu:')||'';
+ if(meta.enc){let r;try{r=JSON.parse(sessionStorage.getItem('dn'))}catch(e){}
+  if(!r){r=await login();try{sessionStorage.setItem('dn',JSON.stringify(r))}catch(e){}}
+  dataKey=await crypto.subtle.importKey('raw',unb64(r.k),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;$('out').hidden=false}
  meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent={'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);$('nav').append(b)});
  GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??0)})();
 </script><!-- NOEL: bắt đầu (xóa đến "NOEL: kết thúc" để gỡ) -->
