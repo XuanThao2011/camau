@@ -476,7 +476,7 @@ $('today').textContent=new Date().toLocaleDateString('en-GB');
  if(meta.enc){let r;try{r=JSON.parse(sessionStorage.getItem('dn2'))}catch(e){}
   if(!r){r=await login();try{sessionStorage.setItem('dn2',JSON.stringify(r))}catch(e){}}
   for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;$('out').hidden=false}
- meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent={'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';$('nav').append(b)});
+ meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent={'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';$('nav').append(b)});
  GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1))})();
 </script><!-- NOEL: bắt đầu (xóa đến "NOEL: kết thúc" để gỡ) -->
 <style>
