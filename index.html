@@ -428,7 +428,9 @@ L.innerHTML=Array.from({length:Math.max(10,innerWidth/55|0)},(_,i)=>`<i style="-
 let W,H,on,id;const size=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};size();addEventListener('resize',size);
 const F=Array.from({length:innerWidth<700?40:90},()=>({x:Math.random()*W,y:Math.random()*H,s:8+Math.random()*12,v:.4+Math.random(),p:Math.random()*6}));
 function draw(){cx.clearRect(0,0,W,H);cx.fillStyle=document.body.classList.contains('am')?'#a9bfd9':'#7cc4f0';cx.globalAlpha=.75;
- for(const f of F){f.y+=f.v;f.p+=.01;f.x+=Math.sin(f.p)*.4;if(f.y>H+10){f.y=-10;f.x=Math.random()*W}cx.font=f.s+'px serif';cx.fillText('❄',f.x,f.y)}
+ for(const f of F){const m=document.body.classList.contains('am');f.y+=m?f.v*1.8:f.v;f.p+=.01;f.x+=Math.sin(f.p)*.4+(m?.5:0);if(f.y>H+10){f.y=-10;f.x=Math.random()*W}if(f.x>W+10)f.x=-10;
+  if(document.body.classList.contains('tl')){cx.save();cx.fillStyle=f.s>14?'#ec7f9c':'#f4a9bb';cx.translate(f.x,f.y);cx.rotate(Math.sin(f.p*3)+f.p);cx.beginPath();cx.ellipse(0,0,f.s/2.6,f.s/4.5,0,0,7);cx.fill();cx.restore()}
+  else if(m){cx.beginPath();cx.arc(f.x,f.y,f.s/5,0,7);cx.fill();cx.beginPath();cx.arc((f.x+W*.37)%W,(f.y+H*.53)%H,f.s/8,0,7);cx.fill()}else{cx.font=f.s+'px serif';cx.fillText('❄',f.x,f.y)}}
  id=requestAnimationFrame(draw)}
 function set(v){on=v;document.body.classList.toggle('noxmas',!on);btn.textContent=on?'🎄 Tắt Hiệu ứng':'🎄 Bật Hiệu ứng';cancelAnimationFrame(id);if(on)draw()}
 let saved;try{saved=localStorage.getItem('noel')}catch(e){}
@@ -437,7 +439,7 @@ btn.onclick=()=>{set(!on);try{localStorage.setItem('noel',on?'1':'0')}catch(e){}
 </script>
 <style>#music{position:fixed;right:170px;top:24px;width:150px;z-index:9999;border:0;border-radius:20px;padding:7px 12px;background:#14532d;color:#fff;font-weight:600;cursor:pointer;box-shadow:0 2px 8px #0004}@media(min-width:900px){body>.bar{padding-right:336px;min-height:66px}}@media(max-width:899px){body>header{padding-top:62px}#xmas,#music{position:absolute}}@media print{#music{display:none}}</style>
 <button id="music" type="button">🎵 Bật nhạc</button>
-<select id="theme" aria-label="Chọn giao diện"><option value="noel">🎄 Noel</option><option value="am">🧣 Mùa đông</option></select>
+<select id="theme" aria-label="Chọn giao diện"><option value="noel">🎄 Noel</option><option value="am">🧣 Mùa đông</option><option value="tl">🌷 Dành riêng em</option></select>
 <style>#theme{position:fixed;right:328px;top:24px;width:180px;z-index:9999;border:1.5px solid #98a2b3;border-radius:20px;padding:6px 10px;background:#fff;color:#101828;font-weight:600}
 body.am{--navy:#7a3e2b;--blue:#b5653f;--red:#c0392b;--line:#eee2d6;--bg:#fbf5ee}
 body.am th,body.am tr.head td{color:#fff;background:var(--navy)}
@@ -445,6 +447,12 @@ body.am #lights{height:14px;border:0;background:repeating-linear-gradient(90deg,
 body.am #lights i{display:none}
 @media(min-width:900px){body>.bar{padding-right:520px!important}body.am>header{background:linear-gradient(180deg,#4a2318,#7a3e2b 55%,#b5653f)}body.am header nav button.on{color:#7a3e2b}}
 @media(max-width:899px){body>header{padding-top:106px!important}#theme{position:absolute;right:12px;top:66px}}
+body.tl{--navy:#a63d5f;--blue:#d9668a;--red:#7d9c6a;--line:#f6dbe3;--bg:#fdf3f6;background:linear-gradient(135deg,#e6f2f9,#fdf3f6 45%,#f8dbe6) fixed}
+body.tl th,body.tl tr.head td{color:#fff;background:var(--navy)}
+body.tl #lights{border:0;height:22px}
+body.tl #lights i{background:none;box-shadow:none;animation:none;width:auto;height:auto;font-style:normal}body.tl #lights i::before{content:'🌷'}
+body.tl #music{background:#7d9c6a}body.tl #xmas{background:#c94f74}body.tl #login{background:linear-gradient(160deg,#e6f2f9,#f4b6c6)}
+@media(min-width:900px){body.tl>header{background:linear-gradient(180deg,#8c2f50,#b84d70 55%,#e58aa3)}body.tl header nav button.on{color:#a63d5f}}
 @media print{#theme{display:none}}</style>
 <script>
 (()=>{const btn=document.getElementById('music');let ac,timer,au,playing=false;
@@ -456,10 +464,11 @@ const H=[79,3,77,1,76,2,74,2,72,2,74,2,76,2,72,2,74,1,76,1,77,1,74,1,76,3,74,1,7
 const D=[...H,...H,74,3,76,1,77,2,74,2,76,3,77,1,79,2,74,2,76,1,78,1,79,2,81,1,83,1,84,2,83,2,81,2,79,4,79,3,77,1,76,2,74,2,72,2,74,2,76,2,72,2,81,1,81,1,81,1,81,1,79,3,77,1,76,2,74,2,72,4];
 const CH={C:[48,55,64],F:[53,57,60],G:[43,55,62],E:[52,55,59],A:[45,52,57]},E=.36;
 const NOEL={m:W,bars:'CCCCFCGGCCCCFCGC',p:[0,2,1,2,0,2,1,2],e:.23},AM={m:D,bars:'CCGCCCGCGCCGCCFC',p:[0,1,2,1,0,1,2,1],e:.24};
+const P=[76,4,79,2,77,4,74,2,76,4,72,2,74,6,77,4,81,2,79,4,76,2,74,2,76,2,74,2,72,6],TL={m:P,bars:'CGCGFCGC',p:[0,1,2,1,2,1],e:.28};
 const am=()=>document.body.classList.contains('am');
 function note(n,t,d,vol){for(const [m,k] of [[1,1],[2,.18]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=440*2**((n-69)/12)*m;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*k,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+d+.6);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.7)}}
-function loop(){const S=am()?AM:NOEL,n=S.p.length,T=S.e||E;let t=ac.currentTime+.1;for(let i=0;i<S.m.length;i+=2){note(S.m[i],t,S.m[i+1]*T,.12);t+=S.m[i+1]*T}
+function loop(){const S=document.body.classList.contains('tl')?TL:am()?AM:NOEL,n=S.p.length,T=S.e||E;let t=ac.currentTime+.1;for(let i=0;i<S.m.length;i+=2){note(S.m[i],t,S.m[i+1]*T,.12);t+=S.m[i+1]*T}
  [...S.bars].forEach((c,b)=>S.p.forEach((j,i)=>note(CH[c][j],ac.currentTime+.1+(b*n+i)*T,T,.035)));
  timer=setTimeout(loop,(S.bars.length*n*T+1)*1000)}
 function synth(){ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();loop()}
@@ -468,8 +477,8 @@ function set(on){clearTimeout(timer);if(ac){ac.close();ac=null}if(au){au.pause()
  btn.textContent=on?'🔇 Tắt nhạc':'🎵 Bật nhạc'}
 btn.onclick=()=>set(!playing);
 const sel=document.getElementById('theme');
-const theme=v=>{document.body.classList.toggle('am',v=='am');sel.value=v;if(playing)set(true)};
-let t;try{t=localStorage.getItem('giaodien')}catch(e){}theme(t=='am'?'am':'noel');
+const theme=v=>{document.body.classList.toggle('am',v=='am');document.body.classList.toggle('tl',v=='tl');sel.value=v;if(playing)set(true)};
+let t;try{t=localStorage.getItem('giaodien')}catch(e){}theme(t=='am'||t=='tl'?t:'noel');
 sel.onchange=()=>{theme(sel.value);try{localStorage.setItem('giaodien',sel.value)}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume();if(au)document.hidden?au.pause():au.play().catch(()=>{})});})();
 </script>
