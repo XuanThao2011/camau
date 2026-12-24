@@ -431,6 +431,9 @@ function table(d,time){
    if(fm)d.rows.forEach(r=>r[i]=fm(r[i]));
   });
  }
+ // tab Bom: kích thước, khối lượng lẻ 1 số; số lượng tròn đơn vị; canh phải
+ if(meta.tabs[cur].title=='Bom ban hành')d.head.forEach((h,i)=>{const k=h.normalize('NFC').replace(/\s+/g,'').toLowerCase(),n=/^(dài|rộng|dày|khốilượng)/.test(k)?1:/^(slyc|sl\/1sp)/.test(k)?0:-1;if(k.startsWith('mãcha'))al[i]='center';if(n<0)return;al[i]='right';
+  d.rows.forEach(r=>{const c=String(r[i]??'').trim(),x=typeof r[i]=='number'?r[i]:Number(c.includes(',')||/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(c)?c.replace(/\./g,'').replace(',','.'):c);if(c!==''&&!isNaN(x))r[i]=x.toLocaleString('vi',{minimumFractionDigits:n,maximumFractionDigits:n})})});
  const KH=meta.tabs[cur].title=='KH CP',low=d.head.map(h=>h.normalize('NFC').trim().toLowerCase()),pb=low.indexOf('phân bổ');
  const val=v=>Number(String(v).replace(/\./g,'').replace(',','.'))||0;
  if(KH&&pb>=0)d.rows.forEach(r=>(r.raw=r.slice()).forEach((v,i)=>{if(i>pb&&String(v).trim()!=='')r[i]=Math.round(val(v)).toLocaleString('vi')}));
