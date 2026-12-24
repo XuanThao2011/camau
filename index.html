@@ -141,7 +141,7 @@ async function show(i){
  if(d.type=='report'){
   $('bar').textContent=time;
   $('view').innerHTML=d.blocks.map(card).join('');$('view').scrollTop=0;
- }else if(d.type=='cp')cp(d,time);else if(d.type=='dash')dash(d,time);else if(d.type=='move')move(d,time);else table(d,time);
+ }else if(d.type=='cp')cp(d,time);else if(d.type=='dash')dash(d,time);else if(d.type=='move')move(d,time);else if(d.type=='files')await files(d,time);else table(d,time);
  const z=document.createElement('button');z.textContent='↺ Đặt lại bộ lọc';z.onclick=()=>show(i);$('bar').append(z);
 }
 function dash(d,time){
@@ -315,6 +315,48 @@ function tbl(rows){
  if(rows.every(r=>r.filter(c=>c).length==1))return rows.map(r=>`<div class="note">${esc(r.find(c=>c)[0])}</div>`).join('');
  return '<table><tbody>'+rows.map(r=>{const v=r.filter(c=>c),head=v.length>1&&v.every(c=>c[4]||!c[5])&&v.some(c=>c[4]),total=v[0]&&/^(TỔNG|Tổng)/.test(v[0][0])&&v.some(c=>c[5]);
   return `<tr class="${head?'head':total?'total':''}">`+r.map(c=>c?`<td rowspan="${c[1]}" colspan="${c[2]}" class="${c[5]?'n':''}" ${c[3]?'style="font-weight:600"':''}>${esc(c[0])}</td>`:'<td></td>').join('')+'</tr>'}).join('')+'</tbody></table>';
+}
+async function files(d,time){
+ const key=await crypto.subtle.importKey('raw',unb64(d.key),'AES-GCM',false,['decrypt']);
+ const nm=s=>s.normalize('NFC').toLowerCase(),folders=[...new Set(d.rows.map(r=>r[1]))].filter(Boolean);
+ $('bar').innerHTML=(folders.length?'<select id="tm"><option value="">Thư mục: Tất cả</option>'+folders.map(x=>`<option>${esc(x)}</option>`).join('')+'</select>':'')+'<input id="q" placeholder="Gõ mã chi tiết hoặc tên bản vẽ…"><button id="p">‹</button><span id="info"></span><button id="x">›</button><span id="msg" role="status"></span><span>'+time+'</span>';
+ let page=0,rows=d.rows,bom=[],loi='';
+ // tra mã chi tiết trong Bom ban hành
+ try{const i=meta.tabs.findIndex(t=>t.title=='Bom ban hành');const t=await load(i),H=t.head.map(h=>nm(h).replace(/\s+/g,' ').trim());
+  const col=(...re)=>{for(const x of re){const c=H.findIndex(h=>x.test(h));if(c>=0)return c}return -1};
+  const C=[col(/^mã (số )?(chi tiết|ct)$/,/^mã (số )?(chi tiết|ct)(?!\p{L})/u),col(/^tên chi tiết$/,/^tên chi tiết/),col(/^(tên )?dự án$/),col(/^(tên )?hạng mục$/),col(/^(tên )?cụm chi tiết$/)];
+  if(C[0]<0)throw 0;
+  bom=[...new Map(t.rows.map(r=>C.map(c=>String(r[c]??'').trim())).filter(x=>x[0]).map(x=>[x.join('|'),x])).values()]}
+ catch(e){loi='Chưa đọc được mã chi tiết từ Bom ban hành.'}
+ if(cur!=meta.tabs.findIndex(t=>t.title=='Bản vẽ tham khảo'))return;
+ // bản vẽ của một mã: tên file trùng mã, hoặc bắt đầu bằng mã rồi đến dấu cách, _ hoặc (
+ const draws=ma=>d.rows.filter(r=>{const n=nm(r[0]),m=nm(ma);return n==m||n.startsWith(m)&&/^[ _(]/.test(n.slice(m.length))});
+ function info(q){
+  if(q.length<3)return'';
+  if(loi)return`<div class="note">${loi}</div>`;
+  const hit=bom.filter(x=>nm(x[0]).includes(q)).sort((a,b)=>(nm(b[0])==q)-(nm(a[0])==q));
+  if(!hit.length)return'<div class="note">Không thấy mã chi tiết này trong Bom ban hành.</div>';
+  return`<section class="card" style="margin:0 0 12px"><h2>Thông tin mã chi tiết: ${hit.length.toLocaleString('vi')} kết quả${hit.length>50?' (hiện 50, gõ thêm để thu hẹp)':''}</h2><table><tr><th>Mã chi tiết</th><th>Tên chi tiết</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th><th>Bản vẽ</th></tr>`+hit.slice(0,50).map(x=>'<tr>'+x.map(v=>`<td>${esc(v)}</td>`).join('')+'<td>'+(draws(x[0]).map(r=>`<button data-f="${d.rows.indexOf(r)}">Mở ${esc(r[0])}</button>`).join(' ')||'Chưa có')+'</td></tr>').join('')+'</table></section>';
+ }
+ async function open(r){
+  const w=window.open('','_blank');if(w)w.document.title='Đang mở '+r[0];$('msg').textContent='Đang mở '+r[0]+'…';
+  try{const res=await fetch('data/bv/'+r[4]);if(!res.ok)throw 0;const b=await res.arrayBuffer();
+   const url=URL.createObjectURL(new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))],{type:'application/pdf'}));
+   if(w)w.location=url;else{const a=document.createElement('a');a.href=url;a.download=r[0]+'.pdf';a.click()}
+   $('msg').textContent=''}
+  catch(e){if(w)w.close();$('msg').textContent='Không mở được. Hãy tải lại trang rồi thử lại.'}
+ }
+ function draw(){
+  const n=Math.max(1,Math.ceil(rows.length/200));page=Math.min(Math.max(page,0),n-1);
+  $('info').textContent=`${rows.length.toLocaleString('vi')} bản vẽ · trang ${page+1}/${n}`;
+  const part=rows.slice(page*200,page*200+200);
+  $('view').innerHTML=part.length?'<table class="grid"><tr><th>Tên bản vẽ</th><th>Thư mục</th><th>Ngày sửa</th><th>Dung lượng</th></tr>'+part.map((r,i)=>`<tr><td style="max-width:none"><button data-i="${i}" style="font:inherit;font-weight:700;color:var(--navy);background:none;border:0;padding:0;text-align:left;text-decoration:underline">${esc(r[0])}</button></td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${(r[3]/1048576).toLocaleString('vi',{maximumFractionDigits:2})} MB</td></tr>`).join('')+'</table>':'<div class="note">Không có bản vẽ nào khớp. Thử gõ ít chữ hơn.</div>';
+  $('view').insertAdjacentHTML('afterbegin',info(nm($('q').value.trim())));
+  $('view').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>open(d.rows[b.dataset.f]));
+  $('view').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>open(part[b.dataset.i]));$('view').scrollTop=0;
+ }
+ function filter(){const q=nm($('q').value.trim()),t=$('tm')?.value;rows=d.rows.filter(r=>(!t||r[1]==t)&&nm(r[0]).includes(q));page=0;draw()}
+ $('q').oninput=filter;if($('tm'))$('tm').onchange=filter;$('p').onclick=()=>{page--;draw()};$('x').onclick=()=>{page++;draw()};draw();
 }
 function table(d,time){
  if(meta.tabs[cur].title=='Định mức'){

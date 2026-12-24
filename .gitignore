@@ -7,3 +7,9 @@ build.py
 *_cu.*
 
 *TAIKHOAN*
+
+*.key
+
+data/bv/
+
+data/bv/
