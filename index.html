@@ -120,7 +120,11 @@ function login(){return new Promise(done=>{const box=$('login'),f=box.querySelec
 function logout(){try{sessionStorage.removeItem('dn2')}catch(e){}location.reload()}
 async function load(i){
  if(cache[i])return cache[i];
- let b=await(await fetch(`data/${i}.bin?t=${Date.now()}`)).arrayBuffer();
+ const v=meta.tabs[i].v,get=async q=>(await fetch(`data/${i}.bin?${q}`,{cache:q[0]=='t'?'no-store':'default'})).arrayBuffer();
+ const dung=async b=>!v||[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('')==v;
+ let b=await get(v?'v='+v:'t='+Date.now());
+ // file không khớp phiên bản đang xem thì tải lại, không hiện nhầm số liệu
+ if(!await dung(b)){b=await get('t='+Date.now());if(!await dung(b)){if(Date.now()-(+sessionStorage.getItem('tl')||0)>60000){sessionStorage.setItem('tl',Date.now());location.reload()}throw 0}}
  if(meta.enc)b=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},dataKeys[meta.tabs[i].g],b.slice(28));
  return cache[i]=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
@@ -318,7 +322,7 @@ function tbl(rows){
 }
 async function files(d,time){
  const key=await crypto.subtle.importKey('raw',unb64(d.key),'AES-GCM',false,['decrypt']);
- const nm=s=>s.normalize('NFC').toLowerCase(),folders=[...new Set(d.rows.map(r=>r[1]))].filter(Boolean);
+ const nm=s=>s.normalize('NFC').toLowerCase(),ten=d.rows.map(r=>nm(r[0])),folders=[...new Set(d.rows.map(r=>r[1]))].filter(Boolean);
  $('bar').innerHTML=(folders.length?'<select id="tm"><option value="">Thư mục: Tất cả</option>'+folders.map(x=>`<option>${esc(x)}</option>`).join('')+'</select>':'')+'<input id="q" placeholder="Gõ mã chi tiết hoặc tên bản vẽ…"><button id="p">‹</button><span id="info"></span><button id="x">›</button><span id="msg" role="status"></span><span>'+time+'</span>';
  let page=0,rows=d.rows,bom=[],loi='';
  // tra mã chi tiết trong Bom ban hành
@@ -330,7 +334,7 @@ async function files(d,time){
  catch(e){loi='Chưa đọc được mã chi tiết từ Bom ban hành.'}
  if(cur!=meta.tabs.findIndex(t=>t.title=='Bản vẽ tham khảo'))return;
  // bản vẽ của một mã: tên file trùng mã, hoặc bắt đầu bằng mã rồi đến dấu cách, _ hoặc (
- const draws=ma=>d.rows.filter(r=>{const n=nm(r[0]),m=nm(ma);return n==m||n.startsWith(m)&&/^[ _(]/.test(n.slice(m.length))});
+ const draws=ma=>{const m=nm(ma);return d.rows.filter((r,i)=>{const n=ten[i];return n==m||n.startsWith(m)&&/^[ _(]/.test(n.slice(m.length))})};
  function info(q){
   if(q.length<3)return'';
   if(loi)return`<div class="note">${loi}</div>`;
@@ -340,7 +344,7 @@ async function files(d,time){
  }
  async function open(r){
   const w=window.open('','_blank');if(w)w.document.title='Đang mở '+r[0];$('msg').textContent='Đang mở '+r[0]+'…';
-  try{const res=await fetch('data/bv/'+r[4]);if(!res.ok)throw 0;const b=await res.arrayBuffer();
+  try{const res=await fetch((d.base||'data/bv/')+r[4]);if(!res.ok)throw 0;const b=await res.arrayBuffer();
    const url=URL.createObjectURL(new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))],{type:'application/pdf'}));
    if(w)w.location=url;else{const a=document.createElement('a');a.href=url;a.download=r[0]+'.pdf';a.click()}
    $('msg').textContent=''}
@@ -355,8 +359,8 @@ async function files(d,time){
   $('view').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>open(d.rows[b.dataset.f]));
   $('view').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>open(part[b.dataset.i]));$('view').scrollTop=0;
  }
- function filter(){const q=nm($('q').value.trim()),t=$('tm')?.value;rows=d.rows.filter(r=>(!t||r[1]==t)&&nm(r[0]).includes(q));page=0;draw()}
- $('q').oninput=filter;if($('tm'))$('tm').onchange=filter;$('p').onclick=()=>{page--;draw()};$('x').onclick=()=>{page++;draw()};draw();
+ function filter(){const q=nm($('q').value.trim()),t=$('tm')?.value;rows=d.rows.filter((r,i)=>(!t||r[1]==t)&&ten[i].includes(q));page=0;draw()}
+ let hen;$('q').oninput=()=>{clearTimeout(hen);hen=setTimeout(filter,200)};if($('tm'))$('tm').onchange=filter;$('p').onclick=()=>{page--;draw()};$('x').onclick=()=>{page++;draw()};draw();
 }
 function table(d,time){
  if(meta.tabs[cur].title=='Định mức'){
@@ -445,6 +449,8 @@ function maCT(){for(const t of $('view').querySelectorAll('table')){const used=[
   if(cols.has(x)&&c.colSpan==1){c.style.setProperty('white-space','nowrap','important');c.style.setProperty('text-align','center','important');c.style.setProperty('max-width','none','important')}
   x+=c.colSpan}})}}
 new MutationObserver(maCT).observe($('view'),{childList:true,subtree:true});
+setInterval(async()=>{if(!meta||$('moi'))return;try{const m=await(await fetch('data/meta.json?t='+Date.now(),{cache:'no-store'})).json(),k=x=>x.tabs.map(t=>t.v+t.time).join();
+ if(k(m)!=k(meta)){const b=document.createElement('button');b.id='moi';b.textContent='Có dữ liệu mới, bấm để tải lại';b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:8500;padding:10px 18px;border:0;border-radius:20px;background:#c00000;color:#fff;font-weight:700';b.onclick=()=>location.reload();document.body.append(b)}}catch(e){}},300000);
 $('today').textContent=new Date().toLocaleDateString('en-GB');
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
  if(meta.enc){let r;try{r=JSON.parse(sessionStorage.getItem('dn2'))}catch(e){}
