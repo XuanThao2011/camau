@@ -355,22 +355,23 @@ async function files(d,time){
  const khoa=v=>nm(String(v??'')).replace(/\s+/g,' ').trim(),cd=new Map(),dm=new Map(),loiCD=[];
  const doc=async ten=>{const t=await load(meta.tabs.findIndex(t=>t.title==ten)),H=t.head.map(khoa);return{rows:t.rows,head:t.head,col:(...re)=>{for(const x of re){const c=H.findIndex(h=>x.test(h));if(c>=0)return c}return -1}}};
  const MA=[/^mã (số )?(chi tiết|ct)$/,/^mã (số )?(chi tiết|ct)(?!\p{L})/u],CD=[/^công đoạn$/,/^(tên )?công đoạn(?!.*(cuối|phụ|stt))/];
- try{const t=await doc('BCSX'),m=t.col(...MA),c=t.col(...CD);if(m<0||c<0)throw 0;
-  for(const r of t.rows){const k=khoa(r[m]),g=khoa(r[c]);if(!k||!g)continue;const v=cd.get(k)||new Map();if(!v.has(g))v.set(g,String(r[c]).trim());cd.set(k,v)}}
- catch(e){loiCD.push('Chưa đọc được mã chi tiết hoặc công đoạn từ BCSX.')}
- let tenDM='Định mức';
- try{const t=await doc('Định mức'),m=t.col(...MA),c=t.col(...CD),u=t.col(/^(tên )?cụm chi tiết$/,/^(tên )?cụm/),v=t.col(/^định mức$/,/^định mức.*ca/,/^định mức/,/định mức/);if(m<0||c<0||v<0)throw 0;tenDM=t.head[v];
-  for(const r of t.rows){if(String(r[v]??'').trim()==='')continue;const k=khoa(r[m])+'|'+khoa(r[c]);(dm.get(k)||dm.set(k,[]).get(k)).push([u<0?'':khoa(r[u]),r[v]])}}
- catch(e){loiCD.push('Chưa đọc được mã chi tiết, công đoạn hoặc định mức từ tab Định mức.')}
+ try{const t=await doc('BCSX'),m=t.col(...MA),c=t.col(/^routing$/,/^routing(?!.*(công đoạn|stt))/);if(m<0||c<0)throw 0;
+  // Routing có thể là một công đoạn hoặc cả chuỗi công đoạn
+  for(const r of t.rows){const k=khoa(r[m]);if(!k)continue;for(const ten of String(r[c]??'').split(/\s*(?:->|=>|[→>;,+|–]|-)\s*/)){const g=khoa(ten);if(!g)continue;const v=cd.get(k)||new Map();if(!v.has(g))v.set(g,ten.trim());cd.set(k,v)}}}
+ catch(e){loiCD.push('Chưa đọc được mã chi tiết hoặc Routing từ BCSX.')}
+ try{const t=await doc('Định mức'),m=t.col(...MA),c=t.col(...CD),u=t.col(/^(tên )?cụm chi tiết$/,/^(tên )?cụm/),v=t.col(/^định mức$/),v1=t.col(/^định mức 0?1 ?ca/);if(m<0||c<0||v<0||v1<0)throw 0;
+  for(const r of t.rows){const x=[r[v],r[v1]].map(y=>String(y??'').trim()===''?'':y);if(x[0]===''&&x[1]==='')continue;const k=khoa(r[m])+'|'+khoa(r[c]);(dm.get(k)||dm.set(k,[]).get(k)).push([u<0?'':khoa(r[u]),...x])}}
+ catch(e){loiCD.push('Chưa đọc được tab Định mức (cần cột mã chi tiết, công đoạn, ĐỊNH MỨC, ĐỊNH MỨC 01 CA).')}
  const cumBom=new Map();for(const x of bom){const k=nm(x[0]);(cumBom.get(k)||cumBom.set(k,new Set()).get(k)).add(khoa(x[4]))}
  const TT=['ra phôi','ra phôi hoàn thiện','hàn','sơn','lắp ráp','đóng gói'],hang=g=>TT.includes(g)?TT.indexOf(g):TT.length;
  // trùng cụm chi tiết thì lấy đúng định mức, không thì lấy dòng cuối (mới nhất)
  const oCD=(ma,cum)=>{let n=khoa(ma);if(!cd.has(n))n=n.split(/[ _(]/)[0];
   const ds=[...(cd.get(n)||[])].sort((a,b)=>hang(a[0])-hang(b[0])),cums=cum!==undefined?new Set([khoa(cum)]):cumBom.get(n)||new Set();
-  const gia=g=>{const a=dm.get(n+'|'+g)||[],x=a.filter(y=>y[0]&&cums.has(y[0])).pop()||a[a.length-1];return!x?'':typeof x[1]=='number'?x[1].toLocaleString('vi',{maximumFractionDigits:2}):esc(x[1])};
+  const so=v=>typeof v=='number'?v.toLocaleString('vi',{maximumFractionDigits:2}):esc(v);
+  const dong=ds.map(([g])=>{const a=dm.get(n+'|'+g)||[];return a.filter(y=>y[0]&&cums.has(y[0])).pop()||a[a.length-1]});
   const o=(a,st)=>`<td style="white-space:nowrap;${st}">${a.map(v=>`<div>${v||'&nbsp;'}</div>`).join('')}</td>`;
-  return o(ds.map(x=>esc(x[1])),'text-align:left')+o(ds.map(x=>gia(x[0])),'text-align:right')};
- const thCD=()=>`<th>Công đoạn</th><th style="text-align:right">${esc(tenDM)}</th>`;
+  return o(ds.map(x=>esc(x[1])),'text-align:left')+o(dong.map(x=>!x||x[1]===''?'':so(x[1])),'text-align:right')+o(dong.map(x=>x?so(x[2]):''),'text-align:right')};
+ const thCD=()=>'<th>Công đoạn</th><th style="text-align:right">Định mức (phút/cái/người)</th><th style="text-align:right">Định mức (cái/8h)</th>';
  if(cur!=meta.tabs.findIndex(t=>t.title=='Bản vẽ tham khảo'))return;
  // bản vẽ của một mã: tên file trùng mã, hoặc bắt đầu bằng mã rồi đến dấu cách, _ hoặc (
  const draws=ma=>{const m=nm(ma);return d.rows.filter((r,i)=>{const n=ten[i];return n==m||n.startsWith(m)&&/^[ _(]/.test(n.slice(m.length))})};
