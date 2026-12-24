@@ -359,19 +359,23 @@ async function files(d,time){
   // Routing có thể là một công đoạn hoặc cả chuỗi công đoạn
   for(const r of t.rows){const k=khoa(r[m]);if(!k)continue;for(const ten of String(r[c]??'').split(/\s*(?:->|=>|[→>;,+|–]|-)\s*/)){const g=khoa(ten);if(!g)continue;const v=cd.get(k)||new Map();if(!v.has(g))v.set(g,ten.trim());cd.set(k,v)}}}
  catch(e){loiCD.push('Chưa đọc được mã chi tiết hoặc Routing từ BCSX.')}
- try{const t=await doc('Định mức'),m=t.col(...MA),c=t.col(...CD),u=t.col(/^(tên )?cụm chi tiết$/,/^(tên )?cụm/),v=t.col(/^định mức$/),v1=t.col(/^định mức 0?1 ?ca/);if(m<0||c<0||v<0||v1<0)throw 0;
-  for(const r of t.rows){const x=[r[v],r[v1]].map(y=>String(y??'').trim()===''?'':y);if(x[0]===''&&x[1]==='')continue;const k=khoa(r[m])+'|'+khoa(r[c]);(dm.get(k)||dm.set(k,[]).get(k)).push([u<0?'':khoa(r[u]),...x])}}
- catch(e){loiCD.push('Chưa đọc được tab Định mức (cần cột mã chi tiết, công đoạn, ĐỊNH MỨC, ĐỊNH MỨC 01 CA).')}
+ try{const t=await doc('Định mức'),m=t.col(...MA),c=t.col(...CD),u=t.col(/^(tên )?cụm chi tiết$/,/^(tên )?cụm/),v=t.col(/^định mức$/),v1=t.col(/^định mức 0?1 ?ca/),sn=t.col(/^số người/);if(m<0||c<0||v<0||v1<0||sn<0)throw 0;
+  for(const r of t.rows){const x=[r[v],r[v1],r[sn]].map(y=>String(y??'').trim()===''?'':y);if(x.every(y=>y===''))continue;const k=khoa(r[m])+'|'+khoa(r[c]);(dm.get(k)||dm.set(k,[]).get(k)).push([u<0?'':khoa(r[u]),...x])}}
+ catch(e){loiCD.push('Chưa đọc được tab Định mức (cần cột mã chi tiết, công đoạn, ĐỊNH MỨC, ĐỊNH MỨC 01 CA, SỐ NGƯỜI THỰC HIỆN).')}
  const cumBom=new Map();for(const x of bom){const k=nm(x[0]);(cumBom.get(k)||cumBom.set(k,new Set()).get(k)).add(khoa(x[4]))}
  const TT=['ra phôi','ra phôi hoàn thiện','hàn','sơn','lắp ráp','đóng gói'],hang=g=>TT.includes(g)?TT.indexOf(g):TT.length;
  // trùng cụm chi tiết thì lấy đúng định mức, không thì lấy dòng cuối (mới nhất)
  const oCD=(ma,cum)=>{let n=khoa(ma);if(!cd.has(n))n=n.split(/[ _(]/)[0];
   const ds=[...(cd.get(n)||[])].sort((a,b)=>hang(a[0])-hang(b[0])),cums=cum!==undefined?new Set([khoa(cum)]):cumBom.get(n)||new Set();
-  const so=v=>typeof v=='number'?v.toLocaleString('vi',{maximumFractionDigits:2}):esc(v);
-  const dong=ds.map(([g])=>{const a=dm.get(n+'|'+g)||[];return a.filter(y=>y[0]&&cums.has(y[0])).pop()||a[a.length-1]});
-  const o=(a,st)=>`<td style="white-space:nowrap;${st}">${a.map(v=>`<div>${v||'&nbsp;'}</div>`).join('')}</td>`;
-  return o(ds.map(x=>esc(x[1])),'text-align:left')+o(dong.map(x=>!x||x[1]===''?'':so(x[1])),'text-align:right')+o(dong.map(x=>x?so(x[2]):''),'text-align:right')};
- const thCD=()=>'<th>Công đoạn</th><th style="text-align:right">Định mức (phút/cái/người)</th><th style="text-align:right">Định mức (cái/8h)</th>';
+  // số tròn đơn vị, số lẻ cố định theo từng cột
+  const so=(v,min,max=min)=>{if(v===''||v===undefined)return'';const c=String(v).trim(),x=typeof v=='number'?v:Number(c.includes(',')||/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(c)?c.replace(/\./g,'').replace(',','.'):c);return isNaN(x)?esc(c):x.toLocaleString('vi',{minimumFractionDigits:min,maximumFractionDigits:max})};
+  const o=(v,st)=>`<td style="white-space:nowrap;background:#f7f6fc;text-align:${st}">${v}</td>`;
+  // mỗi công đoạn một dòng
+  return (ds.length?ds:[null]).map(g=>{const a=g?dm.get(n+'|'+g[0])||[]:[],x=a.filter(y=>y[0]&&cums.has(y[0])).pop()||a[a.length-1]||[];
+   return o(g?esc(g[1]):'','left')+o(so(x[1],0),'right')+o(so(x[2],2),'right')+o(so(x[3],0,2),'right')})};
+ // thông tin mã gộp ô, các công đoạn sau nằm ở dòng riêng
+ const hangCD=(trai,ds)=>'<tr>'+trai.replace(/<td/g,`<td rowspan="${ds.length}"`)+ds[0]+'</tr>'+ds.slice(1).map(x=>`<tr class="phu">${x}</tr>`).join('');
+ const thCD=()=>'<th>Công đoạn</th><th style="text-align:right">Định mức (phút/cái/người)</th><th style="text-align:right">Định mức (cái/8h)</th><th style="text-align:right">Số người</th>';
  if(cur!=meta.tabs.findIndex(t=>t.title=='Bản vẽ tham khảo'))return;
  // bản vẽ của một mã: tên file trùng mã, hoặc bắt đầu bằng mã rồi đến dấu cách, _ hoặc (
  const draws=ma=>{const m=nm(ma);return d.rows.filter((r,i)=>{const n=ten[i];return n==m||n.startsWith(m)&&/^[ _(]/.test(n.slice(m.length))})};
@@ -380,7 +384,7 @@ async function files(d,time){
   if(loi)return`<div class="note">${loi}</div>`;
   const hit=bom.filter(x=>nm(x[0])==q);
   if(!hit.length)return'<div class="note">Không thấy mã chi tiết này trong Bom ban hành.</div>';
-  return`<section class="card" style="margin:0 0 12px;max-height:none"><h2>Thông tin mã chi tiết: ${hit.length.toLocaleString('vi')} kết quả${hit.length>50?' (hiện 50)':''}</h2><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px"><b>Bản vẽ:</b>${draws(hit[0][0]).map(r=>`<button data-f="${d.rows.indexOf(r)}" style="padding:6px 12px;border:1.5px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font-weight:700">Mở ${esc(r[0])}</button>`).join('')||'Chưa có'}</div><table><tr><th>Mã chi tiết</th><th>Tên chi tiết</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th>${thVT()}${thKL()}${thCD()}</tr>`+hit.slice(0,50).map(x=>'<tr>'+x.map((v,i)=>`<td${i?'':' style="white-space:nowrap;max-width:none"'}>${esc(v)}</td>`).join('')+oKL(x[0])+oCD(x[0],x[4])+'</tr>').join('')+'</table></section>';
+  return`<section class="card" style="margin:0 0 12px;max-height:none"><h2>Thông tin mã chi tiết: ${hit.length.toLocaleString('vi')} kết quả${hit.length>50?' (hiện 50)':''}</h2><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px"><b>Bản vẽ:</b>${draws(hit[0][0]).map(r=>`<button data-f="${d.rows.indexOf(r)}" style="padding:6px 12px;border:1.5px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font-weight:700">Mở ${esc(r[0])}</button>`).join('')||'Chưa có'}</div><table><tr><th>Mã chi tiết</th><th>Tên chi tiết</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th>${thVT()}${thKL()}${thCD()}</tr>`+hit.slice(0,50).map(x=>hangCD(x.map((v,i)=>`<td${i?'':' style="white-space:nowrap;max-width:none"'}>${esc(v)}</td>`).join('')+oKL(x[0]),oCD(x[0],x[4]))).join('')+'</table></section>';
  }
  async function open(r){
   const w=window.open('','_blank');if(w)w.document.title='Đang mở '+r[0];$('msg').textContent='Đang mở '+r[0]+'…';
@@ -394,7 +398,7 @@ async function files(d,time){
   const n=Math.max(1,Math.ceil(rows.length/200));page=Math.min(Math.max(page,0),n-1);
   $('info').textContent=`${rows.length.toLocaleString('vi')} bản vẽ · trang ${page+1}/${n}`;
   const part=rows.slice(page*200,page*200+200);
-  $('view').innerHTML=part.length?'<table class="grid"><tr><th>Tên bản vẽ</th>'+thVT()+thKL()+thCD()+'</tr>'+part.map((r,i)=>`<tr><td style="max-width:none"><button data-i="${i}" style="font:inherit;font-weight:700;color:var(--navy);background:none;border:0;padding:0;text-align:left;text-decoration:underline">${esc(r[0])}</button></td>${oVT(r[0])}${oKL(r[0])}${oCD(r[0])}</tr>`).join('')+'</table>':'<div class="note">Không có bản vẽ nào khớp. Hãy gõ đúng và đủ mã chi tiết.</div>';
+  $('view').innerHTML=part.length?'<table class="grid"><tr><th>Tên bản vẽ</th>'+thVT()+thKL()+thCD()+'</tr>'+part.map((r,i)=>hangCD(`<td style="max-width:none"><button data-i="${i}" style="font:inherit;font-weight:700;color:var(--navy);background:none;border:0;padding:0;text-align:left;text-decoration:underline">${esc(r[0])}</button></td>${oVT(r[0])}${oKL(r[0])}`,oCD(r[0]))).join('')+'</table>':'<div class="note">Không có bản vẽ nào khớp. Hãy gõ đúng và đủ mã chi tiết.</div>';
   $('view').insertAdjacentHTML('afterbegin',loiCD.map(x=>`<div class="note">${x}</div>`).join('')+(klLoi?`<div class="note">${klLoi}</div>`:'')+(thieu.length?`<div class="note">Bom ban hành không có cột: ${thieu.join(', ')}.</div>`:'')+info(nm($('q').value.trim())));
   // đã có bảng thông tin mã thì không lặp lại danh sách bản vẽ bên dưới
   if($('view').querySelector('section.card'))$('view').querySelector('table.grid')?.remove();
@@ -465,7 +469,7 @@ function table(d,time){
  sel.forEach(s=>s.onchange=filter);if($('q'))$('q').oninput=filter;$('p').onclick=()=>{page--;draw()};$('x').onclick=()=>{page++;draw()};filter();
 }
 new MutationObserver(()=>{for(const t of $('view').querySelectorAll('table:not([data-c])')){t.dataset.c=1;let h=[];
- for(const tr of t.rows){const c=[...tr.cells];
+ for(const tr of t.rows){if(tr.className=='phu')continue;const c=[...tr.cells];
   if(c[0]?.tagName=='TH'||tr.className=='head'){h=c.flatMap(x=>Array(x.colSpan).fill(x.textContent.normalize('NFC').toLowerCase()));continue}
   let p=0;for(const x of c){const k=h[p]||'',v=x.textContent.trim();p+=x.colSpan;
    if(!v)continue;const num=parseFloat(v.replace(/\./g,'').replace(',','.'));
