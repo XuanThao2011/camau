@@ -135,7 +135,7 @@ const first=g=>meta.tabs.map((t,i)=>i).filter(i=>group(i)==g&&allowed(i)).sort((
 async function show(i){
  [...$('grp').children].forEach((x,g)=>x.className=first(g)===undefined?'khoa':group(i)==g?'on':'');
  [...$('nav').children].forEach((x,j)=>x.hidden=group(j)!=group(i));
- cur=i;[...$('nav').children].forEach((x,j)=>x.className=!allowed(j)?'khoa':i==j?'on':'');
+ cur=i;[...$('nav').children].forEach((x,j)=>x.className=!allowed(j)||meta.tabs[j].title=='Khối lượng'?'khoa':i==j?'on':'');
  $('bar').innerHTML='';$('view').textContent='Đang tải…';
  let d;try{d=await load(i)}catch(e){
   if(e.name=='OperationError')return logout();
@@ -323,24 +323,41 @@ function tbl(rows){
 async function files(d,time){
  const key=await crypto.subtle.importKey('raw',unb64(d.key),'AES-GCM',false,['decrypt']);
  const nm=s=>s.normalize('NFC').toLowerCase(),ten=d.rows.map(r=>nm(r[0])),folders=[...new Set(d.rows.map(r=>r[1]))].filter(Boolean);
- $('bar').innerHTML=(folders.length?'<select id="tm"><option value="">Thư mục: Tất cả</option>'+folders.map(x=>`<option>${esc(x)}</option>`).join('')+'</select>':'')+'<input id="q" placeholder="Gõ mã chi tiết hoặc tên bản vẽ…"><button id="p">‹</button><span id="info"></span><button id="x">›</button><span id="msg" role="status"></span><span>'+time+'</span>';
- let page=0,rows=d.rows,bom=[],loi='';
+ $('bar').innerHTML=(folders.length?'<select id="tm"><option value="">Thư mục: Tất cả</option>'+folders.map(x=>`<option>${esc(x)}</option>`).join('')+'</select>':'')+'<input id="q" placeholder="Gõ đúng mã chi tiết…"><button id="p">‹</button><span id="info"></span><button id="x">›</button><span id="msg" role="status"></span><span>'+time+'</span>';
+ let page=0,rows=d.rows,bom=[],loi='',thieu=[];const vt=new Map(),VT=['Mã vật tư','Tên vật tư','Dài','Rộng'];
  // tra mã chi tiết trong Bom ban hành
  try{const i=meta.tabs.findIndex(t=>t.title=='Bom ban hành');const t=await load(i),H=t.head.map(h=>nm(h).replace(/\s+/g,' ').trim());
   const col=(...re)=>{for(const x of re){const c=H.findIndex(h=>x.test(h));if(c>=0)return c}return -1};
-  const C=[col(/^mã (số )?(chi tiết|ct)$/,/^mã (số )?(chi tiết|ct)(?!\p{L})/u),col(/^tên chi tiết$/,/^tên chi tiết/),col(/^(tên )?dự án$/),col(/^(tên )?hạng mục$/),col(/^(tên )?cụm chi tiết$/)];
+  const C=[col(/^mã (số )?(chi tiết|ct)$/,/^mã (số )?(chi tiết|ct)(?!\p{L})/u),col(/^tên chi tiết$/,/^tên chi tiết/),col(/^(tên )?dự án$/),col(/^(tên )?hạng mục$/),col(/^(tên )?cụm chi tiết$/),col(/^mã (số )?(vật tư|vt)$/,/^mã (số )?(vật tư|vt)(?!\p{L})/u),col(/^tên (vật tư|vt)$/,/^tên (vật tư|vt)(?!\p{L})/u),col(/^(chiều )?dài$/,/^(chiều )?dài(?!\p{L})/u),col(/^(chiều )?rộng$/,/^(chiều )?rộng(?!\p{L})/u)];
+  thieu=VT.filter((_,j)=>C[5+j]<0);
   if(C[0]<0)throw 0;
   bom=[...new Map(t.rows.map(r=>C.map(c=>String(r[c]??'').trim())).filter(x=>x[0]).map(x=>[x.join('|'),x])).values()]}
  catch(e){loi='Chưa đọc được mã chi tiết từ Bom ban hành.'}
+ // vật tư và kích thước theo mã chi tiết, nhiều giá trị khác nhau thì hiện đủ
+ for(const x of bom){const k=nm(x[0]),v=vt.get(k)||VT.map(()=>new Set());VT.forEach((_,j)=>{if(x[5+j])v[j].add(x[5+j])});vt.set(k,v)}
+ const oVT=ma=>{const n=nm(ma).trim(),v=vt.get(n)||vt.get(n.split(/[ _(]/)[0]);return VT.map((_,j)=>`<td>${v?esc([...v[j]].join('; ')):''}</td>`).join('')};
+ const thVT=()=>VT.map(h=>`<th>${h}</th>`).join('');
+ const kl=new Map();let klTen=[],klLoi='';
+ try{const t=await load(meta.tabs.findIndex(t=>t.title=='Khối lượng')),H=t.head.map(h=>nm(h).replace(/\s+/g,' ').trim());
+  const W=H.map((h,i)=>h.includes('khối lượng')?i:-1).filter(i=>i>=0),names=new Set(ten);
+  // cột mã: ưu tiên tiêu đề "mã chi tiết", không có thì lấy cột trùng tên bản vẽ nhiều nhất
+  let c=H.findIndex(h=>/mã (số )?(chi tiết|ct(?!\p{L}))/u.test(h));
+  if(c<0){const diem=H.map((h,i)=>W.includes(i)?0:t.rows.filter(r=>names.has(nm(String(r[i])).trim())).length);const m=Math.max(0,...diem);if(m)c=diem.indexOf(m)}
+  if(c<0||!W.length)throw 0;klTen=W.map(i=>t.head[i]);
+  for(const r of t.rows){const k=nm(String(r[c])).trim();if(!k)continue;const v=kl.get(k)||W.map(()=>new Set());W.forEach((i,j)=>{if(String(r[i]).trim()!=='')v[j].add(r[i])});kl.set(k,v)}}
+ catch(e){klTen=['Khối lượng'];klLoi='Chưa đọc được cột mã hoặc khối lượng từ dữ liệu Khối lượng.'}
+ // một mã có nhiều giá trị khác nhau thì hiện đủ
+ const oKL=ma=>{const n=nm(ma).trim(),v=kl.get(n)||kl.get(n.split(/[ _(]/)[0]);return klTen.map((_,j)=>`<td class="n">${v?esc([...v[j]].join('; ')):''}</td>`).join('')};
+ const thKL=()=>klTen.map(h=>`<th style="text-align:right">${esc(h)}</th>`).join('');
  if(cur!=meta.tabs.findIndex(t=>t.title=='Bản vẽ tham khảo'))return;
  // bản vẽ của một mã: tên file trùng mã, hoặc bắt đầu bằng mã rồi đến dấu cách, _ hoặc (
  const draws=ma=>{const m=nm(ma);return d.rows.filter((r,i)=>{const n=ten[i];return n==m||n.startsWith(m)&&/^[ _(]/.test(n.slice(m.length))})};
  function info(q){
-  if(q.length<3)return'';
+  if(!q)return'';
   if(loi)return`<div class="note">${loi}</div>`;
-  const hit=bom.filter(x=>nm(x[0]).includes(q)).sort((a,b)=>(nm(b[0])==q)-(nm(a[0])==q));
+  const hit=bom.filter(x=>nm(x[0])==q);
   if(!hit.length)return'<div class="note">Không thấy mã chi tiết này trong Bom ban hành.</div>';
-  return`<section class="card" style="margin:0 0 12px"><h2>Thông tin mã chi tiết: ${hit.length.toLocaleString('vi')} kết quả${hit.length>50?' (hiện 50, gõ thêm để thu hẹp)':''}</h2><table><tr><th>Mã chi tiết</th><th>Tên chi tiết</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th><th>Bản vẽ</th></tr>`+hit.slice(0,50).map(x=>'<tr>'+x.map(v=>`<td>${esc(v)}</td>`).join('')+'<td>'+(draws(x[0]).map(r=>`<button data-f="${d.rows.indexOf(r)}">Mở ${esc(r[0])}</button>`).join(' ')||'Chưa có')+'</td></tr>').join('')+'</table></section>';
+  return`<section class="card" style="margin:0 0 12px"><h2>Thông tin mã chi tiết: ${hit.length.toLocaleString('vi')} kết quả${hit.length>50?' (hiện 50)':''}</h2><table><tr><th>Mã chi tiết</th><th>Tên chi tiết</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th>${thVT()}${thKL()}<th>Bản vẽ</th></tr>`+hit.slice(0,50).map(x=>'<tr>'+x.map(v=>`<td>${esc(v)}</td>`).join('')+oKL(x[0])+'<td>'+(draws(x[0]).map(r=>`<button data-f="${d.rows.indexOf(r)}">Mở ${esc(r[0])}</button>`).join(' ')||'Chưa có')+'</td></tr>').join('')+'</table></section>';
  }
  async function open(r){
   const w=window.open('','_blank');if(w)w.document.title='Đang mở '+r[0];$('msg').textContent='Đang mở '+r[0]+'…';
@@ -354,12 +371,12 @@ async function files(d,time){
   const n=Math.max(1,Math.ceil(rows.length/200));page=Math.min(Math.max(page,0),n-1);
   $('info').textContent=`${rows.length.toLocaleString('vi')} bản vẽ · trang ${page+1}/${n}`;
   const part=rows.slice(page*200,page*200+200);
-  $('view').innerHTML=part.length?'<table class="grid"><tr><th>Tên bản vẽ</th><th>Thư mục</th><th>Ngày sửa</th><th>Dung lượng</th></tr>'+part.map((r,i)=>`<tr><td style="max-width:none"><button data-i="${i}" style="font:inherit;font-weight:700;color:var(--navy);background:none;border:0;padding:0;text-align:left;text-decoration:underline">${esc(r[0])}</button></td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${(r[3]/1048576).toLocaleString('vi',{maximumFractionDigits:2})} MB</td></tr>`).join('')+'</table>':'<div class="note">Không có bản vẽ nào khớp. Thử gõ ít chữ hơn.</div>';
-  $('view').insertAdjacentHTML('afterbegin',info(nm($('q').value.trim())));
+  $('view').innerHTML=part.length?'<table class="grid"><tr><th>Tên bản vẽ</th><th>Thư mục</th>'+thVT()+thKL()+'</tr>'+part.map((r,i)=>`<tr><td style="max-width:none"><button data-i="${i}" style="font:inherit;font-weight:700;color:var(--navy);background:none;border:0;padding:0;text-align:left;text-decoration:underline">${esc(r[0])}</button></td><td>${esc(r[1])}</td>${oVT(r[0])}${oKL(r[0])}</tr>`).join('')+'</table>':'<div class="note">Không có bản vẽ nào khớp. Hãy gõ đúng và đủ mã chi tiết.</div>';
+  $('view').insertAdjacentHTML('afterbegin',(klLoi?`<div class="note">${klLoi}</div>`:'')+(thieu.length?`<div class="note">Bom ban hành không có cột: ${thieu.join(', ')}.</div>`:'')+info(nm($('q').value.trim())));
   $('view').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>open(d.rows[b.dataset.f]));
   $('view').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>open(part[b.dataset.i]));$('view').scrollTop=0;
  }
- function filter(){const q=nm($('q').value.trim()),t=$('tm')?.value;rows=d.rows.filter((r,i)=>(!t||r[1]==t)&&ten[i].includes(q));page=0;draw()}
+ function filter(){const q=nm($('q').value.trim()),t=$('tm')?.value;rows=(q?draws(q):d.rows).filter(r=>!t||r[1]==t);page=0;draw()}
  let hen;$('q').oninput=()=>{clearTimeout(hen);hen=setTimeout(filter,200)};if($('tm'))$('tm').onchange=filter;$('p').onclick=()=>{page--;draw()};$('x').onclick=()=>{page++;draw()};draw();
 }
 function table(d,time){
@@ -394,14 +411,17 @@ function table(d,time){
  const f=[['TÊN DỰ ÁN','DỰ ÁN'],['HẠNG MỤC'],['TÊN CỤM CHI TIẾT']].map(ns=>U.findIndex(h=>ns.includes(h))).filter(x=>x>=0);
  if(KH)f.splice(0,f.length,...['mã số bp','tên phòng ban'].map(n=>low.indexOf(n)).filter(x=>x>=0));
  let page=0,rows=d.rows;
- $('bar').innerHTML=f.map(c=>`<select data-c="${c}"></select>`).join('')+(KH?'':'<input id="q" placeholder="Tìm mã, tên…">')+'<button id="p">‹</button><span id="info"></span><button id="x">›</button><span>'+time+'</span>';
+ $('bar').innerHTML=f.map(c=>`<select data-c="${c}"></select>`).join('')+(KH?'':`<input id="q" placeholder="${meta.tabs[cur].title=='Bom ban hành'?'Gõ đúng mã chi tiết…':'Tìm mã, tên…'}">`)+'<button id="p">‹</button><span id="info"></span><button id="x">›</button><span>'+time+'</span>';
  const sel=[...$('bar').querySelectorAll('select')];
  function filter(){
   let r=d.rows;
   sel.forEach(s=>{const c=+s.dataset.c,old=s.value,opts=[...new Set(r.map(x=>x[c]))].filter(Boolean).sort();
    s.innerHTML=`<option value="">${esc(d.head[c])}: Tất cả</option>`+opts.map(o=>`<option>${esc(o)}</option>`).join('');
    s.value=opts.includes(old)?old:'';if(s.value)r=r.filter(x=>x[c]==s.value)});
-  const q=$('q')?.value.toLowerCase();rows=q?r.filter(x=>x.join(' ').toLowerCase().includes(q)):r;page=0;draw();
+  const q=$('q')?.value.toLowerCase();// tab Bom: chỉ lấy đúng mã chi tiết gõ vào
+  const ma=meta.tabs[cur].title=='Bom ban hành'?d.head.findIndex(h=>/mã (số )?(chi tiết|ct(?!\p{L}))/u.test(h.normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase())):-1;
+  const nc=v=>String(v).normalize('NFC').trim().toLowerCase();
+  rows=!q?r:ma>=0?r.filter(x=>nc(x[ma])==nc(q)):r.filter(x=>x.join(' ').toLowerCase().includes(q));page=0;draw();
  }
  function draw(){
   const n=Math.max(1,Math.ceil(rows.length/200));page=Math.min(Math.max(page,0),n-1);
@@ -456,7 +476,7 @@ $('today').textContent=new Date().toLocaleDateString('en-GB');
  if(meta.enc){let r;try{r=JSON.parse(sessionStorage.getItem('dn2'))}catch(e){}
   if(!r){r=await login();try{sessionStorage.setItem('dn2',JSON.stringify(r))}catch(e){}}
   for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;$('out').hidden=false}
- meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent={'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i))b.className='khoa';$('nav').append(b)});
+ meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent={'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';$('nav').append(b)});
  GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1))})();
 </script><!-- NOEL: bắt đầu (xóa đến "NOEL: kết thúc" để gỡ) -->
 <style>
