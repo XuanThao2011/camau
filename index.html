@@ -378,7 +378,7 @@ async function files(d,time){
    return o(g?esc(g[1]):'','left')+o(so(x[1],0),'right')+o(so(x[2],2),'right')+o(so(x[3],0,2),'right')})};
  // thông tin mã gộp ô, các công đoạn sau nằm ở dòng riêng
  const hangCD=(trai,ds)=>'<tr>'+trai.replace(/<td/g,`<td rowspan="${ds.length}"`)+ds[0]+'</tr>'+ds.slice(1).map(x=>`<tr class="phu">${x}</tr>`).join('');
- const thCD=()=>'<th>Công đoạn</th><th style="text-align:right">Định mức (phút/cái/người)</th><th style="text-align:right">Định mức (cái/8h)</th><th style="text-align:right">Số người</th>';
+ const thCD=()=>'<th>Công đoạn</th><th style="text-align:right;white-space:normal;min-width:92px">Định mức (phút/cái/người)</th><th style="text-align:right;white-space:normal;min-width:80px">Định mức (cái/8h)</th><th style="text-align:right">Số người</th>';
  if(cur!=meta.tabs.findIndex(t=>t.title=='Bản vẽ tham khảo'))return;
  // bản vẽ của một mã: tên file trùng mã, hoặc bắt đầu bằng mã rồi đến dấu cách, _ hoặc (
  const draws=ma=>{const m=nm(ma);return d.rows.filter((r,i)=>{const n=ten[i];return n==m||n.startsWith(m)&&/^[ _(]/.test(n.slice(m.length))})};
@@ -636,12 +636,19 @@ th,td{padding:6px 8px!important;font-size:13px;max-width:200px}td.sl,td.ok,td.co
 .two{grid-template-columns:minmax(0,1fr)}.pie{padding:8px!important;gap:10px}.pie table{min-width:0!important}.tong{min-width:0;width:100%}.tong b{font-size:24px}
 }
 </style>
-<style>#kieuxem{font:600 12px "Segoe UI",Arial;min-height:30px;min-width:0;width:auto;margin-top:4px;padding:3px 8px;border-radius:6px;border:1px solid #98a2b3;background:#fff;color:#101828}
-body.xemdt{position:relative;max-width:430px;margin:0 auto!important}</style>
+<style>#kieuxem{position:fixed;right:12px;top:24px;z-index:9999;display:flex;gap:2px;padding:3px;border-radius:20px;border:1px solid #98a2b3;background:#fff;box-shadow:0 2px 8px #0003}
+#kieuxem button{display:flex;align-items:center;justify-content:center;width:32px;height:28px;padding:0;border:0;border-radius:16px;background:none;color:#475467;cursor:pointer}
+#kieuxem button.on{background:var(--blue);color:#fff}#kieuxem svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+section.card th,section.card td{padding-left:7px;padding-right:7px}
+body.xemdt{position:relative;max-width:430px;margin:0 auto!important}
+@media(max-width:899px){#kieuxem{position:absolute}}
+@media(min-width:701px){#xmas{right:124px!important}#music{right:282px!important}}
+@media(min-width:900px){#theme{right:440px!important}body>.bar{padding-right:636px!important}body.noxmas>.bar{padding-right:302px!important}}
+@media(max-width:700px){#theme{min-width:0!important}#kieuxem{top:46px;right:8px}body>header,body.noxmas>header{padding-top:86px!important}}</style>
 <script>/* chọn kiểu xem: tự động / web / điện thoại */
-(()=>{const sel=document.createElement('select');sel.id='kieuxem';sel.setAttribute('aria-label','Kiểu xem');
-sel.innerHTML='<option value="">Xem: Tự động</option><option value="web">Xem: Web</option><option value="dt">Xem: Điện thoại</option>';
-document.getElementById('who').append(sel);
+(()=>{const box=document.createElement('div');box.id='kieuxem';box.setAttribute('role','group');box.setAttribute('aria-label','Kiểu xem');
+box.innerHTML=[['','Tự động','<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>'],['web','Web (máy tính)','<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],['dt','Điện thoại','<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>']].map(([v,t,i])=>`<button type="button" data-v="${v}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24">${i}</svg></button>`).join('');
+document.body.append(box);
 const vp=document.querySelector('meta[name=viewport]'),goc=vp.content,rules=[];
 for(const sh of document.styleSheets){try{for(const r of sh.cssRules)if(r.media&&/(min|max)-width/.test(r.media.mediaText))rules.push([r,r.media.mediaText])}catch(e){}}
 function doi(m){
@@ -650,7 +657,8 @@ function doi(m){
  for(const [r,cu] of rules)r.media.mediaText=m=='dt'?(/min-width/.test(cu)?'not all':'all'):cu;
  document.body.classList.toggle('xemdt',m=='dt');dispatchEvent(new Event('resize'))}
 let m='';try{m=localStorage.getItem('kieuxem')||''}catch(e){}
-sel.value=m;doi(sel.value);
-sel.onchange=()=>{doi(sel.value);try{localStorage.setItem('kieuxem',sel.value)}catch(e){}}})();
+const chon=v=>{doi(v);box.querySelectorAll('button').forEach(x=>{const on=x.dataset.v==v;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})};
+chon(['web','dt'].includes(m)?m:'');
+box.querySelectorAll('button').forEach(x=>x.onclick=()=>{chon(x.dataset.v);try{localStorage.setItem('kieuxem',x.dataset.v)}catch(e){}})})();
 </script>
 </html>
