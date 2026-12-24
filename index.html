@@ -119,6 +119,7 @@ function login(){return new Promise(done=>{const box=$('login'),f=box.querySelec
   try{const r=await unlock(f.u.value,f.p.value);box.hidden=true;done(r)}catch(x){$('err').textContent='Sai tài khoản hoặc mật khẩu.'}}})}
 function logout(){try{sessionStorage.removeItem('dn2')}catch(e){}location.reload()}
 async function load(i){
+ i=meta.tabs[i].src??i;
  if(cache[i])return cache[i];
  const v=meta.tabs[i].v,get=async q=>(await fetch(`data/${i}.bin?${q}`,{cache:q[0]=='t'?'no-store':'default'})).arrayBuffer();
  const dung=async b=>!v||[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('')==v;
@@ -128,8 +129,12 @@ async function load(i){
  if(meta.enc)b=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},dataKeys[meta.tabs[i].g],b.slice(28));
  return cache[i]=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
-const QL=['KH CP','BC CP','VTTH - Kho','Giao Hàng'],GRP=['Quản lý','Sản xuất'];
-const group=i=>QL.includes(meta.tabs[i].title)?0:1,rank=i=>group(i)?i:QL.indexOf(meta.tabs[i].title);
+const QL=['KH CP','BC CP','VTTH - Kho','Giao Hàng'],GRP=['Quản lý','Sản xuất','Xưởng 2'];
+// Xưởng 2: dùng lại dữ liệu của hai tab gốc; báo cáo sản xuất chỉ lấy các routing dưới đây
+const X2_ROUTING=['Laser tấm','Đột S4P4','P4','Chấn B3'],chuan=v=>String(v??'').normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();
+function themX2(){for(const ten of ['BCSX','Tiến độ sản xuất']){const i=meta.tabs.findIndex(t=>chuan(t.title)==chuan(ten));if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,x2:true})}}
+function locX2(d){const c=d.head.findIndex(h=>chuan(h)=='routing'),ok=X2_ROUTING.map(chuan);return{...d,rows:c<0?[]:d.rows.filter(r=>ok.includes(chuan(r[c])))}}
+const group=i=>meta.tabs[i].x2?2:QL.includes(meta.tabs[i].title)?0:1,rank=i=>group(i)?i:QL.indexOf(meta.tabs[i].title);
 const allowed=i=>!meta.enc||!!dataKeys[meta.tabs[i].g];
 const first=g=>meta.tabs.map((t,i)=>i).filter(i=>group(i)==g&&allowed(i)).sort((a,b)=>rank(a)-rank(b))[0];
 async function show(i){
@@ -141,6 +146,7 @@ async function show(i){
   if(e.name=='OperationError')return logout();
   $('view').textContent='Không tải được dữ liệu.';return}
  if(cur!=i)return;
+ if(meta.tabs[i].x2&&meta.tabs[i].title=='BCSX')d=locX2(d);
  const time='Dữ liệu file lưu lúc '+meta.tabs[i].time;
  if(d.type=='report'){
   $('bar').textContent=time;
@@ -504,14 +510,14 @@ function maCT(){for(const t of $('view').querySelectorAll('table')){const used=[
   if(cols.has(x)&&c.colSpan==1){c.style.setProperty('white-space','nowrap','important');c.style.setProperty('text-align','center','important');c.style.setProperty('max-width','none','important')}
   x+=c.colSpan}})}}
 new MutationObserver(maCT).observe($('view'),{childList:true,subtree:true});
-setInterval(async()=>{if(!meta||$('moi'))return;try{const m=await(await fetch('data/meta.json?t='+Date.now(),{cache:'no-store'})).json(),k=x=>x.tabs.map(t=>t.v+t.time).join();
+setInterval(async()=>{if(!meta||$('moi'))return;try{const m=await(await fetch('data/meta.json?t='+Date.now(),{cache:'no-store'})).json(),k=x=>x.tabs.filter(t=>!t.x2).map(t=>t.v+t.time).join();
  if(k(m)!=k(meta)){const b=document.createElement('button');b.id='moi';b.textContent='Có dữ liệu mới, bấm để tải lại';b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:8500;padding:10px 18px;border:0;border-radius:20px;background:#c00000;color:#fff;font-weight:700';b.onclick=()=>location.reload();document.body.append(b)}}catch(e){}},300000);
 $('today').textContent=new Date().toLocaleDateString('en-GB');
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
  if(meta.enc){let r;try{r=JSON.parse(sessionStorage.getItem('dn2'))}catch(e){}
   if(!r){r=await login();try{sessionStorage.setItem('dn2',JSON.stringify(r))}catch(e){}}
   for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;$('out').hidden=false}
- meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent={'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';$('nav').append(b)});
+ themX2();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.x2&&t.title=='BCSX'?'Báo cáo sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';$('nav').append(b)});
  GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1))})();
 </script><!-- NOEL: bắt đầu (xóa đến "NOEL: kết thúc" để gỡ) -->
 <style>
