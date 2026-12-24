@@ -324,13 +324,16 @@ async function files(d,time){
  const key=await crypto.subtle.importKey('raw',unb64(d.key),'AES-GCM',false,['decrypt']);
  const nm=s=>s.normalize('NFC').toLowerCase(),ten=d.rows.map(r=>nm(r[0])),folders=[...new Set(d.rows.map(r=>r[1]))].filter(Boolean);
  $('bar').innerHTML=(folders.length?'<select id="tm"><option value="">Thư mục: Tất cả</option>'+folders.map(x=>`<option>${esc(x)}</option>`).join('')+'</select>':'')+'<input id="q" placeholder="Gõ đúng mã chi tiết…"><button id="p">‹</button><span id="info"></span><button id="x">›</button><span id="msg" role="status"></span><span>'+time+'</span>';
- let page=0,rows=d.rows,bom=[],loi='',thieu=[];const vt=new Map(),VT=['Mã vật tư','Tên vật tư','Dài','Rộng'];
+ const maDA=new Map(),khoaDA=(a,b)=>nm(a+'|'+b).replace(/\s+/g,' ');let page=0,rows=d.rows,bom=[],loi='',thieu=[];const vt=new Map(),VT=['Mã vật tư','Tên vật tư','Dài','Rộng'];
  // tra mã chi tiết trong Bom ban hành
  try{const i=meta.tabs.findIndex(t=>t.title=='Bom ban hành');const t=await load(i),H=t.head.map(h=>nm(h).replace(/\s+/g,' ').trim());
   const col=(...re)=>{for(const x of re){const c=H.findIndex(h=>x.test(h));if(c>=0)return c}return -1};
   const C=[col(/^mã (số )?(chi tiết|ct)$/,/^mã (số )?(chi tiết|ct)(?!\p{L})/u),col(/^tên chi tiết$/,/^tên chi tiết/),col(/^(tên )?dự án$/),col(/^(tên )?hạng mục$/),col(/^(tên )?cụm chi tiết$/),col(/^mã (số )?(vật tư|vt)$/,/^mã (số )?(vật tư|vt)(?!\p{L})/u),col(/^tên (vật tư|vt)$/,/^tên (vật tư|vt)(?!\p{L})/u),col(/^(chiều )?dài$/,/^(chiều )?dài(?!\p{L})/u),col(/^(chiều )?rộng$/,/^(chiều )?rộng(?!\p{L})/u)];
   thieu=VT.filter((_,j)=>C[5+j]<0);
   if(C[0]<0)throw 0;
+  // mã dự án theo cặp Dự án + Cụm chi tiết
+  const cm=col(/^mã (số )?(dự án|da)$/,/^mã (số )?dự án/);
+  if(cm<0)thieu.push('Mã dự án');else for(const r of t.rows){const ma=String(r[cm]??'').trim();if(!ma||C[2]<0||C[4]<0)continue;const k=khoaDA(String(r[C[2]]??'').trim(),String(r[C[4]]??'').trim());(maDA.get(k)||maDA.set(k,new Set()).get(k)).add(ma)}
   bom=[...new Map(t.rows.map(r=>C.map(c=>String(r[c]??'').trim())).filter(x=>x[0]).map(x=>[x.join('|'),x])).values()]}
  catch(e){loi='Chưa đọc được mã chi tiết từ Bom ban hành.'}
  // vật tư và kích thước theo mã chi tiết, nhiều giá trị khác nhau thì hiện đủ
@@ -384,7 +387,7 @@ async function files(d,time){
   if(loi)return`<div class="note">${loi}</div>`;
   const hit=bom.filter(x=>nm(x[0])==q);
   if(!hit.length)return'<div class="note">Không thấy mã chi tiết này trong Bom ban hành.</div>';
-  return`<section class="card" style="margin:0 0 12px;max-height:none"><h2>Thông tin mã chi tiết: ${hit.length.toLocaleString('vi')} kết quả${hit.length>50?' (hiện 50)':''}</h2><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px"><b>Bản vẽ:</b>${draws(hit[0][0]).map(r=>`<button data-f="${d.rows.indexOf(r)}" style="padding:6px 12px;border:1.5px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font-weight:700">Mở ${esc(r[0])}</button>`).join('')||'Chưa có'}</div><table><tr><th>Mã chi tiết</th><th>Tên chi tiết</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th>${thVT()}${thKL()}${thCD()}</tr>`+hit.slice(0,50).map(x=>hangCD(x.map((v,i)=>`<td${i?'':' style="white-space:nowrap;max-width:none"'}>${esc(v)}</td>`).join('')+oKL(x[0]),oCD(x[0],x[4]))).join('')+'</table></section>';
+  return`<section class="card" style="margin:0 0 12px;max-height:none"><h2>Thông tin mã chi tiết: ${hit.length.toLocaleString('vi')} kết quả${hit.length>50?' (hiện 50)':''}</h2><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px"><b>Bản vẽ:</b>${draws(hit[0][0]).map(r=>`<button data-f="${d.rows.indexOf(r)}" style="padding:6px 12px;border:1.5px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font-weight:700">Mở ${esc(r[0])}</button>`).join('')||'Chưa có'}</div><table><tr><th>Mã chi tiết</th><th>Tên chi tiết</th><th>Mã dự án</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th>${thVT()}${thKL()}${thCD()}</tr>`+hit.slice(0,50).map(x=>hangCD(x.map((v,i)=>(i==2?`<td style="white-space:nowrap">${esc([...maDA.get(khoaDA(x[2],x[4]))||[]].join('; '))}</td>`:'')+`<td${i?'':' style="white-space:nowrap;max-width:none"'}>${esc(v)}</td>`).join('')+oKL(x[0]),oCD(x[0],x[4]))).join('')+'</table></section>';
  }
  async function open(r){
   const w=window.open('','_blank');if(w)w.document.title='Đang mở '+r[0];$('msg').textContent='Đang mở '+r[0]+'…';
