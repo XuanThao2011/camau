@@ -139,9 +139,9 @@ function sapX2(d){const H=d.head.map(chuan),n=H.indexOf('ngày'),g=H.findIndex(h
  const gio=v=>{const m=String(v??'').match(/(\d{1,2}):(\d\d)/);return m?m[1].padStart(2,'0')+m[2]:'9999'};
  const khoa=r=>(n<0?'':ngay(r[n]))+(g<0?'':gio(r[g]));
  d.rows.sort((a,b)=>khoa(a).localeCompare(khoa(b)))}
-function timRouting(rows,c,v){const q=chuan(v);if(!q||c<0)return rows;
- const ten=X2_NHOM[q]?X2_NHOM[q].map(chuan):X2_ROUTING.map(chuan).includes(q)?[q]:null;
- return rows.filter(r=>ten?ten.includes(chuan(r[c])):chuan(r[c]).includes(q))}
+function timRouting(rows,c,v){const chon=String(v).split(',').filter(Boolean);if(!chon.length||c<0)return rows;
+ const ten=chon.flatMap(k=>X2_NHOM[k]||[]).map(chuan);
+ return rows.filter(r=>ten.includes(chuan(r[c])))}
 function thongKeX2(rows,c,ma,sl){if(c<0||ma<0)return'';
  const tap=ds=>{const ok=ds.map(chuan);return new Set(rows.filter(r=>ok.includes(chuan(r[c]))).map(r=>chuan(r[ma])).filter(Boolean))};
  const tong=tap(X2_ROUTING),phoi=tap(X2_NHOM['ra phôi']),chan=tap(X2_NHOM['chấn hoàn thiện']),can=X2_CAN?new Set([...phoi].filter(x=>X2_CAN.has(x)||X2_CAN.has(x.split(/[ _(]/)[0]))):null,ca=can?can.size:null,n=v=>v.toLocaleString('vi');
@@ -507,8 +507,8 @@ function table(d,time){
   if(tk)$('view').insertAdjacentHTML('afterbegin',tk);
   $('view').scrollTop=0;
  }
- // bấm để lọc theo nhóm, bấm lại để bỏ lọc
-  if(X2){const nut=[...$('bar').querySelectorAll('.nhom')];nut.forEach(b=>b.onclick=()=>{$('rt').value=$('rt').value==b.dataset.n?'':b.dataset.n;nut.forEach(x=>x.setAttribute('aria-pressed',$('rt').value==x.dataset.n));filter()})}
+ // bấm để lọc theo nhóm (chọn được cả hai), bấm lại để bỏ chọn
+  if(X2){const nut=[...$('bar').querySelectorAll('.nhom')];nut.forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!='true');$('rt').value=nut.filter(x=>x.getAttribute('aria-pressed')=='true').map(x=>x.dataset.n).join(',');filter()})}
  sel.forEach(s=>s.onchange=filter);if($('q'))$('q').oninput=filter;$('p').onclick=()=>{page--;draw()};$('x').onclick=()=>{page++;draw()};filter();
 }
 new MutationObserver(()=>{for(const t of $('view').querySelectorAll('table:not([data-c])')){t.dataset.c=1;let h=[];
