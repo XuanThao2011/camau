@@ -337,6 +337,8 @@ async function files(d,time){
  for(const x of bom){const k=nm(x[0]),v=vt.get(k)||VT.map(()=>new Set());VT.forEach((_,j)=>{if(x[5+j])v[j].add(x[5+j])});vt.set(k,v)}
  const oVT=ma=>{const n=nm(ma).trim(),v=vt.get(n)||vt.get(n.split(/[ _(]/)[0]);return VT.map((_,j)=>`<td>${v?esc([...v[j]].join('; ')):''}</td>`).join('')};
  const thVT=()=>VT.map(h=>`<th>${h}</th>`).join('');
+ // làm tròn khối lượng tới hàng đơn vị
+ const tron=v=>{if(typeof v=='number')return Math.round(v).toLocaleString('vi');const c=String(v).trim(),x=Number(c.includes(',')||/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(c)?c.replace(/\./g,'').replace(',','.'):c);return isNaN(x)?c:Math.round(x).toLocaleString('vi')};
  const kl=new Map();let klTen=[],klLoi='';
  try{const t=await load(meta.tabs.findIndex(t=>t.title=='Khối lượng')),H=t.head.map(h=>nm(h).replace(/\s+/g,' ').trim());
   const W=H.map((h,i)=>h.includes('khối lượng')?i:-1).filter(i=>i>=0),names=new Set(ten);
@@ -344,11 +346,31 @@ async function files(d,time){
   let c=H.findIndex(h=>/mã (số )?(chi tiết|ct(?!\p{L}))/u.test(h));
   if(c<0){const diem=H.map((h,i)=>W.includes(i)?0:t.rows.filter(r=>names.has(nm(String(r[i])).trim())).length);const m=Math.max(0,...diem);if(m)c=diem.indexOf(m)}
   if(c<0||!W.length)throw 0;klTen=W.map(i=>t.head[i]);
-  for(const r of t.rows){const k=nm(String(r[c])).trim();if(!k)continue;const v=kl.get(k)||W.map(()=>new Set());W.forEach((i,j)=>{if(String(r[i]).trim()!=='')v[j].add(r[i])});kl.set(k,v)}}
+  for(const r of t.rows){const k=nm(String(r[c])).trim();if(!k)continue;const v=kl.get(k)||W.map(()=>new Set());W.forEach((i,j)=>{if(String(r[i]).trim()!=='')v[j].add(tron(r[i]))});kl.set(k,v)}}
  catch(e){klTen=['Khối lượng'];klLoi='Chưa đọc được cột mã hoặc khối lượng từ dữ liệu Khối lượng.'}
  // một mã có nhiều giá trị khác nhau thì hiện đủ
  const oKL=ma=>{const n=nm(ma).trim(),v=kl.get(n)||kl.get(n.split(/[ _(]/)[0]);return klTen.map((_,j)=>`<td class="n">${v?esc([...v[j]].join('; ')):''}</td>`).join('')};
  const thKL=()=>klTen.map(h=>`<th style="text-align:right">${esc(h)}</th>`).join('');
+ // công đoạn theo BCSX, định mức lấy từ tab Định mức
+ const khoa=v=>nm(String(v??'')).replace(/\s+/g,' ').trim(),cd=new Map(),dm=new Map(),loiCD=[];
+ const doc=async ten=>{const t=await load(meta.tabs.findIndex(t=>t.title==ten)),H=t.head.map(khoa);return{rows:t.rows,head:t.head,col:(...re)=>{for(const x of re){const c=H.findIndex(h=>x.test(h));if(c>=0)return c}return -1}}};
+ const MA=[/^mã (số )?(chi tiết|ct)$/,/^mã (số )?(chi tiết|ct)(?!\p{L})/u],CD=[/^công đoạn$/,/^(tên )?công đoạn(?!.*(cuối|phụ|stt))/];
+ try{const t=await doc('BCSX'),m=t.col(...MA),c=t.col(...CD);if(m<0||c<0)throw 0;
+  for(const r of t.rows){const k=khoa(r[m]),g=khoa(r[c]);if(!k||!g)continue;const v=cd.get(k)||new Map();if(!v.has(g))v.set(g,String(r[c]).trim());cd.set(k,v)}}
+ catch(e){loiCD.push('Chưa đọc được mã chi tiết hoặc công đoạn từ BCSX.')}
+ let tenDM='Định mức';
+ try{const t=await doc('Định mức'),m=t.col(...MA),c=t.col(...CD),u=t.col(/^(tên )?cụm chi tiết$/,/^(tên )?cụm/),v=t.col(/^định mức$/,/^định mức.*ca/,/^định mức/,/định mức/);if(m<0||c<0||v<0)throw 0;tenDM=t.head[v];
+  for(const r of t.rows){if(String(r[v]??'').trim()==='')continue;const k=khoa(r[m])+'|'+khoa(r[c]);(dm.get(k)||dm.set(k,[]).get(k)).push([u<0?'':khoa(r[u]),r[v]])}}
+ catch(e){loiCD.push('Chưa đọc được mã chi tiết, công đoạn hoặc định mức từ tab Định mức.')}
+ const cumBom=new Map();for(const x of bom){const k=nm(x[0]);(cumBom.get(k)||cumBom.set(k,new Set()).get(k)).add(khoa(x[4]))}
+ const TT=['ra phôi','ra phôi hoàn thiện','hàn','sơn','lắp ráp','đóng gói'],hang=g=>TT.includes(g)?TT.indexOf(g):TT.length;
+ // trùng cụm chi tiết thì lấy đúng định mức, không thì lấy dòng cuối (mới nhất)
+ const oCD=(ma,cum)=>{let n=khoa(ma);if(!cd.has(n))n=n.split(/[ _(]/)[0];
+  const ds=[...(cd.get(n)||[])].sort((a,b)=>hang(a[0])-hang(b[0])),cums=cum!==undefined?new Set([khoa(cum)]):cumBom.get(n)||new Set();
+  const gia=g=>{const a=dm.get(n+'|'+g)||[],x=a.filter(y=>y[0]&&cums.has(y[0])).pop()||a[a.length-1];return!x?'':typeof x[1]=='number'?x[1].toLocaleString('vi',{maximumFractionDigits:2}):esc(x[1])};
+  const o=(a,st)=>`<td style="white-space:nowrap;${st}">${a.map(v=>`<div>${v||'&nbsp;'}</div>`).join('')}</td>`;
+  return o(ds.map(x=>esc(x[1])),'text-align:left')+o(ds.map(x=>gia(x[0])),'text-align:right')};
+ const thCD=()=>`<th>Công đoạn</th><th style="text-align:right">${esc(tenDM)}</th>`;
  if(cur!=meta.tabs.findIndex(t=>t.title=='Bản vẽ tham khảo'))return;
  // bản vẽ của một mã: tên file trùng mã, hoặc bắt đầu bằng mã rồi đến dấu cách, _ hoặc (
  const draws=ma=>{const m=nm(ma);return d.rows.filter((r,i)=>{const n=ten[i];return n==m||n.startsWith(m)&&/^[ _(]/.test(n.slice(m.length))})};
@@ -357,7 +379,7 @@ async function files(d,time){
   if(loi)return`<div class="note">${loi}</div>`;
   const hit=bom.filter(x=>nm(x[0])==q);
   if(!hit.length)return'<div class="note">Không thấy mã chi tiết này trong Bom ban hành.</div>';
-  return`<section class="card" style="margin:0 0 12px;max-height:none"><h2>Thông tin mã chi tiết: ${hit.length.toLocaleString('vi')} kết quả${hit.length>50?' (hiện 50)':''}</h2><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px"><b>Bản vẽ:</b>${draws(hit[0][0]).map(r=>`<button data-f="${d.rows.indexOf(r)}" style="padding:6px 12px;border:1.5px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font-weight:700">Mở ${esc(r[0])}</button>`).join('')||'Chưa có'}</div><table><tr><th>Mã chi tiết</th><th>Tên chi tiết</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th>${thVT()}${thKL()}</tr>`+hit.slice(0,50).map(x=>'<tr>'+x.map((v,i)=>`<td${i?'':' style="white-space:nowrap;max-width:none"'}>${esc(v)}</td>`).join('')+oKL(x[0])+'</tr>').join('')+'</table></section>';
+  return`<section class="card" style="margin:0 0 12px;max-height:none"><h2>Thông tin mã chi tiết: ${hit.length.toLocaleString('vi')} kết quả${hit.length>50?' (hiện 50)':''}</h2><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px"><b>Bản vẽ:</b>${draws(hit[0][0]).map(r=>`<button data-f="${d.rows.indexOf(r)}" style="padding:6px 12px;border:1.5px solid var(--navy);border-radius:8px;background:#fff;color:var(--navy);font-weight:700">Mở ${esc(r[0])}</button>`).join('')||'Chưa có'}</div><table><tr><th>Mã chi tiết</th><th>Tên chi tiết</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th>${thVT()}${thKL()}${thCD()}</tr>`+hit.slice(0,50).map(x=>'<tr>'+x.map((v,i)=>`<td${i?'':' style="white-space:nowrap;max-width:none"'}>${esc(v)}</td>`).join('')+oKL(x[0])+oCD(x[0],x[4])+'</tr>').join('')+'</table></section>';
  }
  async function open(r){
   const w=window.open('','_blank');if(w)w.document.title='Đang mở '+r[0];$('msg').textContent='Đang mở '+r[0]+'…';
@@ -371,8 +393,8 @@ async function files(d,time){
   const n=Math.max(1,Math.ceil(rows.length/200));page=Math.min(Math.max(page,0),n-1);
   $('info').textContent=`${rows.length.toLocaleString('vi')} bản vẽ · trang ${page+1}/${n}`;
   const part=rows.slice(page*200,page*200+200);
-  $('view').innerHTML=part.length?'<table class="grid"><tr><th>Tên bản vẽ</th><th>Thư mục</th>'+thVT()+thKL()+'</tr>'+part.map((r,i)=>`<tr><td style="max-width:none"><button data-i="${i}" style="font:inherit;font-weight:700;color:var(--navy);background:none;border:0;padding:0;text-align:left;text-decoration:underline">${esc(r[0])}</button></td><td>${esc(r[1])}</td>${oVT(r[0])}${oKL(r[0])}</tr>`).join('')+'</table>':'<div class="note">Không có bản vẽ nào khớp. Hãy gõ đúng và đủ mã chi tiết.</div>';
-  $('view').insertAdjacentHTML('afterbegin',(klLoi?`<div class="note">${klLoi}</div>`:'')+(thieu.length?`<div class="note">Bom ban hành không có cột: ${thieu.join(', ')}.</div>`:'')+info(nm($('q').value.trim())));
+  $('view').innerHTML=part.length?'<table class="grid"><tr><th>Tên bản vẽ</th>'+thVT()+thKL()+thCD()+'</tr>'+part.map((r,i)=>`<tr><td style="max-width:none"><button data-i="${i}" style="font:inherit;font-weight:700;color:var(--navy);background:none;border:0;padding:0;text-align:left;text-decoration:underline">${esc(r[0])}</button></td>${oVT(r[0])}${oKL(r[0])}${oCD(r[0])}</tr>`).join('')+'</table>':'<div class="note">Không có bản vẽ nào khớp. Hãy gõ đúng và đủ mã chi tiết.</div>';
+  $('view').insertAdjacentHTML('afterbegin',loiCD.map(x=>`<div class="note">${x}</div>`).join('')+(klLoi?`<div class="note">${klLoi}</div>`:'')+(thieu.length?`<div class="note">Bom ban hành không có cột: ${thieu.join(', ')}.</div>`:'')+info(nm($('q').value.trim())));
   // đã có bảng thông tin mã thì không lặp lại danh sách bản vẽ bên dưới
   if($('view').querySelector('section.card'))$('view').querySelector('table.grid')?.remove();
   $('view').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>open(d.rows[b.dataset.f]));
