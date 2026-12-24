@@ -344,7 +344,8 @@ function table(d,time){
  if(meta.tabs[cur].title=='Khối lượng')d.head.forEach((h,i)=>{if(!h.normalize('NFC').toLowerCase().includes('khối lượng'))return;al[i]='right';
   d.rows.forEach(r=>{const x=Number(String(r[i]).replace(/\./g,'').replace(',','.'));if(String(r[i]).trim()!==''&&!isNaN(x))r[i]=Math.round(x).toLocaleString('vi')})});
  const nw=d.head.map(h=>/mã\s*(số\s*)?chi\s*tiết/.test(h.normalize('NFC').toLowerCase())?';white-space:nowrap;max-width:none':'');
- const f=['DỰ ÁN','HẠNG MỤC','TÊN CỤM CHI TIẾT'].map(n=>d.head.indexOf(n)).filter(x=>x>=0);
+ const U=d.head.map(h=>h.normalize('NFC').replace(/\s+/g,' ').trim().toUpperCase());
+ const f=[['TÊN DỰ ÁN','DỰ ÁN'],['HẠNG MỤC'],['TÊN CỤM CHI TIẾT']].map(ns=>U.findIndex(h=>ns.includes(h))).filter(x=>x>=0);
  if(KH)f.splice(0,f.length,...['mã số bp','tên phòng ban'].map(n=>low.indexOf(n)).filter(x=>x>=0));
  let page=0,rows=d.rows;
  $('bar').innerHTML=f.map(c=>`<select data-c="${c}"></select>`).join('')+(KH?'':'<input id="q" placeholder="Tìm mã, tên…">')+'<button id="p">‹</button><span id="info"></span><button id="x">›</button><span>'+time+'</span>';
