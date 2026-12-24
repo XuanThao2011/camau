@@ -357,7 +357,7 @@ async function files(d,time){
   if(loi)return`<div class="note">${loi}</div>`;
   const hit=bom.filter(x=>nm(x[0])==q);
   if(!hit.length)return'<div class="note">Không thấy mã chi tiết này trong Bom ban hành.</div>';
-  return`<section class="card" style="margin:0 0 12px"><h2>Thông tin mã chi tiết: ${hit.length.toLocaleString('vi')} kết quả${hit.length>50?' (hiện 50)':''}</h2><table><tr><th>Mã chi tiết</th><th>Tên chi tiết</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th>${thVT()}${thKL()}<th>Bản vẽ</th></tr>`+hit.slice(0,50).map(x=>'<tr>'+x.map(v=>`<td>${esc(v)}</td>`).join('')+oKL(x[0])+'<td>'+(draws(x[0]).map(r=>`<button data-f="${d.rows.indexOf(r)}">Mở ${esc(r[0])}</button>`).join(' ')||'Chưa có')+'</td></tr>').join('')+'</table></section>';
+  return`<section class="card" style="margin:0 0 12px;max-height:none"><h2>Thông tin mã chi tiết: ${hit.length.toLocaleString('vi')} kết quả${hit.length>50?' (hiện 50)':''}</h2><table><tr><th>Mã chi tiết</th><th>Tên chi tiết</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th>${thVT()}${thKL()}<th>Bản vẽ</th></tr>`+hit.slice(0,50).map(x=>'<tr>'+x.map(v=>`<td>${esc(v)}</td>`).join('')+oKL(x[0])+'<td>'+(draws(x[0]).map(r=>`<button data-f="${d.rows.indexOf(r)}">Mở ${esc(r[0])}</button>`).join(' ')||'Chưa có')+'</td></tr>').join('')+'</table></section>';
  }
  async function open(r){
   const w=window.open('','_blank');if(w)w.document.title='Đang mở '+r[0];$('msg').textContent='Đang mở '+r[0]+'…';
@@ -373,6 +373,8 @@ async function files(d,time){
   const part=rows.slice(page*200,page*200+200);
   $('view').innerHTML=part.length?'<table class="grid"><tr><th>Tên bản vẽ</th><th>Thư mục</th>'+thVT()+thKL()+'</tr>'+part.map((r,i)=>`<tr><td style="max-width:none"><button data-i="${i}" style="font:inherit;font-weight:700;color:var(--navy);background:none;border:0;padding:0;text-align:left;text-decoration:underline">${esc(r[0])}</button></td><td>${esc(r[1])}</td>${oVT(r[0])}${oKL(r[0])}</tr>`).join('')+'</table>':'<div class="note">Không có bản vẽ nào khớp. Hãy gõ đúng và đủ mã chi tiết.</div>';
   $('view').insertAdjacentHTML('afterbegin',(klLoi?`<div class="note">${klLoi}</div>`:'')+(thieu.length?`<div class="note">Bom ban hành không có cột: ${thieu.join(', ')}.</div>`:'')+info(nm($('q').value.trim())));
+  // đã có bảng thông tin mã thì không lặp lại danh sách bản vẽ bên dưới
+  if($('view').querySelector('section.card'))$('view').querySelector('table.grid')?.remove();
   $('view').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>open(d.rows[b.dataset.f]));
   $('view').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>open(part[b.dataset.i]));$('view').scrollTop=0;
  }
