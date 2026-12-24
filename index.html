@@ -614,4 +614,43 @@ sel.onchange=()=>{theme(sel.value);try{localStorage.setItem('giaodien',sel.value
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume();if(au)document.hidden?au.pause():au.play().catch(()=>{})});})();
 </script>
 <!-- NOEL: kết thúc -->
+<style>/* giao diện điện thoại */
+@media(max-width:700px){
+body{height:100dvh;font-size:14px}
+body>header{position:relative;padding:48px 8px 0!important;gap:2px}
+#theme,#music,#xmas{position:absolute!important;top:8px!important;height:32px;padding:2px 6px!important;font-size:12px!important;width:calc((100% - 32px)/3)!important}
+#theme{left:8px;right:auto!important}#music{left:calc(8px + (100% - 32px)/3 + 8px);right:auto!important}#xmas{right:8px!important;left:auto!important}
+header>div:not(#who){width:100%}h1{font-size:16px;margin:0 0 4px;text-align:center}
+#grp{gap:6px;margin-bottom:4px}#grp button{flex:1;font-size:13px;padding:6px 4px}
+nav button{font-size:13px;padding:8px 10px}
+#who{width:100%;font-size:12px!important;line-height:1.6}#who br{display:none}#who>*{margin:0 4px}
+.bar{gap:6px;padding:6px 8px!important;margin-bottom:6px;max-height:32vh;overflow:auto;font-size:12px}
+.bar select,.bar #q{width:100%;min-width:0}.bar input,.bar select,.bar button{min-height:36px;font-size:16px}
+.wrap{padding:0 6px 12px!important}
+th,td{padding:6px 8px!important;font-size:13px;max-width:200px}td.sl,td.ok,td.con,td.mid{font-size:13px}
+/* giữ cột đầu khi vuốt ngang */
+.wrap table:not(.kh) tr:not(.phu):not(.plan):not(.total)>td:first-child{position:sticky;left:0;z-index:1;background:#fff!important;max-width:130px!important;white-space:normal!important}
+.wrap table:not(.kh) tr:not(.phu)>th:first-child{left:0;z-index:3}
+.card{max-height:none;margin-bottom:10px}.card h2{font-size:14px;padding:8px 10px}
+.kpis,.kpis.row{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}.kpi b,.row .kpi b{font-size:18px}.kpi span{font-size:11px}
+.two{grid-template-columns:minmax(0,1fr)}.pie{padding:8px!important;gap:10px}.pie table{min-width:0!important}.tong{min-width:0;width:100%}.tong b{font-size:24px}
+}
+</style>
+<style>#kieuxem{font:600 12px "Segoe UI",Arial;min-height:30px;min-width:0;width:auto;margin-top:4px;padding:3px 8px;border-radius:6px;border:1px solid #98a2b3;background:#fff;color:#101828}
+body.xemdt{position:relative;max-width:430px;margin:0 auto!important}</style>
+<script>/* chọn kiểu xem: tự động / web / điện thoại */
+(()=>{const sel=document.createElement('select');sel.id='kieuxem';sel.setAttribute('aria-label','Kiểu xem');
+sel.innerHTML='<option value="">Xem: Tự động</option><option value="web">Xem: Web</option><option value="dt">Xem: Điện thoại</option>';
+document.getElementById('who').append(sel);
+const vp=document.querySelector('meta[name=viewport]'),goc=vp.content,rules=[];
+for(const sh of document.styleSheets){try{for(const r of sh.cssRules)if(r.media&&/(min|max)-width/.test(r.media.mediaText))rules.push([r,r.media.mediaText])}catch(e){}}
+function doi(m){
+ vp.content=m=='web'?'width=1280':goc;
+ // ép điện thoại: bật các quy tắc màn hình hẹp, tắt các quy tắc màn hình rộng
+ for(const [r,cu] of rules)r.media.mediaText=m=='dt'?(/min-width/.test(cu)?'not all':'all'):cu;
+ document.body.classList.toggle('xemdt',m=='dt');dispatchEvent(new Event('resize'))}
+let m='';try{m=localStorage.getItem('kieuxem')||''}catch(e){}
+sel.value=m;doi(sel.value);
+sel.onchange=()=>{doi(sel.value);try{localStorage.setItem('kieuxem',sel.value)}catch(e){}}})();
+</script>
 </html>
