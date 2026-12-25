@@ -155,7 +155,7 @@ function timRouting(rows,c,v){const chon=String(v).split(',').filter(Boolean);if
  return rows.filter(r=>ten.includes(chuan(r[c])))}
 // Mã ra phôi: Bom có Công đoạn 1 = Laser tấm hoặc Đột S4P4; chấn hoàn thiện: trong các mã ra phôi, mã có Routing chứa B3 hoặc P4. SLSX lấy từ BCSX.
 const soVN=v=>typeof v=='number'?v:Number(String(v??'').replace(/\./g,'').replace(',','.'))||0,tenCot=h=>chuan(h).replace(/^tên /,'');
-let X2_BOM=null;
+let X2_BOM=null,SOS_LOC=false;// SOS_LOC: đang chỉ xem các mã cần kiểm tra
 function thongKeX2(rows,c,ma,sl,loc,q,nhom=''){if(c<0||ma<0)return'';
  if(!X2_BOM)return'<div class="note">Bom ban hành thiếu cột Mã chi tiết, Công đoạn 1 hoặc SLYC nên chưa thống kê được.</div>';
  const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0});
@@ -170,12 +170,14 @@ function thongKeX2(rows,c,ma,sl,loc,q,nhom=''){if(c<0||ma<0)return'';
  if(sl>=0)for(const r of rows){const j=CD.findIndex(a=>a.includes(chuan(r[c])));if(j<0)continue;let k=chuan(r[ma]);if(!ds.has(k))k=k.split(/[ _(]/)[0];if(ds.has(k))ds.get(k).cd[j]+=soVN(r[sl])}
  const chon=nhom.split(',').filter(Boolean),c1=!chon.length||chon.includes('ra phôi'),c2=!chon.length||chon.includes('chấn hoàn thiện');
  const cot=[0,1,2,3,c1&&4,c2&&5,c1&&6,c2&&7].filter(i=>i!==false);
- const so=(v,sos)=>`<td${sos?' class="sos" title="Cần kiểm tra lại: SLSX vượt SLYC, hoặc Bom sản xuất không có công đoạn này"':''} style="text-align:right">${v}</td>`,pt=(a,b)=>b?(a/b*100).toLocaleString('vi',{maximumFractionDigits:1})+'%':'';
+ const so=(v,sos)=>`<td${sos?' class="sos" title="Cần kiểm tra lại: SLSX vượt SLYC, công đoạn 2 lớn hơn công đoạn 1, hoặc Bom sản xuất không có công đoạn này"':''} style="text-align:right">${v}</td>`,pt=(a,b)=>b?(a/b*100).toLocaleString('vi',{maximumFractionDigits:1})+'%':'';
+ let soSos=0;
  const tienDo='<section class="card" style="margin:0 0 12px;max-height:none"><h2>1. Tiến độ sản xuất</h2><div style="overflow:auto;max-height:60vh"><table class="grid"><tr>'
   +cot.map(i=>`<th style="text-align:${i>2?'right':'left'}">${['STT','Mã chi tiết','Tên chi tiết','SLYC','SLSX Công đoạn 1','SLSX Công đoạn 2','% CĐ 1','% CĐ 2'][i]}</th>`).join('')+'</tr>'
-  +[...ds.values()].filter(x=>c1||x.chan||x.cd[1]>0).map((x,i)=>{const sos1=x.cd[0]>x.sl+1e-6,thieu=!x.chan&&x.cd[1]>0,sos2=thieu||x.cd[1]>x.sl+1e-6,co2=x.chan||thieu,o=[`<td>${i+1}</td>`,`<td style="white-space:nowrap">${esc(x.goc)}</td>`,`<td>${esc(x.ten)}</td>`,so(n(x.sl)),so(n(x.cd[0]),sos1),so(co2?n(x.cd[1]):'',co2&&sos2),so(pt(x.cd[0],x.sl),sos1),so(co2?pt(x.cd[1],x.sl):'',co2&&sos2)];return '<tr>'+cot.map(j=>o[j]).join('')+'</tr>'}).join('')+'</table></div></section>';
+  +[...ds.values()].filter(x=>c1||x.chan||x.cd[1]>0).map((x,i)=>{const sos1=x.cd[0]>x.sl+1e-6,thieu=!x.chan&&x.cd[1]>0,sos2=thieu||x.cd[1]>x.sl+1e-6||x.cd[1]>x.cd[0]+1e-6,co2=x.chan||thieu,o=[`<td>${i+1}</td>`,`<td style="white-space:nowrap">${esc(x.goc)}</td>`,`<td>${esc(x.ten)}</td>`,so(n(x.sl)),so(n(x.cd[0]),sos1),so(co2?n(x.cd[1]):'',co2&&sos2),so(pt(x.cd[0],x.sl),sos1),so(co2?pt(x.cd[1],x.sl):'',co2&&sos2)];const loi=(c1&&sos1)||(c2&&co2&&sos2);if(loi)soSos++;return `<tr class="${loi?'':'ko-sos'}">`+cot.map(j=>o[j]).join('')+'</tr>'}).join('')+'</table><div class="note het-sos">Không có mã nào cần kiểm tra.</div></div></section>';
  return '<section class="card" style="margin:0 0 12px;max-height:none"><div class="kpis">'
-  +o('RA PHÔI',bom,['laser tấm','đột s4p4'],'Theo bom có công đoạn 1 là Laser tấm hoặc Đột S4P4',0)+o('CHẤN HOÀN THIỆN',bom.filter(b=>b.chan),['p4','chấn b3'],'Theo bom: mã ra phôi có routing có chữ B3 hoặc P4',1)+'</div></section>'+tienDo}
+  +o('RA PHÔI',bom,['laser tấm','đột s4p4'],'Theo bom có công đoạn 1 là Laser tấm hoặc Đột S4P4',0)+o('CHẤN HOÀN THIỆN',bom.filter(b=>b.chan),['p4','chấn b3'],'Theo bom: mã ra phôi có routing có chữ B3 hoặc P4',1)
+  +`<button type="button" class="kpi kiemtra${soSos?' co':''}" aria-pressed="false"><span>KIỂM TRA</span><b>${n(soSos)} mã SOS</b><b class="bam"></b></button>`+'</div></section>'+tienDo}
 // hai ô thống kê lấy theo tab Bom sản xuất, gồm cả Công đoạn 2 đã sửa tay
 async function docBom(){try{const t=await load(meta.tabs.findIndex(t=>t.title=='Bom ban hành')),G=t.head.map(chuan);
  if(G.indexOf('công đoạn 1')<0)return null;
@@ -202,6 +204,8 @@ function traLoc(i){const x=NHO[i];if(!x)return;const bao=(e,k)=>e.dispatchEvent(
  for(const [id,v] of x.o){const e=$(id);if(e&&v){e.value=v;bao(e,'input');bao(e,'change')}}
  oNho('.nhom').forEach(e=>{if(x.n.includes(e.dataset.n))e.click()});
  $('view').scrollTop=0}
+function veSOS(){$('view').classList.toggle('chi-sos',SOS_LOC);const b=$('view').querySelector('button.kiemtra');if(b)b.setAttribute('aria-pressed',SOS_LOC)}
+$('view').addEventListener('click',e=>{if(!e.target.closest('button.kiemtra'))return;SOS_LOC=!SOS_LOC;veSOS()});
 async function show(i){
  nhoLoc();veTab=null;
  [...$('grp').children].forEach((x,g)=>x.className=first(g)===undefined?'khoa':group(i)==g?'on':'');
@@ -222,7 +226,7 @@ async function show(i){
  }else if(d.type=='cp')cp(d,time);else if(d.type=='dash')dash(d,time);else if(d.type=='move')move(d,time);else if(d.type=='files')await files(d,time);else table(d,time);
  if(cur!=i)return;
  traLoc(i);veTab=i;
- const z=document.createElement('button');z.textContent='↺ Đặt lại bộ lọc';z.onclick=()=>{delete NHO[i];veTab=null;CPKM='';show(i)};$('bar').append(z);nutCapNhat();
+ const z=document.createElement('button');z.textContent='↺ Đặt lại bộ lọc';z.onclick=()=>{delete NHO[i];veTab=null;SOS_LOC=false;CPKM='';show(i)};$('bar').append(z);nutCapNhat();
 }
 // Bộ lọc chọn nhiều, liên kết với nhau (Dự án, Hạng mục, Cụm chi tiết)
 const msTao=()=>'<details class="ms"><summary></summary><div class="msbox"><input class="mstim" placeholder="Tìm trong danh sách…"><button type="button" class="msxoa">Bỏ chọn tất cả</button><div class="msds"></div></div></details>';
@@ -645,7 +649,7 @@ function table(d,time){
    $('view').insertAdjacentHTML('afterbegin',`<section class="card" style="margin:12px"><h2>Cơ cấu chi phí: ${esc(name)}</h2>`+(total?`<div class="pie" style="padding:16px"><div class="donut" style="width:220px;height:220px;border-radius:50%;background:conic-gradient(${stops})"></div><div><table style="width:auto;min-width:300px">`+top.map((x,i)=>`<tr><td><i class="dot" style="background:${C[i]}"></i>${esc(x[0])}</td><td style="text-align:right"><b>${(x[1]/1e6).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})}</b> tr.đ</td><td style="text-align:right">${(x[1]/total*100).toFixed(1).replace('.',',')}%</td></tr>`).join('')+`</table><div class="tong"><span>Tổng chi phí</span><b>${Math.round(hien).toLocaleString('vi')}<small> VND</small></b></div></div></div>`:'<div class="note">Không có chi phí.</div>')+'</section>');
   }
   if(tk)$('view').insertAdjacentHTML('afterbegin',tk+'<h2 style="margin:8px 12px">2. Báo cáo sản xuất</h2>');if((SX||X2)&&SUA_LOI)$('view').insertAdjacentHTML('afterbegin',`<div class="note">${SUA_LOI}</div>`);
-  $('view').scrollTop=0;
+  veSOS();$('view').scrollTop=0;
  }
  // bấm để lọc theo nhóm (chọn được cả hai), bấm lại để bỏ chọn
   if(X2){const nut=[...$('bar').querySelectorAll('.nhom')];nut.forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!='true');$('rt').value=nut.filter(x=>x.getAttribute('aria-pressed')=='true').map(x=>x.dataset.n).join(',');filter()})}
@@ -884,10 +888,23 @@ body::after{opacity:.35!important}#snow{opacity:.35}#lights{opacity:.6;transform
 .bar button.nhom[aria-pressed="true"]{background:var(--navy)!important;color:#fff!important}
 </style>
 <style>/* ô cần kiểm tra lại */
-table td.sos{background:#d90416!important;color:#fff!important;font-weight:800!important;white-space:nowrap;animation:sos 1s ease-in-out infinite}
-td.sos::before{content:"SOS";display:inline-block;margin-right:8px;padding:1px 6px;border-radius:4px;background:#fff;color:#d90416;font-size:11px;font-weight:800}
-@keyframes sos{50%{box-shadow:inset 0 0 0 4px #ffd400}}
-@media(prefers-reduced-motion:reduce){table td.sos{animation:none;box-shadow:inset 0 0 0 3px #ffd400}}
+table td.sos{background:#fef1f0!important;color:#b42318!important;font-weight:800!important;white-space:nowrap;box-shadow:inset 0 0 0 1px #fda29b}
+td.sos::before{content:"SOS";display:inline-block;vertical-align:1px;margin-right:8px;padding:2px 8px;border-radius:999px;background:#d92d20;color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.04em;animation:sos 1.8s ease-out infinite}
+table tr:has(td.sos) td:first-child{box-shadow:inset 4px 0 0 #d92d20}
+@keyframes sos{0%{box-shadow:0 0 0 0 rgba(217,45,32,.55)}70%,100%{box-shadow:0 0 0 7px rgba(217,45,32,0)}}
+@media(prefers-reduced-motion:reduce){td.sos::before{animation:none}}
+</style>
+<style>/* ô Kiểm tra */
+.kpis button.kpi.kiemtra{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;text-align:left;font:inherit;cursor:pointer;background:#f8fafc!important;border:1.5px solid #cbd5e1!important;border-top-width:3px!important;color:#475467!important;transition:background .2s,box-shadow .2s}
+.kpis button.kpi.kiemtra span,.kpis button.kpi.kiemtra b{display:block;color:inherit!important}
+.kpis button.kpi.kiemtra.co{background:#fef3f2!important;border-color:#d92d20!important;color:#b42318!important}
+.kpis button.kpi.kiemtra:hover{box-shadow:0 6px 16px rgba(180,35,24,.18)}
+.kpis button.kpi.kiemtra[aria-pressed="true"]{background:#b42318!important;border-color:#b42318!important;color:#fff!important}
+.kpis button.kpi.kiemtra:focus-visible{outline:3px solid #fda29b;outline-offset:2px}
+button.kiemtra .bam{font-size:13px!important;font-weight:600;margin-top:6px}
+button.kiemtra .bam::after{content:"Bấm để lọc"}button.kiemtra[aria-pressed="true"] .bam::after{content:"✓ Đang lọc, bấm để bỏ"}
+#view.chi-sos tr.ko-sos{display:none}
+.het-sos{display:none}#view.chi-sos table:not(:has(tr:not(.ko-sos) td))+.het-sos{display:block}
 </style>
 <style>/* bộ lọc chọn nhiều */
 .ms{min-width:200px;max-width:100%}.ms summary{list-style:none;cursor:pointer;background:#fff;color:#1f2937;border:1.5px solid #98a2b3;border-radius:8px;padding:9px 30px 9px 10px;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px;position:relative}
