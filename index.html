@@ -118,9 +118,10 @@ function login(){return new Promise(done=>{const box=$('login'),f=box.querySelec
  f.onsubmit=async e=>{e.preventDefault();$('err').textContent='Đang kiểm tra…';
   try{const r=await unlock(f.u.value,f.p.value);box.hidden=true;done(r)}catch(x){$('err').textContent='Sai tài khoản hoặc mật khẩu.'}}})}
 function logout(){try{sessionStorage.removeItem('dn2')}catch(e){}location.reload()}
-async function load(i){
- i=meta.tabs[i].src??i;
- if(cache[i])return cache[i];
+// đang tải dở thì dùng chung, không tải cùng một file hai lần
+const dangTai={};
+function load(i){i=meta.tabs[i].src??i;return cache[i]?Promise.resolve(cache[i]):dangTai[i]??=tai(i).finally(()=>delete dangTai[i])}
+async function tai(i){
  const v=meta.tabs[i].v,get=async q=>(await fetch(`data/${i}.bin?${q}`,{cache:q[0]=='t'?'no-store':'default'})).arrayBuffer();
  const dung=async b=>!v||[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('')==v;
  let b=await get(v?'v='+v:'t='+Date.now());
@@ -171,13 +172,14 @@ async function show(i){
  [...$('nav').children].forEach((x,j)=>x.hidden=group(j)!=group(i));
  cur=i;[...$('nav').children].forEach((x,j)=>x.className=!allowed(j)||meta.tabs[j].title=='Khối lượng'?'khoa':i==j?'on':'');
  $('bar').innerHTML='';$('view').textContent='Đang tải…';
+ const sua=laSX()?napSua():null;// đọc dữ liệu đã sửa song song với tải file
  let d;try{d=await load(i)}catch(e){
   if(e.name=='OperationError')return logout();
   $('view').textContent='Không tải được dữ liệu.';return}
  if(cur!=i)return;
  if(meta.tabs[i].x2&&meta.tabs[i].title=='BCSX'){d=locX2(d);X2_BOM=await docBom();if(cur!=i)return}
  if(meta.tabs[i].x2&&meta.tabs[i].title=='Bom ban hành')d=bomX2(d);
- if(laSX()){await napSua();if(cur!=i)return}
+ if(sua){await sua;if(cur!=i)return}
  const time='Dữ liệu file lưu lúc '+meta.tabs[i].time;
  if(d.type=='report'){
   $('bar').textContent=time;
@@ -599,7 +601,9 @@ $('today').textContent=new Date().toLocaleDateString('en-GB');
   if(!r){r=await login();try{sessionStorage.setItem('dn2',JSON.stringify(r))}catch(e){}}
   for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;SUA=r.sua||null;$('out').hidden=false}
  themX2();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.x2&&t.title=='BCSX'?'Báo cáo sản xuất':t.x2&&t.title=='Bom ban hành'?'Bom sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';$('nav').append(b)});
- GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1))})();
+ GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1));
+  // tải sẵn hai file nặng ở nền để mở tab Bom, BCSX nhanh hơn
+  for(const n of ['Bom ban hành','BCSX']){const i=meta.tabs.findIndex(t=>t.title==n);if(i>=0&&allowed(i))await load(i).catch(()=>{})}})();
 </script><!-- NOEL: bắt đầu (xóa đến "NOEL: kết thúc" để gỡ) -->
 <style>
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998}
