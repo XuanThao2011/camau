@@ -465,10 +465,11 @@ const luong=(b,T)=>new Response(new Blob([b]).stream().pipeThrough(new T('gzip')
 async function giai(b){const x=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},await khoaSua(),b.slice(12));return JSON.parse(new TextDecoder().decode(await luong(x,DecompressionStream)))}
 const apiSua=(o={})=>fetch(`https://api.github.com/repos/${SUA.repo}/contents/sua.bin`+(o.method?'':'?t='+Date.now()),{...o,cache:'no-store',headers:{Authorization:'Bearer '+SUA.token,Accept:'application/vnd.github+json'}});
 // người có quyền sửa đọc qua API (mới ngay), người xem đọc bản công khai (chậm vài phút)
-async function docFile(){if(SUA.token){const r=await apiSua();if(r.status==404)return{data:{}};if(!r.ok)throw 0;const j=await r.json();return{sha:j.sha,data:await giai(unb64(j.content.replace(/\s/g,'')))}}
- const r=await fetch(`https://raw.githubusercontent.com/${SUA.repo}/main/sua.bin?t=${Date.now()}`,{cache:'no-store'});if(r.status==404)return{data:{}};if(!r.ok)throw 0;return{data:await giai(new Uint8Array(await r.arrayBuffer()))}}
+async function docFile(){if(SUA.token){const r=await apiSua();if(r.status==404)return{data:{}};if(!r.ok)throw r.status;const j=await r.json();return{sha:j.sha,data:await giai(unb64(j.content.replace(/\s/g,'')))}}
+ const r=await fetch(`https://raw.githubusercontent.com/${SUA.repo}/main/sua.bin?t=${Date.now()}`,{cache:'no-store'});if(r.status==404)return{data:{}};if(!r.ok)throw r.status;return{data:await giai(new Uint8Array(await r.arrayBuffer()))}}
 async function napSua(){SUA_LOI='';SUA_DATA={};if(!SUA){SUA_LOI='Chưa bật chức năng sửa. Hãy đăng xuất rồi đăng nhập lại sau khi cập nhật dữ liệu.';return}
- try{SUA_DATA=(await docFile()).data}catch(e){SUA_LOI='Chưa đọc được dữ liệu đã sửa, Công đoạn 2 đang hiện theo Bom và tạm khoá sửa.'}}
+ try{SUA_DATA=(await docFile()).data}catch(e){const ly=e==401?'mã truy cập (token) sai hoặc đã hết hạn':e==403?'token không đủ quyền hoặc GitHub đang giới hạn truy cập':e?.name=='OperationError'?'không giải mã được file sua.bin (khoá không khớp)':typeof e=='number'?'GitHub trả mã lỗi '+e:'lỗi mạng hoặc file hỏng: '+(e?.message||e);
+  SUA_LOI='Chưa đọc được dữ liệu đã sửa, Công đoạn 2 đang hiện theo Bom và tạm khoá sửa. Nguyên nhân: '+esc(ly)+'.'}}
 async function luuSua(moi){for(let lan=0;lan<3;lan++){const{sha,data}=await docFile();for(const k in moi)data[k]=[moi[k],$('ten').textContent,new Date().toLocaleString('vi')];
   const iv=crypto.getRandomValues(new Uint8Array(12)),x=await crypto.subtle.encrypt({name:'AES-GCM',iv},await khoaSua(),await luong(JSON.stringify(data),CompressionStream)),b=new Uint8Array(12+x.byteLength);b.set(iv);b.set(new Uint8Array(x),12);
   const r=await apiSua({method:'PUT',body:JSON.stringify({message:'Sua cong doan 2',content:b64(b),sha})});if(r.ok){SUA_DATA=data;return}if(r.status!=409&&r.status!=422)break}throw 0}
