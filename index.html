@@ -178,7 +178,6 @@ async function show(i){
   $('view').textContent='Không tải được dữ liệu.';return}
  if(cur!=i)return;
  if(meta.tabs[i].x2&&meta.tabs[i].title=='BCSX'){d=locX2(d);X2_BOM=await docBom();if(cur!=i)return}
- if(meta.tabs[i].x2&&meta.tabs[i].title=='Bom ban hành')d=bomX2(d);
  if(sua){await sua;if(cur!=i)return}
  const time='Dữ liệu file lưu lúc '+meta.tabs[i].time;
  if(d.type=='report'){
