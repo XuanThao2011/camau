@@ -128,8 +128,15 @@ async function tai(i){
  // file không khớp phiên bản đang xem thì tải lại, không hiện nhầm số liệu
  if(!await dung(b)){b=await get('t='+Date.now());if(!await dung(b)){if(Date.now()-(+sessionStorage.getItem('tl')||0)>60000){sessionStorage.setItem('tl',Date.now());location.reload()}throw 0}}
  if(meta.enc)b=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},dataKeys[meta.tabs[i].g],b.slice(28));
- return cache[i]=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ return cache[i]=maText(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json());
 }
+// Mã là chữ, không phải số: 1200 hoặc "1.200" đều trả về "1200". r.goc giữ dòng gốc để khớp dữ liệu Công đoạn 2 đã sửa tay
+const chuMa=v=>typeof v=='number'?String(v):typeof v=='string'&&/^\s*-?[1-9]\d{0,2}(\.\d{3})+\s*$/.test(v)?v.trim().replace(/\./g,''):v;
+function maText(d){if(!d.rows)return d;
+ // dash: cột 3 là mã chi tiết, cột 8 là mã vật tư; move: cột 1 là mã
+ const cot=d.head?d.head.map((h,i)=>/^(mã(?!\p{L})|code$)/iu.test(String(h).normalize('NFC').trim())?i:-1).filter(i=>i>=0):d.view=='gh'||d.rows[0]?.length==8?[1]:['td','tq'].includes(d.view)||d.rows[0]?.length>15?[3,8]:[];
+ for(const r of d.rows)for(const i of cot){const v=chuMa(r[i]);if(v!==r[i]){r.goc??=r.slice();r[i]=v}}
+ return d}
 const QL=['KH CP','BC CP','VTTH - Kho','Giao Hàng'],GRP=['Quản lý','Sản xuất','Xưởng 2'];
 // Xưởng 2: dùng lại dữ liệu của hai tab gốc; báo cáo sản xuất chỉ lấy các routing dưới đây
 const X2_ROUTING=['Laser tấm','Đột S4P4','P4','Chấn B3'],chuan=v=>String(v??'').normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();
@@ -150,20 +157,22 @@ function thongKeX2(rows,c,ma,sl,loc,q,nhom=''){if(c<0||ma<0)return'';
  if(!X2_BOM)return'<div class="note">Bom ban hành thiếu cột Mã chi tiết, Công đoạn 1 hoặc SLYC nên chưa thống kê được.</div>';
  const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0});
  const bom=X2_BOM.filter(b=>(!q||b.ma==chuan(q))&&loc.every(([h,v])=>!(h in b.f)||v.includes(b.f[h])));
- const o=(t,ds,rt,g)=>{const tap=new Set(ds.map(b=>b.ma)),chay=new Set();let tong=0;
+ const o=(t,ds,rt,g,j)=>{const tap=new Set(ds.map(b=>b.ma)),chay=new Set();let tong=0;
   for(const r of rows){if(!rt.includes(chuan(r[c])))continue;let k=chuan(r[ma]);if(!tap.has(k))k=k.split(/[ _(]/)[0];if(!tap.has(k))continue;chay.add(k);if(sl>=0)tong+=soVN(r[sl])}
-  return `<div class="kpi"><span>${t}</span><b>${n(tap.size)} mã - SLYC: ${n(ds.reduce((a,b)=>a+b.sl,0))}</b><b>Đã chạy: ${n(chay.size)} mã - SLSX: ${sl<0?'—':n(tong)}</b></div>`};
+  return `<div class="kpi"><span>${t}</span><b>${n(tap.size)} mã - SLYC: ${n(ds.reduce((a,b)=>a+b.sl,0))}</b><b>Đã chạy: ${n(chay.size)} mã - SLSX: ${sl<0?'—':n(tong)}</b><b>Tiến độ: ${tienTrinh(tap,j)}</b></div>`};
  const CD=[['laser tấm','đột s4p4'],['p4','chấn b3']],ds=new Map();
+ // % tiến độ của ô = tổng % từng mã theo công đoạn của ô / số mã trong ô
+ const tienTrinh=(tap,j)=>sl<0||!tap.size?'—':([...tap].reduce((a,m)=>{const x=ds.get(m);return a+(x.sl?x.cd[j]/x.sl:0)},0)/tap.size*100).toLocaleString('vi',{maximumFractionDigits:1})+'%';
  for(const b of bom){const x=ds.get(b.ma);if(x){x.sl+=b.sl;x.chan||=b.chan}else ds.set(b.ma,{goc:b.goc,ten:b.ten,sl:b.sl,chan:b.chan,cd:[0,0]})}
  if(sl>=0)for(const r of rows){const j=CD.findIndex(a=>a.includes(chuan(r[c])));if(j<0)continue;let k=chuan(r[ma]);if(!ds.has(k))k=k.split(/[ _(]/)[0];if(ds.has(k))ds.get(k).cd[j]+=soVN(r[sl])}
  const chon=nhom.split(',').filter(Boolean),c1=!chon.length||chon.includes('ra phôi'),c2=!chon.length||chon.includes('chấn hoàn thiện');
  const cot=[0,1,2,3,c1&&4,c2&&5,c1&&6,c2&&7].filter(i=>i!==false);
- const so=v=>`<td style="text-align:right">${v}</td>`,pt=(a,b)=>b?(a/b*100).toLocaleString('vi',{maximumFractionDigits:1})+'%':'—';
+ const so=(v,sos)=>`<td${sos?' class="sos" title="Có SLSX nhưng Bom sản xuất không có công đoạn hoặc SLYC, cần kiểm tra lại"':''} style="text-align:right">${v}</td>`,pt=(a,b)=>b?(a/b*100).toLocaleString('vi',{maximumFractionDigits:1})+'%':'';
  const tienDo='<section class="card" style="margin:0 0 12px;max-height:none"><h2>1. Tiến độ sản xuất</h2><div style="overflow:auto;max-height:60vh"><table class="grid"><tr>'
   +cot.map(i=>`<th style="text-align:${i>2?'right':'left'}">${['STT','Mã chi tiết','Tên chi tiết','SLYC','SLSX Công đoạn 1','SLSX Công đoạn 2','% CĐ 1','% CĐ 2'][i]}</th>`).join('')+'</tr>'
-  +[...ds.values()].filter(x=>c1||x.chan||x.cd[1]>0).map((x,i)=>{const co2=x.chan||x.cd[1]>0,o=[`<td>${i+1}</td>`,`<td style="white-space:nowrap">${esc(x.goc)}</td>`,`<td>${esc(x.ten)}</td>`,so(n(x.sl)),so(n(x.cd[0])),so(co2?n(x.cd[1]):'—'),so(pt(x.cd[0],x.sl)),so(co2?pt(x.cd[1],x.sl):'—')];return '<tr>'+cot.map(j=>o[j]).join('')+'</tr>'}).join('')+'</table></div></section>';
+  +[...ds.values()].filter(x=>c1||x.chan||x.cd[1]>0).map((x,i)=>{const sos1=!x.sl&&x.cd[0]>0,sos2=!x.chan&&x.cd[1]>0,co2=x.chan||sos2,o=[`<td>${i+1}</td>`,`<td style="white-space:nowrap">${esc(x.goc)}</td>`,`<td>${esc(x.ten)}</td>`,so(n(x.sl)),so(n(x.cd[0])),so(co2?n(x.cd[1]):'',sos2),so(pt(x.cd[0],x.sl),sos1),so(co2?pt(x.cd[1],x.sl):'',sos2)];return '<tr>'+cot.map(j=>o[j]).join('')+'</tr>'}).join('')+'</table></div></section>';
  return '<section class="card" style="margin:0 0 12px;max-height:none"><div class="kpis">'
-  +o('RA PHÔI',bom,['laser tấm','đột s4p4'],'Theo bom có công đoạn 1 là Laser tấm hoặc Đột S4P4')+o('CHẤN HOÀN THIỆN',bom.filter(b=>b.chan),['p4','chấn b3'],'Theo bom: mã ra phôi có routing có chữ B3 hoặc P4')+'</div></section>'+tienDo}
+  +o('RA PHÔI',bom,['laser tấm','đột s4p4'],'Theo bom có công đoạn 1 là Laser tấm hoặc Đột S4P4',0)+o('CHẤN HOÀN THIỆN',bom.filter(b=>b.chan),['p4','chấn b3'],'Theo bom: mã ra phôi có routing có chữ B3 hoặc P4',1)+'</div></section>'+tienDo}
 // hai ô thống kê lấy theo tab Bom sản xuất, gồm cả Công đoạn 2 đã sửa tay
 async function docBom(){try{const t=await load(meta.tabs.findIndex(t=>t.title=='Bom ban hành')),G=t.head.map(chuan);
  if(G.indexOf('công đoạn 1')<0)return null;
@@ -276,7 +285,7 @@ function move(d,time){
  $('bar').innerHTML=msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><span>${time}</span>`;
  const sel=[...$('bar').querySelectorAll('details.ms')];msGan(sel);if(months.length)sel[0].chon.add(String(months.at(-1)));
  const sum=r=>r.reduce((s,x)=>[s[0]+x[4],s[1]+x[5],s[2]+x[6],s[3]+x[7]],[0,0,0,0]);
- const tb=(h,r)=>'<table><tr>'+h.map(x=>`<th${x=='Tỷ trọng'?' style="text-align:right"':''}>${x}</th>`).join('')+'</tr>'+r.map(l=>'<tr>'+l.map((v,i)=>`<td class="${i&&/^-?[\d.,]+%?$/.test(v)?'n':''}">${v}</td>`).join('')+'</tr>').join('')+'</table>';
+ const tb=(h,r)=>'<table><tr>'+h.map(x=>`<th${x=='Tỷ trọng'?' style="text-align:right"':''}>${x}</th>`).join('')+'</tr>'+r.map(l=>'<tr>'+l.map((v,i)=>`<td class="${i&&h[i]!='Mã'&&/^-?[\d.,]+%?$/.test(v)?'n':''}">${v}</td>`).join('')+'</tr>').join('')+'</table>';
  const box=(t,c)=>`<section class="card"><h2>${t}</h2>${c}</section>`;
  const head=['Số lượng','Giá trị SAP (VND)','Giá trị thực tế (VND)'].concat(gh?['Khối lượng (tấn)']:[]);
  const money=v=>(Math.abs(v)>=1e9?f2(v/1e9)+' tỷ':f2(v/1e6)+' triệu'),f2=v=>v.toLocaleString('vi',{maximumFractionDigits:2});
@@ -519,7 +528,7 @@ function bomSX(d){const H=d.head.map(chuan),c1=H.indexOf('công đoạn 1'),an=[
  // bom thêm sau lên đầu: xếp nguyên cụm (mã dự án, dự án, hạng mục, cụm chi tiết), trong cụm giữ thứ tự cũ
  const N=H.map((h,i)=>/^(mã (số )?dự án|(tên )?dự án|hạng mục|(tên )?cụm chi tiết)/.test(h)?i:-1).filter(i=>i>=0),nhom=r=>N.map(i=>chuan(r[i])).join('|');
  const loc=d.rows.filter(r=>['laser tấm','đột s4p4'].includes(chuan(r[c1]))),cuoi=new Map(loc.map((r,i)=>[nhom(r),i]));
- const rows=loc.sort((a,b)=>cuoi.get(nhom(b))-cuoi.get(nhom(a))).map(r=>{const k=K.map(i=>chuan(r[i])).join('|'),goc=R.some(i=>/(?<![\p{L}\d])(b3|p4)(?![\p{L}\d])/iu.test(String(r[i]??'')))?CD2[0]:CD2[1];
+ const rows=loc.sort((a,b)=>cuoi.get(nhom(b))-cuoi.get(nhom(a))).map(r=>{const k=K.map(i=>chuan((r.goc||r)[i])).join('|'),goc=R.some(i=>/(?<![\p{L}\d])(b3|p4)(?![\p{L}\d])/iu.test(String(r[i]??'')))?CD2[0]:CD2[1];
   const x=them(keep.map(i=>r[i]),CD1,SUA_DATA[k]?cdMoi(SUA_DATA[k][0]):goc);x.khoa=k;return x});
  return{head:them(keep.map(i=>d.head[i]),'Công đoạn 1','Công đoạn 2'),rows,cd2:at+1}}
 function oSua(r){const e=SUA_DATA[r.khoa],v=CHO[r.khoa]??(e?cdMoi(e[0]):r.cd2),t=e?esc(`${e[1]} sửa lúc ${e[2]}`):'';
@@ -531,7 +540,7 @@ function nutCapNhat(){let b=$('capnhat');if(!laSX()||!SUA?.token||SUA_LOI){b?.re
  if(!b){b=document.createElement('button');b.id='capnhat';b.type='button';b.onclick=capNhat;$('bar').append(b)}
  const n=Object.keys(CHO).length;b.textContent=n?`✔ Cập nhật (${n})`:'✔ Cập nhật';b.disabled=!n}
 async function capNhat(){const b=$('capnhat'),gui={...CHO};b.disabled=true;b.textContent='Đang lưu…';
- try{await luuSua(gui);for(const k in gui)if(CHO[k]===gui[k])delete CHO[k];nutCapNhat();alert('Đã cập nhật. Tab Báo cáo sản xuất sẽ tính theo dữ liệu này.')}
+ try{await luuSua(gui);for(const k in gui)if(CHO[k]===gui[k])delete CHO[k];nutCapNhat();alert('Đã cập nhật. Tab Báo cáo tiến độ sẽ tính theo dữ liệu này.')}
  catch(x){nutCapNhat();alert('Chưa lưu được. Kiểm tra mạng hoặc quyền sửa rồi thử lại.')}}
 addEventListener('beforeunload',e=>{if(Object.keys(CHO).length)e.preventDefault()});
 function table(d,time){
@@ -646,10 +655,12 @@ function freeze(){if(meta?.tabs[cur]?.title!='KH CP')return;
  const w=[...t.rows[0].cells].slice(0,n).map(c=>c.offsetWidth),ok=w.reduce((a,b)=>a+b,0)<$('view').clientWidth*.75;
  [...t.rows].forEach((r,k)=>{let x=0;[...r.cells].slice(0,n).forEach((c,i)=>{c.classList.toggle('fz',ok);c.classList.toggle('fzl',ok&&i==n-1);c.style.left=ok?x+'px':'';x+=w[i]})})}
 new MutationObserver(freeze).observe($('view'),{childList:true});addEventListener('resize',freeze);
-function maCT(){for(const t of $('view').querySelectorAll('table')){const used=[],cols=new Set();
+function maCT(){for(const t of $('view').querySelectorAll('table')){const used=[],cols=new Set(),mas=new Set();
  [...t.rows].forEach((r,y)=>{let x=0;for(const c of r.cells){while(used[y]?.[x])x++;
   for(let i=1;i<c.rowSpan;i++)for(let j=0;j<c.colSpan;j++)(used[y+i]??=[])[x+j]=1;
   if(/mã\s*(số\s*)?(chi\s*tiết|ct(?!\p{L}))/u.test(c.textContent.normalize('NFC').toLowerCase())&&c.textContent.length<40||['VTTH - Kho','Giao Hàng'].includes(meta?.tabs[cur]?.title)&&c.tagName=='TH'&&c.textContent.normalize('NFC').trim()=='Mã')cols.add(x);
+  if((c.tagName=='TH'||r.className=='head')&&/^mã(?!\p{L})/iu.test(c.textContent.normalize('NFC').trim()))mas.add(x);
+  else if(mas.has(x)&&c.tagName=='TD'&&!c.firstElementChild){const v=chuMa(c.textContent);if(v!==c.textContent)c.textContent=v}
   if(cols.has(x)&&c.colSpan==1){c.style.setProperty('white-space','nowrap','important');c.style.setProperty('text-align','center','important');c.style.setProperty('max-width','none','important')}
   x+=c.colSpan}})}}
 new MutationObserver(maCT).observe($('view'),{childList:true,subtree:true});
@@ -660,7 +671,7 @@ $('today').textContent=new Date().toLocaleDateString('en-GB');
  if(meta.enc){let r;try{r=JSON.parse(sessionStorage.getItem('dn2'))}catch(e){}
   if(!r){r=await login();try{sessionStorage.setItem('dn2',JSON.stringify(r))}catch(e){}}
   for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;SUA=r.sua||null;$('out').hidden=false}
- themX2();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.x2&&t.title=='BCSX'?'Báo cáo sản xuất':t.x2&&t.title=='Bom ban hành'?'Bom sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';$('nav').append(b)});
+ themX2();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.x2&&t.title=='BCSX'?'Báo cáo tiến độ':t.x2&&t.title=='Bom ban hành'?'Bom sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';$('nav').append(b)});
  GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1));
   // tải sẵn hai file nặng ở nền để mở tab Bom, BCSX nhanh hơn
   for(const n of ['Bom ban hành','BCSX']){const i=meta.tabs.findIndex(t=>t.title==n);if(i>=0&&allowed(i))await load(i).catch(()=>{})}})();
@@ -852,6 +863,12 @@ body::after{opacity:.35!important}#snow{opacity:.35}#lights{opacity:.6;transform
 /* hai nút lọc Ra phôi / Chấn hoàn thiện */
 .bar button.nhom{padding:8px 18px;font-weight:700;border:2px solid var(--navy)!important;border-radius:8px;background:#fff!important;color:var(--navy)!important;cursor:pointer}
 .bar button.nhom[aria-pressed="true"]{background:var(--navy)!important;color:#fff!important}
+</style>
+<style>/* ô cần kiểm tra lại */
+table td.sos{background:#d90416!important;color:#fff!important;font-weight:800!important;white-space:nowrap;animation:sos 1s ease-in-out infinite}
+td.sos::before{content:"SOS";display:inline-block;margin-right:8px;padding:1px 6px;border-radius:4px;background:#fff;color:#d90416;font-size:11px;font-weight:800}
+@keyframes sos{50%{box-shadow:inset 0 0 0 4px #ffd400}}
+@media(prefers-reduced-motion:reduce){table td.sos{animation:none;box-shadow:inset 0 0 0 3px #ffd400}}
 </style>
 <style>/* bộ lọc chọn nhiều */
 .ms{min-width:200px;max-width:100%}.ms summary{list-style:none;cursor:pointer;background:#fff;color:#1f2937;border:1.5px solid #98a2b3;border-radius:8px;padding:9px 30px 9px 10px;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px;position:relative}
