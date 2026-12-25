@@ -151,7 +151,7 @@ function thongKeX2(rows,c,ma,sl,loc,q){if(c<0||ma<0)return'';
  const bom=X2_BOM.filter(b=>(!q||b.ma==chuan(q))&&loc.every(([h,v])=>!(h in b.f)||b.f[h]==chuan(v)));
  const o=(t,ds,rt,g)=>{const tap=new Set(ds.map(b=>b.ma)),chay=new Set();let tong=0;
   for(const r of rows){if(!rt.includes(chuan(r[c])))continue;let k=chuan(r[ma]);if(!tap.has(k))k=k.split(/[ _(]/)[0];if(!tap.has(k))continue;chay.add(k);if(sl>=0)tong+=soVN(r[sl])}
-  return `<div class="kpi"><span>${t}</span><b>${tap.size} mã - SLYC: ${Math.round(ds.reduce((a,b)=>a+b.sl,0))}</b><b>Đã chạy: ${chay.size} mã - SLSX: ${sl<0?'—':Math.round(tong)}</b></div>`};
+  return `<div class="kpi"><span>${t}</span><b>${n(tap.size)} mã - SLYC: ${n(ds.reduce((a,b)=>a+b.sl,0))}</b><b>Đã chạy: ${n(chay.size)} mã - SLSX: ${sl<0?'—':n(tong)}</b></div>`};
  return '<section class="card" style="margin:0 0 12px;max-height:none"><div class="kpis">'
   +o('RA PHÔI',bom,['laser tấm','đột s4p4'],'Theo bom có công đoạn 1 là Laser tấm hoặc Đột S4P4')+o('CHẤN HOÀN THIỆN',bom.filter(b=>b.chan),['p4','chấn b3'],'Theo bom: mã ra phôi có routing có chữ B3 hoặc P4')+'</div></section>'}
 // hai ô thống kê lấy theo tab Bom sản xuất, gồm cả Công đoạn 2 đã sửa tay
@@ -489,7 +489,7 @@ function table(d,time){
   const end=d.head.findIndex(h=>nm(h)=='column1'),keep=d.head.map((h,i)=>bo.includes(nm(h))||(end>=0&&i>=end)?-1:i).filter(i=>i>=0);
   d={head:keep.map(i=>d.head[i]),rows:d.rows.map(r=>keep.map(i=>r[i]))};
  }
- const AN=meta.tabs[cur].title=='BCSX'?['đánhgiá','côngđoạn','địnhmức8h','khốilượng','khosx']:cur||meta.tabs[cur].x2?[]:['công đoạn 1','công đoạn 2','công đoạn 3','công đoạn 4','bv tham khảo','kho'],keep=d.head.map((h,i)=>AN.map(x=>x.replace(/\s+/g,'')).includes(h.normalize('NFC').replace(/\s+/g,'').toLowerCase())?-1:i).filter(i=>i>=0);
+ const AN=meta.tabs[cur].title=='BCSX'?['đánhgiá','côngđoạn','địnhmức8h','khốilượng','khosx','x']:cur||meta.tabs[cur].x2?[]:['công đoạn 1','công đoạn 2','công đoạn 3','công đoạn 4','bv tham khảo','kho'],keep=d.head.map((h,i)=>AN.map(x=>x.replace(/\s+/g,'')).includes(h.normalize('NFC').replace(/\s+/g,'').toLowerCase())?-1:i).filter(i=>i>=0);
  d={head:keep.map(i=>d.head[i]),rows:d.rows.map(r=>keep.map(i=>r[i]))};
  const SX=laSX();let cd2=-1;if(SX){d=bomSX(d);cd2=d.cd2;d.rows.forEach(r=>r.cd2=r[cd2])}
  const al=d.head.map(()=>'');
