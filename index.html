@@ -476,7 +476,10 @@ function bomSX(d){const H=d.head.map(chuan),c1=H.indexOf('công đoạn 1'),an=[
  const keep=H.map((h,i)=>an.includes(h)?-1:i).filter(i=>i>=0),gc=keep.findIndex(i=>H[i].startsWith('ghi chú')),at=gc<0?keep.length:gc+1;
  const K=H.map((h,i)=>/^(mã (số )?(dự án|chi tiết|ct|cha)|(tên )?dự án|hạng mục|(tên )?cụm chi tiết)/.test(h)?i:-1).filter(i=>i>=0),R=H.map((h,i)=>h.startsWith('routing')?i:-1).filter(i=>i>=0);
  const them=(a,x,y)=>[...a.slice(0,at),x,y,...a.slice(at)];
- const rows=d.rows.filter(r=>['laser tấm','đột s4p4'].includes(chuan(r[c1]))).map(r=>{const k=K.map(i=>chuan(r[i])).join('|'),goc=R.some(i=>/(?<![\p{L}\d])(b3|p4)(?![\p{L}\d])/iu.test(String(r[i]??'')))?CD2[0]:CD2[1];
+ // bom thêm sau lên đầu: xếp nguyên cụm (mã dự án, dự án, hạng mục, cụm chi tiết), trong cụm giữ thứ tự cũ
+ const N=H.map((h,i)=>/^(mã (số )?dự án|(tên )?dự án|hạng mục|(tên )?cụm chi tiết)/.test(h)?i:-1).filter(i=>i>=0),nhom=r=>N.map(i=>chuan(r[i])).join('|');
+ const loc=d.rows.filter(r=>['laser tấm','đột s4p4'].includes(chuan(r[c1]))),cuoi=new Map(loc.map((r,i)=>[nhom(r),i]));
+ const rows=loc.sort((a,b)=>cuoi.get(nhom(b))-cuoi.get(nhom(a))).map(r=>{const k=K.map(i=>chuan(r[i])).join('|'),goc=R.some(i=>/(?<![\p{L}\d])(b3|p4)(?![\p{L}\d])/iu.test(String(r[i]??'')))?CD2[0]:CD2[1];
   const x=them(keep.map(i=>r[i]),CD1,SUA_DATA[k]?cdMoi(SUA_DATA[k][0]):goc);x.khoa=k;return x});
  return{head:them(keep.map(i=>d.head[i]),'Ra phôi','Công đoạn 2'),rows,cd2:at+1}}
 function oSua(r){const e=SUA_DATA[r.khoa],v=CHO[r.khoa]??(e?cdMoi(e[0]):r.cd2),t=e?esc(`${e[1]} sửa lúc ${e[2]}`):'';
