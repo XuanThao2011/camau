@@ -142,7 +142,7 @@ function sapX2(d){const H=d.head.map(chuan),n=H.indexOf('ngày'),g=H.findIndex(h
 function timRouting(rows,c,v){const chon=String(v).split(',').filter(Boolean);if(!chon.length||c<0)return rows;
  const ten=chon.flatMap(k=>X2_NHOM[k]||[]).map(chuan);
  return rows.filter(r=>ten.includes(chuan(r[c])))}
-// Mã ra phôi: Bom có Công đoạn 1 = Laser tấm hoặc Đột S4P4; chấn hoàn thiện: trong số đó Routing có B3 hoặc P4. SLSX lấy từ BCSX.
+// Mã ra phôi: Bom có Công đoạn 1 = Laser tấm hoặc Đột S4P4; chấn hoàn thiện: trong các mã ra phôi, mã có Routing chứa B3 hoặc P4. SLSX lấy từ BCSX.
 const soVN=v=>typeof v=='number'?v:Number(String(v??'').replace(/\./g,'').replace(',','.'))||0,tenCot=h=>chuan(h).replace(/^tên /,'');
 let X2_BOM=null;
 function thongKeX2(rows,c,ma,sl,loc,q){if(c<0||ma<0)return'';
@@ -151,14 +151,14 @@ function thongKeX2(rows,c,ma,sl,loc,q){if(c<0||ma<0)return'';
  const bom=X2_BOM.filter(b=>(!q||b.ma==chuan(q))&&loc.every(([h,v])=>!(h in b.f)||b.f[h]==chuan(v)));
  const o=(t,ds,rt,g)=>{const tap=new Set(ds.map(b=>b.ma)),chay=new Set();let tong=0;
   for(const r of rows){if(!rt.includes(chuan(r[c])))continue;let k=chuan(r[ma]);if(!tap.has(k))k=k.split(/[ _(]/)[0];if(!tap.has(k))continue;chay.add(k);if(sl>=0)tong+=soVN(r[sl])}
-  return `<div class="kpi"><span>${t}</span><b>${n(tap.size)} mã · SLYC: ${n(ds.reduce((a,b)=>a+b.sl,0))}</b><b>Đã chạy ${n(chay.size)} mã · SLSX: ${sl<0?'—':n(tong)}</b><small>${g}</small></div>`};
+  return `<div class="kpi"><span>${t}</span><b>${tap.size} mã - SLYC: ${Math.round(ds.reduce((a,b)=>a+b.sl,0))} <small style="display:inline;font-weight:400">(${g})</small></b><b>Đã chạy: ${chay.size} mã - SLSX: ${sl<0?'—':Math.round(tong)} <small style="display:inline;font-weight:400">(Theo BCSX)</small></b></div>`};
  return '<section class="card" style="margin:0 0 12px;max-height:none"><div class="kpis">'
-  +o('RA PHÔI',bom,['laser tấm','đột s4p4'],'Bom: Công đoạn 1 là Laser tấm hoặc Đột S4P4')+o('CHẤN HOÀN THIỆN',bom.filter(b=>b.chan),['p4','chấn b3'],'Mã ra phôi có Routing B3 hoặc P4')+'</div></section>'}
+  +o('RA PHÔI',bom.filter(b=>b.phoi),['laser tấm','đột s4p4'],'Theo bom có công đoạn 1 là Laser tấm hoặc Đột S4P4')+o('CHẤN HOÀN THIỆN',(m=>bom.filter(b=>b.phoi&&m.has(b.ma)))(new Set(bom.filter(b=>b.chan).map(b=>b.ma))),['p4','chấn b3'],'Theo bom: mã ra phôi có routing có chữ B3 hoặc P4')+'</div></section>'}
 async function docBom(){try{const t=await load(meta.tabs.findIndex(t=>t.title=='Bom ban hành')),H=t.head.map(chuan),
  m=H.findIndex(h=>/^mã (số )?(chi tiết|ct)(?!\p{L})/u.test(h)),c1=H.indexOf('công đoạn 1'),s=H.findIndex(h=>h.startsWith('slyc')),R=H.map((h,i)=>h.startsWith('routing')?i:-1).filter(i=>i>=0);
  if(m<0||c1<0||s<0||!R.length)return null;
  const F=H.map((h,i)=>[tenCot(h),i]).filter(x=>['dự án','hạng mục','cụm chi tiết'].includes(x[0]));
- return t.rows.filter(r=>['laser tấm','đột s4p4'].includes(chuan(r[c1]))&&chuan(r[m])).map(r=>({ma:chuan(r[m]),sl:soVN(r[s]),chan:R.some(i=>/(?<![\p{L}\d])(b3|p4)(?![\p{L}\d])/iu.test(String(r[i]??''))),f:Object.fromEntries(F.map(([h,i])=>[h,chuan(r[i])]))}))}catch(e){return null}}
+ return t.rows.filter(r=>chuan(r[m])).map(r=>({ma:chuan(r[m]),phoi:['laser tấm','đột s4p4'].includes(chuan(r[c1])),sl:soVN(r[s]),chan:R.some(i=>/(?<![\p{L}\d])(b3|p4)(?![\p{L}\d])/iu.test(String(r[i]??''))),f:Object.fromEntries(F.map(([h,i])=>[h,chuan(r[i])]))}))}catch(e){return null}}
 function themX2(){for(const ten of ['BCSX','Tiến độ sản xuất']){const i=meta.tabs.findIndex(t=>chuan(t.title)==chuan(ten));if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,x2:true})}}
 function locX2(d){const c=d.head.findIndex(h=>chuan(h)=='routing'),ok=X2_ROUTING.map(chuan);return{...d,rows:c<0?[]:d.rows.filter(r=>ok.includes(chuan(r[c])))}}
 const group=i=>meta.tabs[i].x2?2:QL.includes(meta.tabs[i].title)?0:1,rank=i=>group(i)?i:QL.indexOf(meta.tabs[i].title);
@@ -485,7 +485,7 @@ function table(d,time){
  if(KH)f.splice(0,f.length,...['mã số bp','tên phòng ban'].map(n=>low.indexOf(n)).filter(x=>x>=0));
  const X2=meta.tabs[cur].x2&&meta.tabs[cur].title=='BCSX',rt=X2?d.head.findIndex(h=>chuan(h)=='routing'):-1;let tk='';if(X2)sapX2(d);
   let page=0,rows=d.rows;
- $('bar').innerHTML=f.map(c=>`<select data-c="${c}"></select>`).join('')+(meta.tabs[cur].title=='BCSX'?'<label>Từ ngày <input type="date" id="tu"></label><label>Đến ngày <input type="date" id="den"></label>':'')+(KH?'':`<input id="q" placeholder="${['Bom ban hành','BCSX','Định mức'].includes(meta.tabs[cur].title)?'Gõ đúng mã chi tiết…':'Tìm mã, tên…'}">`)+(X2?'<input type="hidden" id="rt">'+Object.keys(X2_NHOM).map(k=>`<button type="button" class="nhom" data-n="${k}" aria-pressed="false">${k[0].toUpperCase()+k.slice(1)}</button>`).join(''):'')+'<button id="p">‹</button><span id="info"></span><button id="x">›</button><span>'+time+'</span>';
+ $('bar').innerHTML=f.map(c=>`<select data-c="${c}"></select>`).join('')+(meta.tabs[cur].title=='BCSX'?'<span style="display:inline-flex;flex-wrap:nowrap;gap:12px;max-width:100%"><label style="display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0">Từ ngày <input type="date" id="tu" style="min-width:0"></label><label style="display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0">Đến ngày <input type="date" id="den" style="min-width:0"></label></span>':'')+(KH?'':`<input id="q" placeholder="${['Bom ban hành','BCSX','Định mức'].includes(meta.tabs[cur].title)?'Gõ đúng mã chi tiết…':'Tìm mã, tên…'}">`)+(X2?'<input type="hidden" id="rt">'+Object.keys(X2_NHOM).map(k=>`<button type="button" class="nhom" data-n="${k}" aria-pressed="false">${k[0].toUpperCase()+k.slice(1)}</button>`).join(''):'')+'<button id="p">‹</button><span id="info"></span><button id="x">›</button><span>'+time+'</span>';
  const sel=[...$('bar').querySelectorAll('select')];
  function filter(){
   let r=d.rows;
