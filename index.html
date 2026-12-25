@@ -478,7 +478,7 @@ function bomSX(d){const H=d.head.map(chuan),c1=H.indexOf('công đoạn 1'),an=[
  const them=(a,x,y)=>[...a.slice(0,at),x,y,...a.slice(at)];
  const rows=d.rows.filter(r=>['laser tấm','đột s4p4'].includes(chuan(r[c1]))).map(r=>{const k=K.map(i=>chuan(r[i])).join('|'),goc=R.some(i=>/(?<![\p{L}\d])(b3|p4)(?![\p{L}\d])/iu.test(String(r[i]??'')))?CD2[0]:CD2[1];
   const x=them(keep.map(i=>r[i]),CD1,SUA_DATA[k]?cdMoi(SUA_DATA[k][0]):goc);x.khoa=k;return x});
- return{head:them(keep.map(i=>d.head[i]),'Công đoạn 1','Công đoạn 2'),rows,cd2:at+1}}
+ return{head:them(keep.map(i=>d.head[i]),'Ra phôi','Công đoạn 2'),rows,cd2:at+1}}
 function oSua(r){const e=SUA_DATA[r.khoa],v=CHO[r.khoa]??(e?cdMoi(e[0]):r.cd2),t=e?esc(`${e[1]} sửa lúc ${e[2]}`):'';
  if(!SUA?.token||SUA_LOI)return`<td title="${t}">${esc(v)}</td>`;
  return`<td title="${t}"><select class="cd2" data-k="${esc(r.khoa)}" style="font:inherit;padding:4px;border-radius:6px">${CD2.map(o=>`<option value="${o}"${o==v?' selected':''}>${o}</option>`).join('')}</select></td>`}
