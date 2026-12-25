@@ -170,14 +170,16 @@ function thongKeX2(rows,c,ma,sl,loc,q,nhom=''){if(c<0||ma<0)return'';
  if(sl>=0)for(const r of rows){const j=CD.findIndex(a=>a.includes(chuan(r[c])));if(j<0)continue;let k=chuan(r[ma]);if(!ds.has(k))k=k.split(/[ _(]/)[0];if(ds.has(k))ds.get(k).cd[j]+=soVN(r[sl])}
  const chon=nhom.split(',').filter(Boolean),c1=!chon.length||chon.includes('ra phôi'),c2=!chon.length||chon.includes('chấn hoàn thiện');
  const cot=[0,1,2,3,c1&&4,c2&&5,c1&&6,c2&&7].filter(i=>i!==false);
- const so=(v,sos)=>`<td${sos?' class="sos" title="Cần kiểm tra lại: SLSX vượt SLYC, công đoạn 2 lớn hơn công đoạn 1, hoặc Bom sản xuất không có công đoạn này"':''} style="text-align:right">${v}</td>`,pt=(a,b)=>b?(a/b*100).toLocaleString('vi',{maximumFractionDigits:1})+'%':'';
+ const so=(v,sos,sl)=>`<td${sos?' class="sos" title="Cần kiểm tra lại: số chạy vượt SLYC, Chấn hoàn thiện lớn hơn Ra phôi, hoặc Bom sản xuất không có công đoạn này"':sl?' class="sl"':''} style="text-align:right">${v}</td>`,pt=(a,b)=>b?(a/b*100).toLocaleString('vi',{maximumFractionDigits:1})+'%':'';
+ // thanh tiến độ: xanh = đủ 100%, vàng cam = đang chạy, đỏ = cần kiểm tra
+ const thanh=(a,b)=>{const t=pt(a,b);if(!t)return'';const p=a/b*100;return `<span class="td-thanh"><span class="ray"><i class="${p>=99.95?'du':'dang'}" style="width:${Math.max(0,Math.min(100,p))}%"></i></span><em>${t}</em></span>`};
  let soSos=0;
  const tienDo='<section class="card" style="margin:0 0 12px;max-height:none"><h2>1. Tiến độ sản xuất</h2><div style="overflow:auto;max-height:60vh"><table class="grid"><tr>'
-  +cot.map(i=>`<th style="text-align:${i>2?'right':'left'}">${['STT','Mã chi tiết','Tên chi tiết','SLYC','SLSX Công đoạn 1','SLSX Công đoạn 2','% CĐ 1','% CĐ 2'][i]}</th>`).join('')+'</tr>'
-  +[...ds.values()].filter(x=>c1||x.chan||x.cd[1]>0).map((x,i)=>{const sos1=x.cd[0]>x.sl+1e-6,thieu=!x.chan&&x.cd[1]>0,sos2=thieu||x.cd[1]>x.sl+1e-6||x.cd[1]>x.cd[0]+1e-6,co2=x.chan||thieu,o=[`<td>${i+1}</td>`,`<td style="white-space:nowrap">${esc(x.goc)}</td>`,`<td>${esc(x.ten)}</td>`,so(n(x.sl)),so(n(x.cd[0]),sos1),so(co2?n(x.cd[1]):'',co2&&sos2),so(pt(x.cd[0],x.sl),sos1),so(co2?pt(x.cd[1],x.sl):'',co2&&sos2)];const loi=(c1&&sos1)||(c2&&co2&&sos2);if(loi)soSos++;return `<tr class="${loi?'':'ko-sos'}">`+cot.map(j=>o[j]).join('')+'</tr>'}).join('')+'</table><div class="note het-sos">Không có mã nào cần kiểm tra.</div></div></section>';
+  +cot.map(i=>`<th style="text-align:${i>2?'right':'left'}">${['STT','Mã chi tiết','Tên chi tiết','SLYC','Ra phôi','Chấn hoàn thiện','% Ra phôi','% Chấn hoàn thiện'][i]}</th>`).join('')+'</tr>'
+  +[...ds.values()].filter(x=>c1||x.chan||x.cd[1]>0).map((x,i)=>{const sos1=x.cd[0]>x.sl+1e-6,thieu=!x.chan&&x.cd[1]>0,sos2=thieu||x.cd[1]>x.sl+1e-6||x.cd[1]>x.cd[0]+1e-6,co2=x.chan||thieu,o=[`<td>${i+1}</td>`,`<td style="white-space:nowrap">${esc(x.goc)}</td>`,`<td>${esc(x.ten)}</td>`,so(n(x.sl)),so(n(x.cd[0]),sos1,1),so(co2?n(x.cd[1]):'',co2&&sos2,1),so(thanh(x.cd[0],x.sl),sos1),so(co2?thanh(x.cd[1],x.sl):'',co2&&sos2)];const loi=(c1&&sos1)||(c2&&co2&&sos2);if(loi)soSos++;return `<tr class="${loi?'':'ko-sos'}">`+cot.map(j=>o[j]).join('')+'</tr>'}).join('')+'</table><div class="note het-sos">Không có mã nào cần kiểm tra.</div></div></section>';
  return '<section class="card" style="margin:0 0 12px;max-height:none"><div class="kpis">'
   +o('RA PHÔI',bom,['laser tấm','đột s4p4'],'Theo bom có công đoạn 1 là Laser tấm hoặc Đột S4P4',0)+o('CHẤN HOÀN THIỆN',bom.filter(b=>b.chan),['p4','chấn b3'],'Theo bom: mã ra phôi có routing có chữ B3 hoặc P4',1)
-  +`<button type="button" class="kpi kiemtra${soSos?' co':''}" aria-pressed="false"><span>KIỂM TRA</span><b>${n(soSos)} mã SOS</b><b class="bam"></b></button>`+'</div></section>'+tienDo}
+  +`<button type="button" class="kiemtra${soSos?' co':''}" aria-pressed="false" title="Lọc các mã SOS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg><span>Kiểm tra</span><em>${n(soSos)}</em></button>`+'</div></section>'+tienDo}
 // hai ô thống kê lấy theo tab Bom sản xuất, gồm cả Công đoạn 2 đã sửa tay
 async function docBom(){try{const t=await load(meta.tabs.findIndex(t=>t.title=='Bom ban hành')),G=t.head.map(chuan);
  if(G.indexOf('công đoạn 1')<0)return null;
@@ -894,15 +896,24 @@ table tr:has(td.sos) td:first-child{box-shadow:inset 4px 0 0 #d92d20}
 @keyframes sos{0%{box-shadow:0 0 0 0 rgba(217,45,32,.55)}70%,100%{box-shadow:0 0 0 7px rgba(217,45,32,0)}}
 @media(prefers-reduced-motion:reduce){td.sos::before{animation:none}}
 </style>
-<style>/* ô Kiểm tra */
-.kpis button.kpi.kiemtra{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;text-align:left;font:inherit;cursor:pointer;background:#f8fafc!important;border:1.5px solid #cbd5e1!important;border-top-width:3px!important;color:#475467!important;transition:background .2s,box-shadow .2s}
-.kpis button.kpi.kiemtra span,.kpis button.kpi.kiemtra b{display:block;color:inherit!important}
-.kpis button.kpi.kiemtra.co{background:#fef3f2!important;border-color:#d92d20!important;color:#b42318!important}
-.kpis button.kpi.kiemtra:hover{box-shadow:0 6px 16px rgba(180,35,24,.18)}
-.kpis button.kpi.kiemtra[aria-pressed="true"]{background:#b42318!important;border-color:#b42318!important;color:#fff!important}
-.kpis button.kpi.kiemtra:focus-visible{outline:3px solid #fda29b;outline-offset:2px}
-button.kiemtra .bam{font-size:13px!important;font-weight:600;margin-top:6px}
-button.kiemtra .bam::after{content:"Bấm để lọc"}button.kiemtra[aria-pressed="true"] .bam::after{content:"✓ Đang lọc, bấm để bỏ"}
+<style>/* thanh tiến độ */
+.td-thanh{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+.td-thanh .ray{display:block;width:110px;height:10px;border-radius:999px;background:#e4e7ec;overflow:hidden}
+.td-thanh i{display:block;height:100%;border-radius:999px}
+.td-thanh i.du{background:#0f9d6e}.td-thanh i.dang{background:#f59e0b}td.sos .td-thanh i{background:#d92d20}
+.td-thanh em{font-style:normal;font-weight:700;min-width:52px;text-align:right}
+@media(max-width:899px){.td-thanh .ray{width:70px}}
+</style>
+<style>/* nút Kiểm tra */
+.kpis:has(>.kiemtra){grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.kpis>button.kiemtra{align-self:center;justify-self:end;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 8px 0 14px;font:inherit;font-size:13.5px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;background:#fff;color:#344054;border:1px solid #d0d5dd;border-radius:999px;box-shadow:0 1px 2px rgba(16,24,40,.06);transition:background .15s,border-color .15s,color .15s}
+.kiemtra svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.kiemtra em{font-style:normal;font-size:12px;font-weight:700;min-width:22px;height:22px;padding:0 6px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:#f2f4f7;color:#475467}
+.kiemtra.co em{background:#d92d20;color:#fff}
+.kpis>button.kiemtra:hover{background:#f9fafb;border-color:#98a2b3}
+.kpis>button.kiemtra[aria-pressed="true"]{background:#1d2939;border-color:#1d2939;color:#fff}
+.kpis>button.kiemtra:focus-visible{outline:3px solid #fda29b;outline-offset:2px}
+@media(max-width:700px){.kpis:has(>.kiemtra){grid-template-columns:repeat(2,minmax(0,1fr))}.kpis>button.kiemtra{grid-column:1/-1}}
 #view.chi-sos tr.ko-sos{display:none}
 .het-sos{display:none}#view.chi-sos table:not(:has(tr:not(.ko-sos) td))+.het-sos{display:block}
 </style>
