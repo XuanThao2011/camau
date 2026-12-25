@@ -336,7 +336,8 @@ def ignore_accounts():
         with open(p,"a",encoding="utf-8") as f: f.write("\n*TAIKHOAN*\n")
     if "*.key" not in old.split():
         with open(p,"a",encoding="utf-8") as f: f.write("\n*.key\n")
-# Quyền sửa Bom sản xuất: đánh x ở cột G (Sửa BOM) trong TAIKHOAN.xlsx; token GitHub để trong SUA_TOKEN.key
+# Chỉ tài khoản này được sửa Bom sản xuất; token GitHub để trong SUA_TOKEN.key
+NGUOI_SUA="minhdang"
 def cau_hinh_sua():
     kf=os.path.join(HERE,"SUA.key")
     if not os.path.exists(kf):
@@ -345,7 +346,7 @@ def cau_hinh_sua():
     tp=os.path.join(HERE,"SUA_TOKEN.key"); token=""
     if os.path.exists(tp):
         with open(tp,encoding="utf-8-sig") as f: token=f.read().strip()
-    duoc={str(r[0]).strip().lower() for r in (pad(x,7) for x in sheet(load(TK),"TaiKhoan").iter_rows(min_row=2,max_col=7,values_only=True)) if r[0] is not None and str(r[6] or "").strip()}
+    duoc={NGUOI_SUA}
     if duoc and not token: print("CHƯA có SUA_TOKEN.key nên chưa ai sửa được Bom sản xuất")
     chu,kho=kho_web()
     return {"repo":f"{chu}/{kho}-sua","key":key},token,duoc
@@ -353,6 +354,7 @@ def accounts(keys,users_in):
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     b64=lambda b:base64.b64encode(b).decode(); users=[]
     sua,token,duoc=cau_hinh_sua()
+    if CA_HAI[1] not in users_in.get(NGUOI_SUA,("","",[]))[2]: print(f"Tài khoản {NGUOI_SUA} chưa có, đang khóa hoặc thiếu quyền Sản xuất nên chưa ai sửa được Bom sản xuất")
     for u,(ten,mk,quyen) in users_in.items():
         s,iv=os.urandom(16),os.urandom(12)
         kek=pbkdf2_hmac("sha256",mk.encode(),s,200000,32)
