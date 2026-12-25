@@ -509,6 +509,8 @@ function table(d,time){
   d={head:giu.map(i=>d.head[i]),rows:d.rows.map(r=>giu.map(i=>r[i]))}}
  const SX=laSX();let cd2=-1;if(SX){d=bomSX(d);cd2=d.cd2;d.rows.forEach(r=>r.cd2=r[cd2])}
  const al=d.head.map(()=>'');
+ const BOM=meta.tabs[cur].title=='Bom ban hành',cgh=BOM?d.head.findIndex(h=>/^(gh|giao hàng)$/.test(chuan(h))):-1;
+ if(BOM)d.head.forEach((h,i)=>{if(i==cgh||chuan(h)=='cấp lắp ráp')al[i]='center'});
  if(BCX2)d.head.forEach((h,i)=>{if(/^(tuần(sx|sảnxuất)?|calàmviệc|tênmáy|wbs)$/.test(gon(h)))al[i]='center'});
  if(meta.tabs[cur].title=='BCSX'){
   const K=d.head.map(h=>h.normalize('NFC').replace(/\s+/g,'').toLowerCase()),used=K.indexOf('slthựcnhận');
@@ -537,7 +539,7 @@ function table(d,time){
  if(KH)f.splice(0,f.length,...['mã số bp','tên phòng ban'].map(n=>low.indexOf(n)).filter(x=>x>=0));
  const X2=meta.tabs[cur].x2&&meta.tabs[cur].title=='BCSX',rt=X2?d.head.findIndex(h=>chuan(h)=='routing'):-1;let tk='';if(X2)sapX2(d);
   let page=0,rows=d.rows;
- $('bar').innerHTML=f.map(c=>`<select data-c="${c}"></select>`).join('')+(meta.tabs[cur].title=='BCSX'?'<span style="display:flex;flex:0 0 100%;flex-wrap:nowrap;gap:8px;min-width:0;font-size:13px"><label style="display:flex;align-items:center;gap:4px;white-space:nowrap;min-width:0;flex:0 1 230px">Từ ngày <input type="date" id="tu" style="flex:1;width:0;min-width:0;max-width:none;padding-left:6px;padding-right:2px;font-size:13px"></label><label style="display:flex;align-items:center;gap:4px;white-space:nowrap;min-width:0;flex:0 1 230px">Đến ngày <input type="date" id="den" style="flex:1;width:0;min-width:0;max-width:none;padding-left:6px;padding-right:2px;font-size:13px"></label></span>':'')+(KH?'':`<input id="q" placeholder="${['Bom ban hành','BCSX','Định mức'].includes(meta.tabs[cur].title)?'Gõ đúng mã chi tiết…':'Tìm mã, tên…'}">`)+(X2?'<input type="hidden" id="rt">'+Object.keys(X2_NHOM).map(k=>`<button type="button" class="nhom" data-n="${k}" aria-pressed="false">${k[0].toUpperCase()+k.slice(1)}</button>`).join(''):'')+'<button id="p">‹</button><span id="info"></span><button id="x">›</button><span>'+time+'</span>';
+ $('bar').innerHTML=f.map(c=>`<select data-c="${c}"></select>`).join('')+(meta.tabs[cur].title=='BCSX'?'<span style="display:flex;flex:0 0 100%;flex-wrap:nowrap;gap:8px;min-width:0;font-size:13px"><label style="display:flex;align-items:center;gap:4px;white-space:nowrap;min-width:0;flex:0 1 230px">Từ ngày <input type="date" id="tu" style="flex:1;width:0;min-width:0;max-width:none;padding-left:6px;padding-right:2px;font-size:13px"></label><label style="display:flex;align-items:center;gap:4px;white-space:nowrap;min-width:0;flex:0 1 230px">Đến ngày <input type="date" id="den" style="flex:1;width:0;min-width:0;max-width:none;padding-left:6px;padding-right:2px;font-size:13px"></label></span>':'')+(KH?'':`<input id="q" placeholder="${['Bom ban hành','BCSX','Định mức'].includes(meta.tabs[cur].title)?'Gõ đúng mã chi tiết…':'Tìm mã, tên…'}">`)+(cgh>=0?`<input id="gh" list="dsgh" placeholder="Tìm theo GH…"><datalist id="dsgh">${[...new Set(d.rows.map(r=>String(r[cgh]??'').trim()))].filter(Boolean).sort().map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`:'')+(X2?'<input type="hidden" id="rt">'+Object.keys(X2_NHOM).map(k=>`<button type="button" class="nhom" data-n="${k}" aria-pressed="false">${k[0].toUpperCase()+k.slice(1)}</button>`).join(''):'')+'<button id="p">‹</button><span id="info"></span><button id="x">›</button><span>'+time+'</span>';
  const sel=[...$('bar').querySelectorAll('select')];
  function filter(){
   let r=d.rows;
@@ -553,6 +555,7 @@ function table(d,time){
   // Định mức: lấy thêm mã có hậu tố (dấu cách, _ hoặc ngoặc); vẫn không có thì tìm trong mọi cột
   if(q&&meta.tabs[cur].title=='Định mức'){const k=nc(q),co=v=>v==k||v.startsWith(k)&&/^[ _(]/.test(v.slice(k.length));
    rows=ma>=0?r.filter(x=>co(nc(x[ma]))):[];if(!rows.length)rows=r.filter(x=>nc(x.join(' ')).includes(k))}
+  const g=cgh>=0?nc($('gh').value):'';if(g)rows=rows.filter(x=>nc(x[cgh]??'').includes(g));
   // thống kê tính trước khi lọc routing để luôn thấy đủ hai nhóm
   if(X2){const v=$('rt').value;tk=sel.some(x=>x.value)?thongKeX2(rows,rt,ma,d.head.findIndex(h=>chuan(h).replace(/ /g,'')=='slsx'),sel.filter(x=>x.value).map(x=>[tenCot(d.head[+x.dataset.c]),x.value]),q):'';rows=timRouting(rows,rt,v)}
   page=0;draw();
@@ -576,7 +579,7 @@ function table(d,time){
  }
  // bấm để lọc theo nhóm (chọn được cả hai), bấm lại để bỏ chọn
   if(X2){const nut=[...$('bar').querySelectorAll('.nhom')];nut.forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!='true');$('rt').value=nut.filter(x=>x.getAttribute('aria-pressed')=='true').map(x=>x.dataset.n).join(',');filter()})}
- sel.forEach(s=>s.onchange=filter);for(const i of ['tu','den'])if($(i))$(i).onchange=filter;if($('q'))$('q').oninput=filter;$('p').onclick=()=>{page--;draw()};$('x').onclick=()=>{page++;draw()};filter();
+ sel.forEach(s=>s.onchange=filter);for(const i of ['tu','den'])if($(i))$(i).onchange=filter;if($('q'))$('q').oninput=filter;if($('gh'))$('gh').oninput=filter;$('p').onclick=()=>{page--;draw()};$('x').onclick=()=>{page++;draw()};filter();
 }
 new MutationObserver(()=>{for(const t of $('view').querySelectorAll('table:not([data-c])')){t.dataset.c=1;let h=[];
  for(const tr of t.rows){if(tr.className=='phu')continue;const c=[...tr.cells];
