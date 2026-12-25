@@ -336,6 +336,8 @@ def ignore_accounts():
         with open(p,"a",encoding="utf-8") as f: f.write("\n*TAIKHOAN*\n")
     if "*.key" not in old.split():
         with open(p,"a",encoding="utf-8") as f: f.write("\n*.key\n")
+    if "SUA_TOKEN*" not in old.split():
+        with open(p,"a",encoding="utf-8") as f: f.write("\nSUA_TOKEN*\n")
 # Chỉ tài khoản này được sửa Bom sản xuất; token GitHub để trong SUA_TOKEN.key
 NGUOI_SUA="minhdang"
 def cau_hinh_sua():
@@ -344,6 +346,8 @@ def cau_hinh_sua():
         with open(kf,"wb") as f: f.write(os.urandom(32))
     with open(kf,"rb") as f: key=base64.b64encode(f.read()).decode()
     tp=os.path.join(HERE,"SUA_TOKEN.key"); token=""
+    # Notepad hay tự thêm đuôi .txt, vẫn nhận
+    if not os.path.exists(tp) and os.path.exists(tp+".txt"): tp+=".txt"
     if os.path.exists(tp):
         with open(tp,encoding="utf-8-sig") as f: token=f.read().strip()
     duoc={NGUOI_SUA}
