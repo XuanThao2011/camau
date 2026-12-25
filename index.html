@@ -186,7 +186,21 @@ function locX2(d){const c=d.head.findIndex(h=>chuan(h)=='routing'),ok=X2_ROUTING
 const group=i=>meta.tabs[i].x2?2:QL.includes(meta.tabs[i].title)?0:1,rank=i=>group(i)?i:QL.indexOf(meta.tabs[i].title);
 const allowed=i=>!meta.enc||!!dataKeys[meta.tabs[i].g];
 const first=g=>meta.tabs.map((t,i)=>i).filter(i=>group(i)==g&&allowed(i)).sort((a,b)=>rank(a)-rank(b))[0];
+// Mỗi tab tự nhớ ô tìm và bộ lọc; chuyển tab rồi quay lại vẫn còn (tải lại trang thì mất)
+const NHO={};let veTab=null;// veTab: tab đang hiện đủ trên màn hình
+const oNho=q=>[...$('bar').querySelectorAll(q)];
+function nhoLoc(){if(veTab===null)return;
+ NHO[veTab]={o:oNho('input[id]:not([type=hidden])').map(e=>[e.id,e.value]),s:oNho('select').map(e=>e.value),m:oNho('details.ms').map(e=>[...e.chon]),n:oNho('.nhom[aria-pressed="true"]').map(e=>e.dataset.n)}}
+function traLoc(i){const x=NHO[i];if(!x)return;const bao=(e,k)=>e.dispatchEvent(new Event(k));
+ oNho('details.ms').forEach((e,k)=>{e.chon.clear();(x.m[k]||[]).forEach(v=>e.chon.add(v))});
+ oNho('details.ms').forEach(e=>bao(e,'change'));
+ // ô chọn phụ thuộc nhau nên trả lần lượt từng ô
+ x.s.forEach((v,k)=>{const e=oNho('select')[k];if(e&&v){e.value=v;bao(e,'change')}});
+ for(const [id,v] of x.o){const e=$(id);if(e&&v){e.value=v;bao(e,'input');bao(e,'change')}}
+ oNho('.nhom').forEach(e=>{if(x.n.includes(e.dataset.n))e.click()});
+ $('view').scrollTop=0}
 async function show(i){
+ nhoLoc();veTab=null;
  [...$('grp').children].forEach((x,g)=>x.className=first(g)===undefined?'khoa':group(i)==g?'on':'');
  [...$('nav').children].forEach((x,j)=>x.hidden=group(j)!=group(i));
  cur=i;[...$('nav').children].forEach((x,j)=>x.className=!allowed(j)||meta.tabs[j].title=='Khối lượng'?'khoa':i==j?'on':'');
@@ -203,7 +217,9 @@ async function show(i){
   $('bar').textContent=time;
   $('view').innerHTML=d.blocks.map(card).join('');$('view').scrollTop=0;
  }else if(d.type=='cp')cp(d,time);else if(d.type=='dash')dash(d,time);else if(d.type=='move')move(d,time);else if(d.type=='files')await files(d,time);else table(d,time);
- const z=document.createElement('button');z.textContent='↺ Đặt lại bộ lọc';z.onclick=()=>show(i);$('bar').append(z);nutCapNhat();
+ if(cur!=i)return;
+ traLoc(i);veTab=i;
+ const z=document.createElement('button');z.textContent='↺ Đặt lại bộ lọc';z.onclick=()=>{delete NHO[i];veTab=null;CPKM='';show(i)};$('bar').append(z);nutCapNhat();
 }
 // Bộ lọc chọn nhiều, liên kết với nhau (Dự án, Hạng mục, Cụm chi tiết)
 const msTao=()=>'<details class="ms"><summary></summary><div class="msbox"><input class="mstim" placeholder="Tìm trong danh sách…"><button type="button" class="msxoa">Bỏ chọn tất cả</button><div class="msds"></div></div></details>';
