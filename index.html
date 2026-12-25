@@ -146,22 +146,32 @@ function timRouting(rows,c,v){const chon=String(v).split(',').filter(Boolean);if
 // Mã ra phôi: Bom có Công đoạn 1 = Laser tấm hoặc Đột S4P4; chấn hoàn thiện: trong các mã ra phôi, mã có Routing chứa B3 hoặc P4. SLSX lấy từ BCSX.
 const soVN=v=>typeof v=='number'?v:Number(String(v??'').replace(/\./g,'').replace(',','.'))||0,tenCot=h=>chuan(h).replace(/^tên /,'');
 let X2_BOM=null;
-function thongKeX2(rows,c,ma,sl,loc,q){if(c<0||ma<0)return'';
+function thongKeX2(rows,c,ma,sl,loc,q,nhom=''){if(c<0||ma<0)return'';
  if(!X2_BOM)return'<div class="note">Bom ban hành thiếu cột Mã chi tiết, Công đoạn 1 hoặc SLYC nên chưa thống kê được.</div>';
  const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0});
  const bom=X2_BOM.filter(b=>(!q||b.ma==chuan(q))&&loc.every(([h,v])=>!(h in b.f)||v.includes(b.f[h])));
  const o=(t,ds,rt,g)=>{const tap=new Set(ds.map(b=>b.ma)),chay=new Set();let tong=0;
   for(const r of rows){if(!rt.includes(chuan(r[c])))continue;let k=chuan(r[ma]);if(!tap.has(k))k=k.split(/[ _(]/)[0];if(!tap.has(k))continue;chay.add(k);if(sl>=0)tong+=soVN(r[sl])}
   return `<div class="kpi"><span>${t}</span><b>${n(tap.size)} mã - SLYC: ${n(ds.reduce((a,b)=>a+b.sl,0))}</b><b>Đã chạy: ${n(chay.size)} mã - SLSX: ${sl<0?'—':n(tong)}</b></div>`};
+ const CD=[['laser tấm','đột s4p4'],['p4','chấn b3']],ds=new Map();
+ for(const b of bom){const x=ds.get(b.ma);if(x){x.sl+=b.sl;x.chan||=b.chan}else ds.set(b.ma,{goc:b.goc,ten:b.ten,sl:b.sl,chan:b.chan,cd:[0,0]})}
+ if(sl>=0)for(const r of rows){const j=CD.findIndex(a=>a.includes(chuan(r[c])));if(j<0)continue;let k=chuan(r[ma]);if(!ds.has(k))k=k.split(/[ _(]/)[0];if(ds.has(k))ds.get(k).cd[j]+=soVN(r[sl])}
+ const chon=nhom.split(',').filter(Boolean),c1=!chon.length||chon.includes('ra phôi'),c2=!chon.length||chon.includes('chấn hoàn thiện');
+ const cot=[0,1,2,3,c1&&4,c2&&5,c1&&6,c2&&7].filter(i=>i!==false);
+ const so=v=>`<td style="text-align:right">${v}</td>`,pt=(a,b)=>b?(a/b*100).toLocaleString('vi',{maximumFractionDigits:1})+'%':'—';
+ const tienDo='<section class="card" style="margin:0 0 12px;max-height:none"><h2>1. Tiến độ sản xuất</h2><div style="overflow:auto;max-height:60vh"><table class="grid"><tr>'
+  +cot.map(i=>`<th style="text-align:${i>2?'right':'left'}">${['STT','Mã chi tiết','Tên chi tiết','SLYC','SLSX Công đoạn 1','SLSX Công đoạn 2','% CĐ 1','% CĐ 2'][i]}</th>`).join('')+'</tr>'
+  +[...ds.values()].filter(x=>c1||x.chan||x.cd[1]>0).map((x,i)=>{const co2=x.chan||x.cd[1]>0,o=[`<td>${i+1}</td>`,`<td style="white-space:nowrap">${esc(x.goc)}</td>`,`<td>${esc(x.ten)}</td>`,so(n(x.sl)),so(n(x.cd[0])),so(co2?n(x.cd[1]):'—'),so(pt(x.cd[0],x.sl)),so(co2?pt(x.cd[1],x.sl):'—')];return '<tr>'+cot.map(j=>o[j]).join('')+'</tr>'}).join('')+'</table></div></section>';
  return '<section class="card" style="margin:0 0 12px;max-height:none"><div class="kpis">'
-  +o('RA PHÔI',bom,['laser tấm','đột s4p4'],'Theo bom có công đoạn 1 là Laser tấm hoặc Đột S4P4')+o('CHẤN HOÀN THIỆN',bom.filter(b=>b.chan),['p4','chấn b3'],'Theo bom: mã ra phôi có routing có chữ B3 hoặc P4')+'</div></section>'}
+  +o('RA PHÔI',bom,['laser tấm','đột s4p4'],'Theo bom có công đoạn 1 là Laser tấm hoặc Đột S4P4')+o('CHẤN HOÀN THIỆN',bom.filter(b=>b.chan),['p4','chấn b3'],'Theo bom: mã ra phôi có routing có chữ B3 hoặc P4')+'</div></section>'+tienDo}
 // hai ô thống kê lấy theo tab Bom sản xuất, gồm cả Công đoạn 2 đã sửa tay
 async function docBom(){try{const t=await load(meta.tabs.findIndex(t=>t.title=='Bom ban hành')),G=t.head.map(chuan);
  if(G.indexOf('công đoạn 1')<0)return null;
  await napSua();const d=bomSX(t),H=d.head.map(chuan),m=H.findIndex(h=>/^mã (số )?(chi tiết|ct)(?!\p{L})/u.test(h)),s=H.findIndex(h=>h.startsWith('slyc'));
  if(m<0||s<0)return null;
  const F=H.map((h,i)=>[tenCot(h),i]).filter(x=>['dự án','hạng mục','cụm chi tiết'].includes(x[0]));
- return d.rows.filter(r=>chuan(r[m])).map(r=>({ma:chuan(r[m]),chan:r[d.cd2]==CD2[0],sl:soVN(r[s]),f:Object.fromEntries(F.map(([h,i])=>[h,chuan(r[i])]))}))}catch(e){return null}}
+ const tn=H.findIndex(h=>/^tên (chi tiết|ct)(?!\p{L})/u.test(h));
+ return d.rows.filter(r=>chuan(r[m])).map(r=>({goc:r[m],ten:tn<0?'':r[tn],ma:chuan(r[m]),chan:r[d.cd2]==CD2[0],sl:soVN(r[s]),f:Object.fromEntries(F.map(([h,i])=>[h,chuan(r[i])]))}))}catch(e){return null}}
 function themX2(){for(const ten of ['Bom ban hành','BCSX']){const i=meta.tabs.findIndex(t=>chuan(t.title)==chuan(ten));if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,x2:true})}}
 function locX2(d){const c=d.head.findIndex(h=>chuan(h)=='routing'),ok=X2_ROUTING.map(chuan);return{...d,rows:c<0?[]:d.rows.filter(r=>ok.includes(chuan(r[c])))}}
 const group=i=>meta.tabs[i].x2?2:QL.includes(meta.tabs[i].title)?0:1,rank=i=>group(i)?i:QL.indexOf(meta.tabs[i].title);
@@ -589,7 +599,7 @@ function table(d,time){
    rows=ma>=0?r.filter(x=>co(nc(x[ma]))):[];if(!rows.length)rows=r.filter(x=>nc(x.join(' ')).includes(k))}
   const g=cgh>=0?nc($('gh').value):'';if(g)rows=rows.filter(x=>nc(x[cgh]??'').includes(g));
   // thống kê tính trước khi lọc routing để luôn thấy đủ hai nhóm
-  if(X2){const v=$('rt').value;tk=sel.some(x=>daChon(x).length)?thongKeX2(rows,rt,ma,d.head.findIndex(h=>chuan(h).replace(/ /g,'')=='slsx'),sel.filter(x=>daChon(x).length).map(x=>[tenCot(d.head[+x.dataset.c]),daChon(x).map(chuan)]),q):'';rows=timRouting(rows,rt,v)}
+  if(X2){const v=$('rt').value;tk=sel.some(x=>daChon(x).length)||q||v?thongKeX2(rows,rt,ma,d.head.findIndex(h=>chuan(h).replace(/ /g,'')=='slsx'),sel.filter(x=>daChon(x).length).map(x=>[tenCot(d.head[+x.dataset.c]),daChon(x).map(chuan)]),q,v):'';rows=timRouting(rows,rt,v)}
   page=0;draw();
  }
  function draw(){
@@ -606,7 +616,7 @@ function table(d,time){
    const name=sel.flatMap(daChon).join(' · ')||'Tất cả';
    $('view').insertAdjacentHTML('afterbegin',`<section class="card" style="margin:12px"><h2>Cơ cấu chi phí: ${esc(name)}</h2>`+(total?`<div class="pie" style="padding:16px"><div class="donut" style="width:220px;height:220px;border-radius:50%;background:conic-gradient(${stops})"></div><div><table style="width:auto;min-width:300px">`+top.map((x,i)=>`<tr><td><i class="dot" style="background:${C[i]}"></i>${esc(x[0])}</td><td style="text-align:right"><b>${(x[1]/1e6).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})}</b> tr.đ</td><td style="text-align:right">${(x[1]/total*100).toFixed(1).replace('.',',')}%</td></tr>`).join('')+`</table><div class="tong"><span>Tổng chi phí</span><b>${Math.round(hien).toLocaleString('vi')}<small> VND</small></b></div></div></div>`:'<div class="note">Không có chi phí.</div>')+'</section>');
   }
-  if(tk)$('view').insertAdjacentHTML('afterbegin',tk);if((SX||X2)&&SUA_LOI)$('view').insertAdjacentHTML('afterbegin',`<div class="note">${SUA_LOI}</div>`);
+  if(tk)$('view').insertAdjacentHTML('afterbegin',tk+'<h2 style="margin:8px 12px">2. Báo cáo sản xuất</h2>');if((SX||X2)&&SUA_LOI)$('view').insertAdjacentHTML('afterbegin',`<div class="note">${SUA_LOI}</div>`);
   $('view').scrollTop=0;
  }
  // bấm để lọc theo nhóm (chọn được cả hai), bấm lại để bỏ chọn
@@ -865,3 +875,13 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
  const bat=!r.classList.contains('chon');view.querySelectorAll('tr.chon').forEach(x=>x.classList.remove('chon'));if(bat)nhom.forEach(x=>x.classList.add('chon'))})})();
 </script>
 </html>
+<style>/* nút Ra phôi / Chấn hoàn thiện */
+.bar button.nhom{--m:#1d4ed8;--m2:#3b82f6;padding:9px 20px!important;border-radius:999px!important;border:2px solid var(--m)!important;background:#fff!important;color:var(--m)!important;font-weight:700!important;cursor:pointer;transition:transform .18s,box-shadow .18s,background .18s}
+.bar button.nhom[data-n="chấn hoàn thiện"]{--m:#c2410c;--m2:#f97316}
+.bar button.nhom:hover{transform:translateY(-2px);box-shadow:0 6px 14px color-mix(in srgb,var(--m) 30%,transparent)}
+.bar button.nhom:active{transform:scale(.96)}
+.bar button.nhom:focus-visible{outline:3px solid var(--m2);outline-offset:2px}
+.bar button.nhom[aria-pressed="true"]{background:linear-gradient(135deg,var(--m2),var(--m))!important;color:#fff!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--m2) 35%,transparent),0 6px 16px color-mix(in srgb,var(--m) 40%,transparent)}
+.bar button.nhom[aria-pressed="true"]::before{content:"✓ "}
+@media(prefers-reduced-motion:reduce){.bar button.nhom{transition:none}}
+</style>
