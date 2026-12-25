@@ -169,10 +169,47 @@ def grid(path,sheet=None,c1=1,c2=None):
     rows=[[fmt(v) for v in r] for r in data[h+1:] if any(v not in (None,"") for v in r)]
     keep=[i for i,n in enumerate(head) if n]
     return [head[i] for i in keep],[[r[i] if i<len(r) else "" for i in keep] for r in rows]
+# Định mức: tên cột viết khác nhau giữa các file thì gộp về một cột
+def ten_cot(h):
+    k=unicodedata.normalize("NFC",h).strip().lower()
+    for chuan,pat in (("Mã chi tiết",r"mã (số )?(chi tiết|ct)"),("Công đoạn",r"(tên )?công đoạn"),("Cụm chi tiết",r"(tên )?cụm( chi tiết)?")):
+        if re.fullmatch(pat,k): return chuan,norm(chuan)
+    return h,k
+def cac_sheet(path):
+    wb=load(path); lay=0
+    for ws in wb.worksheets:
+        if ws.sheet_state!="visible": continue
+        ws.reset_dimensions()   # không tin kích thước ghi sẵn trong file, tránh đọc thiếu dòng
+        data=[list(r) for r in ws.iter_rows(values_only=True)]
+        if not data: continue
+        filled=lambda r:sum(isinstance(v,str) and v.strip()!="" for v in r)
+        h=max(range(min(15,len(data))),key=lambda i:(filled(data[i]),-i))
+        cot={}; ten={}
+        for i,v in enumerate(data[h]):
+            goc=" ".join(str(v or "").split())
+            if norm(goc)=="column1": break   # từ cột này trở đi là cột phụ
+            if goc:
+                t,k=ten_cot(goc)
+                if k not in cot: cot[k]=i; ten[k]=t
+        du=norm("Mã chi tiết") in cot and norm("Công đoạn") in cot and any(k.startswith(norm("định mức")) for k in cot)
+        # chỉ lấy sheet đang hiện và đủ cột định mức (bỏ sheet danh mục máy, routing)
+        if not du: continue
+        lay+=1
+        rows=[{k:fmt(r[i]) if i<len(r) else "" for k,i in cot.items()} for r in data[h+1:] if any(v not in (None,"") for v in r)]
+        print(f"  {os.path.basename(path)} / {ws.title}: {len(rows)} dòng",flush=True)
+        yield ten,rows
+    if not lay: raise ValueError(f"{os.path.basename(path)}: không có sheet nào đủ cột định mức")
 def merge(paths):
-    parts=[(os.path.basename(p),*grid(p)) for p in paths]
-    head=list(dict.fromkeys(n for _,h,_ in parts for n in h))
-    return ["Nguồn file"]+head,[[f]+[dict(zip(h,r)).get(n,"") for n in head] for f,h,rows in parts for r in rows]
+    head={}; parts=[]
+    # file sửa gần nhất nằm cuối, để "dòng cuối cùng" là định mức mới nhất
+    for p in sorted(paths,key=os.path.getmtime):
+        for ten,rows in cac_sheet(p):
+            for k,t in ten.items(): head.setdefault(k,t)
+            parts.append((os.path.basename(p),rows))
+    tat=[(f,r) for f,rows in parts for r in rows]
+    # xếp theo cột CẬP NHẬT: dòng cuối là lần cập nhật gần nhất (dòng không ghi ngày đứng trước)
+    tat.sort(key=lambda x:"".join(reversed(x[1].get(norm("cập nhật"),"").split("/"))))
+    return ["Nguồn file"]+list(head.values()),[[f]+[r.get(k,"") for k in head] for f,r in tat]
 BUILD=[lambda wb:table(sheet(wb,TABS[0][2])),lambda wb:dash(sheet(wb,TABS[1][2]),"tq"),lambda wb:dash(sheet(wb,TABS[2][2]),"td"),
        lambda wb:move(sheet(wb,"MB51"),"vt"),lambda wb:move(sheet(wb,"MB51"),"gh"),
        lambda wb:cols(sheet(wb,TABS[5][2]),1,5),lambda wb:cols(sheet(wb,TABS[6][2]),2,38)]
