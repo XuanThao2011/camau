@@ -146,20 +146,22 @@ function timRouting(rows,c,v){const chon=String(v).split(',').filter(Boolean);if
 const soVN=v=>typeof v=='number'?v:Number(String(v??'').replace(/\./g,'').replace(',','.'))||0,tenCot=h=>chuan(h).replace(/^tên /,'');
 let X2_BOM=null;
 function thongKeX2(rows,c,ma,sl,loc,q){if(c<0||ma<0)return'';
- if(!X2_BOM)return'<div class="note">Bom ban hành thiếu cột Mã chi tiết, Công đoạn 1, SLYC hoặc Routing nên chưa thống kê được.</div>';
+ if(!X2_BOM)return'<div class="note">Bom ban hành thiếu cột Mã chi tiết, Công đoạn 1 hoặc SLYC nên chưa thống kê được.</div>';
  const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0});
  const bom=X2_BOM.filter(b=>(!q||b.ma==chuan(q))&&loc.every(([h,v])=>!(h in b.f)||b.f[h]==chuan(v)));
  const o=(t,ds,rt,g)=>{const tap=new Set(ds.map(b=>b.ma)),chay=new Set();let tong=0;
   for(const r of rows){if(!rt.includes(chuan(r[c])))continue;let k=chuan(r[ma]);if(!tap.has(k))k=k.split(/[ _(]/)[0];if(!tap.has(k))continue;chay.add(k);if(sl>=0)tong+=soVN(r[sl])}
   return `<div class="kpi"><span>${t}</span><b>${tap.size} mã - SLYC: ${Math.round(ds.reduce((a,b)=>a+b.sl,0))}</b><b>Đã chạy: ${chay.size} mã - SLSX: ${sl<0?'—':Math.round(tong)}</b></div>`};
  return '<section class="card" style="margin:0 0 12px;max-height:none"><div class="kpis">'
-  +o('RA PHÔI',bom.filter(b=>b.phoi),['laser tấm','đột s4p4'],'Theo bom có công đoạn 1 là Laser tấm hoặc Đột S4P4')+o('CHẤN HOÀN THIỆN',(m=>bom.filter(b=>b.phoi&&m.has(b.ma)))(new Set(bom.filter(b=>b.chan).map(b=>b.ma))),['p4','chấn b3'],'Theo bom: mã ra phôi có routing có chữ B3 hoặc P4')+'</div></section>'}
-async function docBom(){try{const t=await load(meta.tabs.findIndex(t=>t.title=='Bom ban hành')),H=t.head.map(chuan),
- m=H.findIndex(h=>/^mã (số )?(chi tiết|ct)(?!\p{L})/u.test(h)),c1=H.indexOf('công đoạn 1'),s=H.findIndex(h=>h.startsWith('slyc')),R=H.map((h,i)=>h.startsWith('routing')?i:-1).filter(i=>i>=0);
- if(m<0||c1<0||s<0||!R.length)return null;
+  +o('RA PHÔI',bom,['laser tấm','đột s4p4'],'Theo bom có công đoạn 1 là Laser tấm hoặc Đột S4P4')+o('CHẤN HOÀN THIỆN',bom.filter(b=>b.chan),['p4','chấn b3'],'Theo bom: mã ra phôi có routing có chữ B3 hoặc P4')+'</div></section>'}
+// hai ô thống kê lấy theo tab Bom sản xuất, gồm cả Công đoạn 2 đã sửa tay
+async function docBom(){try{const t=await load(meta.tabs.findIndex(t=>t.title=='Bom ban hành')),G=t.head.map(chuan);
+ if(G.indexOf('công đoạn 1')<0)return null;
+ await napSua();const d=bomSX(t),H=d.head.map(chuan),m=H.findIndex(h=>/^mã (số )?(chi tiết|ct)(?!\p{L})/u.test(h)),s=H.findIndex(h=>h.startsWith('slyc'));
+ if(m<0||s<0)return null;
  const F=H.map((h,i)=>[tenCot(h),i]).filter(x=>['dự án','hạng mục','cụm chi tiết'].includes(x[0]));
- return t.rows.filter(r=>chuan(r[m])).map(r=>({ma:chuan(r[m]),phoi:['laser tấm','đột s4p4'].includes(chuan(r[c1])),sl:soVN(r[s]),chan:R.some(i=>/(?<![\p{L}\d])(b3|p4)(?![\p{L}\d])/iu.test(String(r[i]??''))),f:Object.fromEntries(F.map(([h,i])=>[h,chuan(r[i])]))}))}catch(e){return null}}
-function themX2(){for(const ten of ['BCSX','Tiến độ sản xuất']){const i=meta.tabs.findIndex(t=>chuan(t.title)==chuan(ten));if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,x2:true})}}
+ return d.rows.filter(r=>chuan(r[m])).map(r=>({ma:chuan(r[m]),chan:r[d.cd2]==CD2[0],sl:soVN(r[s]),f:Object.fromEntries(F.map(([h,i])=>[h,chuan(r[i])]))}))}catch(e){return null}}
+function themX2(){for(const ten of ['Bom ban hành','BCSX','Tiến độ sản xuất']){const i=meta.tabs.findIndex(t=>chuan(t.title)==chuan(ten));if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,x2:true})}}
 function locX2(d){const c=d.head.findIndex(h=>chuan(h)=='routing'),ok=X2_ROUTING.map(chuan);return{...d,rows:c<0?[]:d.rows.filter(r=>ok.includes(chuan(r[c])))}}
 const group=i=>meta.tabs[i].x2?2:QL.includes(meta.tabs[i].title)?0:1,rank=i=>group(i)?i:QL.indexOf(meta.tabs[i].title);
 const allowed=i=>!meta.enc||!!dataKeys[meta.tabs[i].g];
@@ -174,6 +176,8 @@ async function show(i){
   $('view').textContent='Không tải được dữ liệu.';return}
  if(cur!=i)return;
  if(meta.tabs[i].x2&&meta.tabs[i].title=='BCSX'){d=locX2(d);X2_BOM=await docBom();if(cur!=i)return}
+ if(meta.tabs[i].x2&&meta.tabs[i].title=='Bom ban hành')d=bomX2(d);
+ if(laSX()){await napSua();if(cur!=i)return}
  const time='Dữ liệu file lưu lúc '+meta.tabs[i].time;
  if(d.type=='report'){
   $('bar').textContent=time;
@@ -449,14 +453,45 @@ async function files(d,time){
  function filter(){const q=nm($('q').value.trim()),t=$('tm')?.value;rows=(q?draws(q):d.rows).filter(r=>!t||r[1]==t);page=0;draw()}
  let hen;$('q').oninput=()=>{clearTimeout(hen);hen=setTimeout(filter,200)};if($('tm'))$('tm').onchange=filter;$('p').onclick=()=>{page--;draw()};$('x').onclick=()=>{page++;draw()};draw();
 }
+// Bom sản xuất (Xưởng 2): phần sửa Công đoạn 2 lưu mã hoá ở kho GitHub riêng <kho>-sua
+let SUA=null,SUA_DATA={},SUA_LOI='';
+const CD2=['Chấn B3/P4','Không chấn'],laSX=()=>meta.tabs[cur].x2&&meta.tabs[cur].title=='Bom ban hành';
+const b64=b=>{let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(t)};
+const khoaSua=()=>crypto.subtle.importKey('raw',unb64(SUA.key),'AES-GCM',false,['encrypt','decrypt']);
+const luong=(b,T)=>new Response(new Blob([b]).stream().pipeThrough(new T('gzip'))).arrayBuffer();
+async function giai(b){const x=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},await khoaSua(),b.slice(12));return JSON.parse(new TextDecoder().decode(await luong(x,DecompressionStream)))}
+const apiSua=(o={})=>fetch(`https://api.github.com/repos/${SUA.repo}/contents/sua.bin`+(o.method?'':'?t='+Date.now()),{...o,cache:'no-store',headers:{Authorization:'Bearer '+SUA.token,Accept:'application/vnd.github+json'}});
+// người có quyền sửa đọc qua API (mới ngay), người xem đọc bản công khai (chậm vài phút)
+async function docFile(){if(SUA.token){const r=await apiSua();if(r.status==404)return{data:{}};if(!r.ok)throw 0;const j=await r.json();return{sha:j.sha,data:await giai(unb64(j.content.replace(/\s/g,'')))}}
+ const r=await fetch(`https://raw.githubusercontent.com/${SUA.repo}/main/sua.bin?t=${Date.now()}`,{cache:'no-store'});if(r.status==404)return{data:{}};if(!r.ok)throw 0;return{data:await giai(new Uint8Array(await r.arrayBuffer()))}}
+async function napSua(){SUA_LOI='';SUA_DATA={};if(!SUA){SUA_LOI='Chưa bật chức năng sửa. Hãy đăng xuất rồi đăng nhập lại sau khi cập nhật dữ liệu.';return}
+ try{SUA_DATA=(await docFile()).data}catch(e){SUA_LOI='Chưa đọc được dữ liệu đã sửa, Công đoạn 2 đang hiện theo Bom và tạm khoá sửa.'}}
+async function luuSua(k,v){for(let lan=0;lan<3;lan++){const{sha,data}=await docFile();data[k]=[v,$('ten').textContent,new Date().toLocaleString('vi')];
+  const iv=crypto.getRandomValues(new Uint8Array(12)),x=await crypto.subtle.encrypt({name:'AES-GCM',iv},await khoaSua(),await luong(JSON.stringify(data),CompressionStream)),b=new Uint8Array(12+x.byteLength);b.set(iv);b.set(new Uint8Array(x),12);
+  const r=await apiSua({method:'PUT',body:JSON.stringify({message:'Sua cong doan 2',content:b64(b),sha})});if(r.ok){SUA_DATA=data;return}if(r.status!=409&&r.status!=422)break}throw 0}
+function bomSX(d){const H=d.head.map(chuan),c1=H.indexOf('công đoạn 1'),an=['công đoạn 1','công đoạn 2','công đoạn 3','công đoạn 4','bv tham khảo','kho'];
+ const keep=H.map((h,i)=>an.includes(h)?-1:i).filter(i=>i>=0),gc=keep.findIndex(i=>H[i].startsWith('ghi chú')),at=gc<0?keep.length:gc+1;
+ const K=H.map((h,i)=>/^(mã (số )?(dự án|chi tiết|ct|cha)|(tên )?dự án|hạng mục|(tên )?cụm chi tiết)/.test(h)?i:-1).filter(i=>i>=0),R=H.map((h,i)=>h.startsWith('routing')?i:-1).filter(i=>i>=0);
+ const them=(a,x,y)=>[...a.slice(0,at),x,y,...a.slice(at)];
+ const rows=d.rows.filter(r=>['laser tấm','đột s4p4'].includes(chuan(r[c1]))).map(r=>{const k=K.map(i=>chuan(r[i])).join('|'),goc=R.some(i=>/(?<![\p{L}\d])(b3|p4)(?![\p{L}\d])/iu.test(String(r[i]??'')))?CD2[0]:CD2[1];
+  const x=them(keep.map(i=>r[i]),r[c1],SUA_DATA[k]?.[0]||goc);x.khoa=k;return x});
+ return{head:them(keep.map(i=>d.head[i]),'Công đoạn 1','Công đoạn 2'),rows,cd2:at+1}}
+function oSua(r){const e=SUA_DATA[r.khoa],v=e?.[0]||r.cd2,t=e?esc(`${e[1]} sửa lúc ${e[2]}`):'';
+ if(!SUA?.token||SUA_LOI)return`<td title="${t}">${esc(v)}</td>`;
+ return`<td title="${t}"><select class="cd2" data-k="${esc(r.khoa)}" style="font:inherit;padding:4px;border-radius:6px">${CD2.map(o=>`<option${o==v?' selected':''}>${o}</option>`).join('')}</select></td>`}
+$('view').addEventListener('change',async e=>{const s=e.target;if(!s.matches('select.cd2'))return;const cu=[...s.options].find(o=>o.defaultSelected)?.value;s.disabled=true;
+ try{await luuSua(s.dataset.k,s.value);for(const o of s.options)o.defaultSelected=o.selected;s.parentNode.title='Đã lưu';
+  for(const x of $('view').querySelectorAll('select.cd2'))if(x.dataset.k==s.dataset.k)x.value=s.value}
+ catch(x){s.value=cu;alert('Chưa lưu được. Kiểm tra mạng hoặc quyền sửa rồi thử lại.')}s.disabled=false});
 function table(d,time){
  if(meta.tabs[cur].title=='Định mức'){
   const nm=h=>h.normalize('NFC').replace(/\s+/g,'').toLowerCase(),bo=['Nguồn file','File nguồn','Routing','Công đoạn cuối','Mã chi tiết và Công đoạn','Routing và Công đoạn','Mã chi tiết và STT Công đoạn','Tên chi tiết và Công đoạn'].map(nm);
   const end=d.head.findIndex(h=>nm(h)=='column1'),keep=d.head.map((h,i)=>bo.includes(nm(h))||(end>=0&&i>=end)?-1:i).filter(i=>i>=0);
   d={head:keep.map(i=>d.head[i]),rows:d.rows.map(r=>keep.map(i=>r[i]))};
  }
- const AN=meta.tabs[cur].title=='BCSX'?['đánhgiá','côngđoạn','địnhmức8h','khốilượng','khosx']:cur?[]:['công đoạn 1','công đoạn 2','công đoạn 3','công đoạn 4','bv tham khảo','kho'],keep=d.head.map((h,i)=>AN.map(x=>x.replace(/\s+/g,'')).includes(h.normalize('NFC').replace(/\s+/g,'').toLowerCase())?-1:i).filter(i=>i>=0);
+ const AN=meta.tabs[cur].title=='BCSX'?['đánhgiá','côngđoạn','địnhmức8h','khốilượng','khosx']:cur||meta.tabs[cur].x2?[]:['công đoạn 1','công đoạn 2','công đoạn 3','công đoạn 4','bv tham khảo','kho'],keep=d.head.map((h,i)=>AN.map(x=>x.replace(/\s+/g,'')).includes(h.normalize('NFC').replace(/\s+/g,'').toLowerCase())?-1:i).filter(i=>i>=0);
  d={head:keep.map(i=>d.head[i]),rows:d.rows.map(r=>keep.map(i=>r[i]))};
+ const SX=laSX();let cd2=-1;if(SX){d=bomSX(d);cd2=d.cd2;d.rows.forEach(r=>r.cd2=r[cd2])}
  const al=d.head.map(()=>'');
  if(meta.tabs[cur].title=='BCSX'){
   const K=d.head.map(h=>h.normalize('NFC').replace(/\s+/g,'').toLowerCase()),used=K.indexOf('slthựcnhận');
@@ -508,7 +543,7 @@ function table(d,time){
  function draw(){
   const n=Math.max(1,Math.ceil(rows.length/200));page=Math.min(Math.max(page,0),n-1);
   $('info').textContent=`${rows.length.toLocaleString('vi')} dòng · trang ${page+1}/${n}`;
-  $('view').innerHTML='<table class="grid'+(meta.tabs[cur].title=='Bom ban hành'?' bom':'')+'"><tr>'+d.head.map((h,i)=>`<th style="text-align:${al[i]}${nw[i]}">${esc(h)}</th>`).join('')+'</tr>'+rows.slice(page*200,page*200+200).map(r=>'<tr>'+r.map((v,i)=>`<td style="text-align:${al[i]}${nw[i]}">${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
+  $('view').innerHTML='<table class="grid'+(meta.tabs[cur].title=='Bom ban hành'?' bom':'')+'"><tr>'+d.head.map((h,i)=>`<th style="text-align:${al[i]}${nw[i]}">${esc(h)}</th>`).join('')+'</tr>'+rows.slice(page*200,page*200+200).map(r=>'<tr>'+r.map((v,i)=>i===cd2?oSua(r):`<td style="text-align:${al[i]}${nw[i]}">${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
   if(KH){const tot=r=>r.some(v=>['KẾ HOẠCH','TỔNG CỘNG'].includes(String(v).trim().normalize('NFC').toUpperCase())),base=rows.every(tot)?rows:rows.filter(r=>!tot(r));
    const items=d.head.map((h,i)=>[h,i]).filter(([h,i])=>i>pb&&!/^tổng/.test(low[i])).map(([h,i])=>[h,base.reduce((a,r)=>a+val((r.raw||r)[i]),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
    const top=items.slice(0,7),rest=items.slice(7).reduce((a,x)=>a+x[1],0);if(rest)top.push(['Chi phí còn lại',rest]);
@@ -517,7 +552,7 @@ function table(d,time){
    const name=sel.filter(x=>x.value).map(x=>x.value).join(' · ')||'Tất cả';
    $('view').insertAdjacentHTML('afterbegin',`<section class="card" style="margin:12px"><h2>Cơ cấu chi phí: ${esc(name)}</h2>`+(total?`<div class="pie" style="padding:16px"><div class="donut" style="width:220px;height:220px;border-radius:50%;background:conic-gradient(${stops})"></div><div><table style="width:auto;min-width:300px">`+top.map((x,i)=>`<tr><td><i class="dot" style="background:${C[i]}"></i>${esc(x[0])}</td><td style="text-align:right"><b>${(x[1]/1e6).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})}</b> tr.đ</td><td style="text-align:right">${(x[1]/total*100).toFixed(1).replace('.',',')}%</td></tr>`).join('')+`</table><div class="tong"><span>Tổng chi phí</span><b>${Math.round(total).toLocaleString('vi')}<small> VND</small></b></div></div></div>`:'<div class="note">Không có chi phí.</div>')+'</section>');
   }
-  if(tk)$('view').insertAdjacentHTML('afterbegin',tk);
+  if(tk)$('view').insertAdjacentHTML('afterbegin',tk);if((SX||X2)&&SUA_LOI)$('view').insertAdjacentHTML('afterbegin',`<div class="note">${SUA_LOI}</div>`);
   $('view').scrollTop=0;
  }
  // bấm để lọc theo nhóm (chọn được cả hai), bấm lại để bỏ chọn
@@ -560,8 +595,8 @@ $('today').textContent=new Date().toLocaleDateString('en-GB');
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
  if(meta.enc){let r;try{r=JSON.parse(sessionStorage.getItem('dn2'))}catch(e){}
   if(!r){r=await login();try{sessionStorage.setItem('dn2',JSON.stringify(r))}catch(e){}}
-  for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;$('out').hidden=false}
- themX2();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.x2&&t.title=='BCSX'?'Báo cáo sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';$('nav').append(b)});
+  for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;SUA=r.sua||null;$('out').hidden=false}
+ themX2();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.x2&&t.title=='BCSX'?'Báo cáo sản xuất':t.x2&&t.title=='Bom ban hành'?'Bom sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';$('nav').append(b)});
  GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1))})();
 </script><!-- NOEL: bắt đầu (xóa đến "NOEL: kết thúc" để gỡ) -->
 <style>
