@@ -162,7 +162,7 @@ async function docBom(){try{const t=await load(meta.tabs.findIndex(t=>t.title=='
  if(m<0||s<0)return null;
  const F=H.map((h,i)=>[tenCot(h),i]).filter(x=>['dự án','hạng mục','cụm chi tiết'].includes(x[0]));
  return d.rows.filter(r=>chuan(r[m])).map(r=>({ma:chuan(r[m]),chan:r[d.cd2]==CD2[0],sl:soVN(r[s]),f:Object.fromEntries(F.map(([h,i])=>[h,chuan(r[i])]))}))}catch(e){return null}}
-function themX2(){for(const ten of ['Bom ban hành','BCSX','Tiến độ sản xuất']){const i=meta.tabs.findIndex(t=>chuan(t.title)==chuan(ten));if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,x2:true})}}
+function themX2(){for(const ten of ['Bom ban hành','BCSX']){const i=meta.tabs.findIndex(t=>chuan(t.title)==chuan(ten));if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,x2:true})}}
 function locX2(d){const c=d.head.findIndex(h=>chuan(h)=='routing'),ok=X2_ROUTING.map(chuan);return{...d,rows:c<0?[]:d.rows.filter(r=>ok.includes(chuan(r[c])))}}
 const group=i=>meta.tabs[i].x2?2:QL.includes(meta.tabs[i].title)?0:1,rank=i=>group(i)?i:QL.indexOf(meta.tabs[i].title);
 const allowed=i=>!meta.enc||!!dataKeys[meta.tabs[i].g];
