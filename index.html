@@ -108,7 +108,14 @@ header #who{color:#fff}header #who span{color:#ffe08a!important}}
 @keyframes x2-day{from{--q:0}}
 .x2-vong strong{animation:x2-chop 1s ease-in-out infinite}
 @keyframes x2-chop{0%,100%{opacity:1;transform:scale(1.14);text-shadow:0 0 10px var(--c1),0 0 20px var(--c1)}50%{opacity:.35;transform:scale(1);text-shadow:none}}
-@media (prefers-reduced-motion:reduce){.x2-vong,.x2-vong strong{animation:none}}
+/* vòng nhấp nháy, số % đứng yên; vòng cùng màu ô, số khác màu */
+.x2-vong.x2-vong{--c2:var(--k);--c1:color-mix(in srgb,var(--k) 60%,#fff);background:none;filter:none;isolation:isolate}
+.x2-vong::after{--q:inherit;content:'';position:absolute;inset:0;border-radius:50%;z-index:-2;background:conic-gradient(var(--c1),var(--c2) calc(var(--q)*1%),var(--nen) 0);animation:x2-nhay 1.2s ease-in-out infinite}
+.x2-vong::before{z-index:-1}
+.x2-vong.x2-vong strong{animation:none;color:#be185d}
+.x2-vong.x2-vong.cam strong{color:#5b21b6}
+@keyframes x2-nhay{0%,100%{opacity:1;box-shadow:0 0 14px 4px var(--c1)}50%{opacity:.4;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){.x2-vong,.x2-vong::after{animation:none}}
 </style>
 
 <style>#login{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(160deg,#003f45,#008c86)}#login[hidden]{display:none}
