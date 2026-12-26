@@ -271,10 +271,10 @@ function nutDoiChieu(i,time){
   const tim=t=>meta.tabs.findIndex(x=>x.title==t);let td,bom,bc;
   try{[td,bom,bc]=await Promise.all([load(k),load(tim('Bom ban hành')),load(i)])}catch(e){if(cur==i){b.disabled=false;b.textContent='⚠ Đối chiếu (chưa tải được, bấm thử lại)'}return}
   if(cur!=i||!b.isConnected)return;
-  const LOC_BC={};oNho('[data-c]').forEach(e=>{LOC_BC[e.dataset.ten]=daChon(e)});
+  const LOC_BC={};oNho('[data-c]').forEach(e=>{LOC_BC[e.dataset.ten]=[...(e.chon||[])]});
   const q=$('q')?.value||'';
   nhoLoc();veTab=null;VE_X2=null;
-  doiChieu(td,bom,time,bc);$('view').scrollTop=0;
+  try{doiChieu(td,bom,time,bc)}catch(e){console.error(e);$('view').textContent='Lỗi khi đối chiếu: '+e.message;$('bar').innerHTML=''}$('view').scrollTop=0;
   ['dự án','hạng mục','cụm chi tiết'].forEach((t,j)=>{const e=oNho('details.ms')[j],v=LOC_BC[t];if(e&&v?.length){v.forEach(x=>e.chon.add(String(x)));e.dispatchEvent(new Event('change'))}});
   if(q&&$('q')){$('q').value=q;$('q').dispatchEvent(new Event('input'))}
   const ve=document.createElement('button');ve.type='button';ve.className='dc-nut';ve.textContent='← Về BCSX';ve.onclick=()=>show(i);$('bar').prepend(ve);
