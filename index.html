@@ -121,12 +121,15 @@ header #who{color:#fff}header #who span{color:#ffe08a!important}}
 </style>
 
 <style>#login{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(160deg,#003f45,#008c86)}#login[hidden]{display:none}
+#login .mk{display:flex;position:relative}#login .mk input{flex:1;min-width:0;padding-right:46px}
+#login .mk button{position:absolute;right:2px;top:0;bottom:0;width:42px;padding:0;background:none!important;color:#475467!important;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:none}
+#login .mk button[aria-pressed=true] .gach{display:none}
 #login form{display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;background:#fff;border-radius:14px;padding:24px;text-align:center;color:#00666a}
 #login img{height:90px;align-self:center}#login input{font-size:16px;padding:10px;border:1.5px solid #98a2b3;border-radius:8px}
 #login button{font-size:16px;font-weight:700;padding:10px;border:0;border-radius:8px;background:#00666a;color:#fff}#err{color:#c00000;min-height:1.4em;font-size:14px}
 .khoa{display:none!important}#out{margin-top:4px;padding:3px 12px;border-radius:6px;border:1px solid #98a2b3;background:#fff;color:#00666a;font-weight:600}</style>
 <div id="login" hidden><form><img src="logo.png" alt="SIBA Group">
-<input name="u" placeholder="Tài khoản" autocomplete="username" required><input name="p" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
+<input name="u" placeholder="Tài khoản" autocomplete="username" required><div class="mk"><input name="p" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="button" id="hienmk" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="gach" d="M4 20 20 4"/></svg></button></div>
 <button>Đăng nhập</button><div id="err" role="alert"></div></form></div>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br><span id="ten"></span><br><button id="out" type="button" hidden onclick="logout()">Đăng xuất</button></div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
@@ -140,6 +143,7 @@ async function unlock(u,p){
  const kek=await crypto.subtle.deriveKey({name:'PBKDF2',salt:unb64(a.s),iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(a.iv)},kek,unb64(a.d))))}
 function login(){return new Promise(done=>{const box=$('login'),f=box.querySelector('form');box.hidden=false;
+ const nut=$('hienmk');nut.onclick=()=>{const hien=f.p.type=='password';f.p.type=hien?'text':'password';nut.setAttribute('aria-pressed',hien);nut.title=hien?'Ẩn mật khẩu':'Hiện mật khẩu';nut.setAttribute('aria-label',nut.title);f.p.focus()};
  f.onsubmit=async e=>{e.preventDefault();$('err').textContent='Đang kiểm tra…';
   try{const r=await unlock(f.u.value,f.p.value);box.hidden=true;done(r)}catch(x){$('err').textContent='Sai tài khoản hoặc mật khẩu.'}}})}
 function logout(){try{sessionStorage.removeItem('dn2')}catch(e){}location.reload()}
@@ -430,7 +434,7 @@ function cpMonth(d,m){
 // Tab Đối chiếu: số liệu của Tiến độ sản xuất xếp theo mã cha - mã con trong Bom
 function themDC(){const i=meta.tabs.findIndex(t=>t.title=='Tiến độ sản xuất');if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,dc:true})}
 // Mã gia công ngoài (GCN): nhóm số thứ ba bắt đầu bằng 4 hoặc 5, ví dụ 20207-001-4001-1; vẫn hiện trên bảng, không cảnh báo và được coi như đã đủ khi đối chiếu mã con cấp dưới
-const laGCN=m=>/^[^-]+-[^-]+-(999-)?[45]/.test(String(m??'').trim());
+const laGCN=m=>/^[^-]+-[^-]+-((999-)?[45]|999-9)/.test(String(m??'').trim());
 // Chỉ các Công đoạn NK này mới đối chiếu; công đoạn khác được coi như đã đủ (để trống thì vẫn đối chiếu)
 const CD_DC=['Đóng gói','Lắp ráp','Cắt','Hàn','Laser tấm','Laser ống','Cưa vòng','Tiện CNC','Đột S4P4','Sơn','Rút rivet','Ép tán','Khoan bàn','Tiện cơ','Cắt bàn'].map(chuan);
 const lyDoDu=(m,cd)=>{if(laGCN(m))return 'GCN';const L=String(cd??'').split(' | ').filter(v=>v.trim());return L.length&&!L.some(v=>CD_DC.includes(chuan(v)))?L.join(', '):''};
