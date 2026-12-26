@@ -170,8 +170,8 @@ function maText(d){if(!d.rows)return d;
 const QL=['KH CP','BC CP','VTTH - Kho','Giao Hàng'],GRP=['Quản lý','Sản xuất','Xưởng 2'];
 // Xưởng 2: dùng lại dữ liệu của hai tab gốc; báo cáo sản xuất chỉ lấy các routing dưới đây
 const X2_ROUTING=['Laser tấm','Đột S4P4','P4','Chấn B3'],chuan=v=>String(v??'').normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();
-// Chỉ tính mã bán thành phẩm: bỏ mã vật tư (bắt đầu bằng A) và phụ kiện (bắt đầu bằng 2, không có dấu gạch)
-const laBTP=m=>!/^(a|2[^-]*$)/i.test(String(m??'').trim());
+// Chỉ tính mã bán thành phẩm: bỏ mã vật tư (bắt đầu bằng A), vật tư phụ kiện (bắt đầu bằng 7) và phụ kiện (bắt đầu bằng 2, không có dấu gạch)
+const laBTP=m=>!/^(a|7|2[^-]*$)/i.test(String(m??'').trim());
 // Báo cáo sản xuất Xưởng 2: sắp xếp, tìm routing, thống kê mã
 const X2_NHOM={'ra phôi':['Đột S4P4','Laser tấm'],'chấn hoàn thiện':['P4','Chấn B3']};
 const ngayKhoa=v=>{const m=String(v??'').match(/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0'):String(v??'').replace(/\D/g,'').slice(0,8)||'99999999'};
@@ -435,7 +435,7 @@ function cpMonth(d,m){
 // Tab Đối chiếu: số liệu của Tiến độ sản xuất xếp theo mã cha - mã con trong Bom
 function themDC(){const i=meta.tabs.findIndex(t=>t.title=='Tiến độ sản xuất');if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,dc:true})}
 // Mã gia công ngoài (GCN): nhóm số thứ ba bắt đầu bằng 4 hoặc 5, ví dụ 20207-001-4001-1; vẫn hiện trên bảng, không cảnh báo và được coi như đã đủ khi đối chiếu mã con cấp dưới
-const laGCN=m=>/^[^-]+-[^-]+-((999-)?[45]|999-9)/.test(String(m??'').trim());
+const laGCN=m=>/^[^-]+-[^-]+-([45]|999-[459]|[^-]+-[59])/.test(String(m??'').trim());
 // Chỉ các Công đoạn NK này mới đối chiếu; công đoạn khác được coi như đã đủ (để trống thì vẫn đối chiếu)
 const CD_DC=['Đóng gói','Lắp ráp','Cắt','Hàn','Laser tấm','Laser ống','Cưa vòng','Tiện CNC','Đột S4P4','Sơn','Rút rivet','Ép tán','Khoan bàn','Tiện cơ','Cắt bàn'].map(chuan);
 const lyDoDu=(m,cd)=>{if(laGCN(m))return 'GCN';const L=String(cd??'').split(' | ').filter(v=>v.trim());return L.length&&!L.some(v=>CD_DC.includes(chuan(v)))?L.join(', '):''};
@@ -503,7 +503,9 @@ function dongDC(G,bcsx){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:
    const daDuSL=q=>!!q.du||q.x[5]>0&&q.x[6]>=q.x[5];
    const kids=[...new Set(o.con)].sort((a,b)=>vt(g.ma.get(a),m)-vt(g.ma.get(b),m));
    if(!gcn){
-    if(c&&thieu>0&&!laGCN(c)&&daDuSL(g.ma.get(c)))txt.push(`Mã cha ${g.ma.get(c).x[3]} đã đủ, mã này thiếu ${n(thieu)}`);}
+    // mã cha là GCN thì xét tiếp mã lớn hơn nó: chỉ cảnh báo khi mã đó đã đủ
+    const tren=(p,qua)=>{if(!p||qua.has(p))return null;qua.add(p);const q=g.ma.get(p);if(!laGCN(p))return daDuSL(q)?q:null;for(const k of q.dong.keys()){const t=tren(k,qua);if(t)return t}return null};
+    const cha=thieu>0?tren(c,new Set()):null;if(cha)txt.push(`Mã cha ${cha.x[3]} đã đủ, mã này thiếu ${n(thieu)}`);}
    const do_=txt.length>0;
    rows.push({loc:x.slice(0,3).map(String),g,x,cap:o.capBom?.get(c)??cap-1,gh:o.gh||(cap==1&&kids.length?'GH':''),sp:o.q1.get(c)?o.q1.get(c).toLocaleString('vi',{maximumFractionDigits:3}):'',sl:d.sl,nk:gcn?d.sl:d.cap,thieu:!gcn&&thieu>0||do_,do_,txt:txt.join(' · '),ngoai:o.ngoai,gcn});
    if(!daMo.has(m)&&!duong.has(m)){daMo.add(m);for(const k of kids)di(k,m,cap+1,new Set([...duong,m]))}};
