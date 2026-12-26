@@ -170,7 +170,7 @@ function timRouting(rows,c,v){const chon=String(v).split(',').filter(Boolean);if
  return rows.filter(r=>ten.includes(chuan(r[c])))}
 // Mã ra phôi: Bom có Công đoạn 1 = Laser tấm hoặc Đột S4P4; chấn hoàn thiện: trong các mã ra phôi, mã có Routing chứa B3 hoặc P4. SLSX lấy từ BCSX.
 const soVN=v=>typeof v=='number'?v:Number(String(v??'').replace(/\./g,'').replace(',','.'))||0,tenCot=h=>chuan(h).replace(/^tên /,'');
-let X2_BOM=null,SOS_LOC=false;// SOS_LOC: đang chỉ xem các mã cần kiểm tra
+let X2_BOM=null,KT_HIEN=null,VE_X2=null,SOS_LOC=false;// SOS_LOC: đang chỉ xem các mã cần kiểm tra
 function thongKeX2(rows,c,ma,sl,loc,q,nhom='',cda=-1,ccum=-1,chm=-1,cten=-1){if(c<0||ma<0)return'';
  if(!X2_BOM)return'<div class="note">Bom ban hành thiếu cột Mã chi tiết, Công đoạn 1 hoặc SLYC nên chưa thống kê được.</div>';
  const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0});
@@ -194,7 +194,7 @@ function thongKeX2(rows,c,ma,sl,loc,q,nhom='',cda=-1,ccum=-1,chm=-1,cten=-1){if(
    let x=ngoai.get(k);if(!x)ngoai.set(k,x={ma:m,goc:r[ma],ten:r[cten]??'',da:r[cda],cum:r[ccum],noi:[r[cda],r[ccum],r[chm]].filter(Boolean).join(' · '),cd:[0,0]});x.cd[j]+=soVN(r[sl])}
  // vòng tiến độ cùng màu ô: j=0 Ra phôi (xanh), j=1 Chấn hoàn thiện (cam)
   const vong=(t,j)=>{const v=parseFloat(t.replace(/\./g,'').replace(',','.'))||0;return `<span class="x2-vong ${j?'cam':'xanh'}" style="--p:${Math.min(100,v)}"><strong>${t}</strong></span>`};
- const o=(t,dsB,rt,g,j)=>{const ng=[...ngoai.values()].filter(x=>x.cd[j]);const tap=new Set([...dsB.map(khoaBom),...[...bu].filter(k=>!j||ds.get(k).chan)]),chay=new Set(),muc=[...tap].map(k=>ds.get(k));let tong=0;
+ const o=(t,dsB,rt,g,j)=>{const thay=k=>!SOS_LOC||maKT.has(k),ng=[...ngoai].filter(([k,x])=>x.cd[j]&&thay(k)).map(a=>a[1]);const tap=new Set([...dsB.map(khoaBom),...[...bu].filter(k=>!j||ds.get(k).chan)].filter(thay)),chay=new Set(),muc=[...tap].map(k=>ds.get(k));let tong=0;
    for(const r of rows){if(!rt.includes(chuan(r[c])))continue;const k=khop(r);if(!tap.has(k))continue;chay.add(ds.get(k).ma);if(sl>=0)tong+=soVN(r[sl])}
    return `<div class="kpi"><span>${t}</span><div class="x2-o"><div><b>${n(chay.size)} / ${n(new Set(muc.map(x=>x.ma)).size)} mã</b><b>SLSX: ${sl<0?'—':n(tong)} / ${n(muc.reduce((a,x)=>a+x.sl,0))}</b></div>${vong(tienTrinh(tap,j),j)}</div>${ng.length?`<b>Ngoài Bom: ${n(new Set(ng.map(x=>x.ma)).size)} mã - SLSX: ${n(ng.reduce((a,x)=>a+x.cd[j],0))}</b>`:''}</div>`};
   // % tiến độ của ô = tổng % từng dòng gộp theo công đoạn của ô / số dòng gộp trong ô
@@ -205,6 +205,8 @@ function thongKeX2(rows,c,ma,sl,loc,q,nhom='',cda=-1,ccum=-1,chm=-1,cten=-1){if(
  // thanh tiến độ: xanh = đủ 100%, vàng cam = đang chạy, đỏ = cần kiểm tra
  const thanh=(a,b)=>{const t=pt(a,b);if(!t)return'';const p=a/b*100;return `<span class="td-thanh"><span class="ray"><i class="${p>=99.95?'du':'dang'}" style="width:${Math.max(0,Math.min(100,p))}%"></i></span><em>${t}</em></span>`};
  let soSos=0;
+ const maKT=new Set(),cumKT=new Set(),ghiCum=k=>maKT.add(k)&&cumKT.add(JSON.stringify(JSON.parse(k.slice(0,k.lastIndexOf(']')+1)).slice(0,2)));
+ KT_HIEN=r=>cumKT.has(JSON.stringify([cda<0?'':chuan(r[cda]),ccum<0?'':chuan(r[ccum])]));
  const cb=new Map();// cụm đã xong đủ bộ thì mọi mã phải đạt 100% ra phôi (và chấn nếu cần chấn); đang lọc theo ngày thì số SLSX không đủ nên không xét
  const xong=new Set($('tu')?.value||$('den')?.value||cda<0||ccum<0?[]:X2_DC?.xong),duBo=k=>k.endsWith(']')&&xong.has(JSON.stringify(JSON.parse(k).slice(0,2)));
  const coCot=cda>=0&&ccum>=0,nhapDu=new Set($('tu')?.value||$('den')?.value||!coCot?[]:X2_DC?.nhapDu),tre=new Set(coCot?X2_DC?.tre:[]);
@@ -212,7 +214,7 @@ function thongKeX2(rows,c,ma,sl,loc,q,nhom='',cda=-1,ccum=-1,chm=-1,cten=-1){if(
  const daGhi=new Set(),ghiDC=k=>cb.has(k)&&daGhi.add(k)?`<div class="cb-dc">⚠ Đối chiếu: ${esc([...cb.get(k)].join(' · '))}</div>`:'';
  const tienDo='<section class="card" style="margin:0 0 12px;max-height:none"><h2>1. Tiến độ theo mã</h2>'+'<div style="overflow:auto;max-height:60vh"><table class="grid"><tr>'
   +cot.map(i=>`<th style="text-align:${i>2?'right':'left'}">${['STT','Mã chi tiết','Tên chi tiết','SLYC','Ra phôi','Chấn hoàn thiện','% Ra phôi','% Chấn hoàn thiện'][i]}</th>`).join('')+'</tr>'
-  +[...ds].filter(([,x])=>c1||x.chan||x.cd[1]>0).map(([k,x],i)=>{const sos1=x.cd[0]>x.sl+1e-6,thieu=!x.chan&&x.cd[1]>0,sos2=thieu||x.cd[1]>x.sl+1e-6||x.cd[1]>x.cd[0]+1e-6,co2=x.chan||thieu,o=[`<td>${i+1}</td>`,`<td style="white-space:nowrap">${esc(x.goc)}</td>`,`<td>${esc(x.ten)}<br><small>${esc(x.noi)}</small>${ghiDC(k)}</td>`,so(n(x.sl)),so(n(x.cd[0]),sos1,1),so(co2?n(x.cd[1]):'',co2&&sos2,1),so(thanh(x.cd[0],x.sl),sos1),so(co2?thanh(x.cd[1],x.sl):'',co2&&sos2)];const h1=duBo(k)&&x.cd[0]<x.sl-1e-6,h2=duBo(k)&&x.chan&&x.cd[1]<x.sl-1e-6,hut=[c1&&h1&&'Ra phôi',c2&&h2&&'Chấn hoàn thiện'].filter(Boolean);if(hut.length)o[2]=o[2].replace('</td>',`<div class="cb-dc">⚠ Đã đủ bộ ở Đối chiếu, ${hut.join(' và ')} chưa đạt 100%</div></td>`);const t1=c1&&!h1&&nhapDu.has(k)&&x.cd[0]<x.sl-1e-6,t2=c2&&x.chan&&x.sl>0&&x.cd[1]>=x.sl-1e-6&&tre.has(k);for(const t of [t1&&'Đã nhập kho đủ ở Đối chiếu, Ra phôi chưa đạt 100%',t2&&'Đã chấn đủ, quá Đến ngày nhưng chưa nhập kho đủ'])if(t)o[2]=o[2].replace('</td>',`<div class="cb-dc">⚠ ${t}</div></td>`);const loi=cb.has(k)||t1||t2||hut.length>0||(c1&&sos1)||(c2&&co2&&sos2);if(loi)soSos++;return `<tr class="${loi?'':'ko-sos'}">`+cot.map(j=>o[j]).join('')+'</tr>'}).join('')+[...ngoai.values()].filter(x=>(c1&&x.cd[0])||(c2&&x.cd[1])).map((x,i)=>{const k=khoa(chuan(x.da),chuan(x.cum),x.ma),loi=cb.has(k);if(loi)soSos++;const o=[`<td>${[...ds.values()].filter(y=>c1||y.chan||y.cd[1]>0).length+i+1}</td>`,`<td style="white-space:nowrap">${esc(x.goc)}</td>`,`<td>${esc(x.ten)}<br><small>${esc(x.noi)} (ngoài Bom)</small>${ghiDC(k)}</td>`,so('—'),so(n(x.cd[0])),so(x.cd[1]?n(x.cd[1]):''),so(''),so('')];return `<tr class="${loi?'':'ko-sos'}">`+cot.map(j=>o[j]).join('')+'</tr>'}).join('')+'</table><div class="note het-sos">Không có mã nào cần kiểm tra.</div></div></section>';
+  +[...ds].filter(([,x])=>c1||x.chan||x.cd[1]>0).map(([k,x],i)=>{const sos1=x.cd[0]>x.sl+1e-6,thieu=!x.chan&&x.cd[1]>0,sos2=thieu||x.cd[1]>x.sl+1e-6||x.cd[1]>x.cd[0]+1e-6,co2=x.chan||thieu,o=[`<td>${i+1}</td>`,`<td style="white-space:nowrap">${esc(x.goc)}</td>`,`<td>${esc(x.ten)}<br><small>${esc(x.noi)}</small>${ghiDC(k)}</td>`,so(n(x.sl)),so(n(x.cd[0]),sos1,1),so(co2?n(x.cd[1]):'',co2&&sos2,1),so(thanh(x.cd[0],x.sl),sos1),so(co2?thanh(x.cd[1],x.sl):'',co2&&sos2)];const h1=duBo(k)&&x.cd[0]<x.sl-1e-6,h2=duBo(k)&&x.chan&&x.cd[1]<x.sl-1e-6,hut=[c1&&h1&&'Ra phôi',c2&&h2&&'Chấn hoàn thiện'].filter(Boolean);if(hut.length)o[2]=o[2].replace('</td>',`<div class="cb-dc">⚠ Đã đủ bộ ở Đối chiếu, ${hut.join(' và ')} chưa đạt 100%</div></td>`);const t1=c1&&!h1&&nhapDu.has(k)&&x.cd[0]<x.sl-1e-6,t2=c2&&x.chan&&x.sl>0&&x.cd[1]>=x.sl-1e-6&&tre.has(k);for(const t of [t1&&'Đã nhập kho đủ ở Đối chiếu, Ra phôi chưa đạt 100%',t2&&'Đã chấn đủ, quá Đến ngày nhưng chưa nhập kho đủ'])if(t)o[2]=o[2].replace('</td>',`<div class="cb-dc">⚠ ${t}</div></td>`);const loi=cb.has(k)||t1||t2||hut.length>0||(c1&&sos1)||(c2&&co2&&sos2);if(loi){soSos++;ghiCum(k)}return `<tr class="${loi?'':'ko-sos'}">`+cot.map(j=>o[j]).join('')+'</tr>'}).join('')+[...ngoai.values()].filter(x=>(c1&&x.cd[0])||(c2&&x.cd[1])).map((x,i)=>{const k=khoa(chuan(x.da),chuan(x.cum),x.ma),loi=cb.has(k);if(loi){soSos++;ghiCum(k)}const o=[`<td>${[...ds.values()].filter(y=>c1||y.chan||y.cd[1]>0).length+i+1}</td>`,`<td style="white-space:nowrap">${esc(x.goc)}</td>`,`<td>${esc(x.ten)}<br><small>${esc(x.noi)} (ngoài Bom)</small>${ghiDC(k)}</td>`,so('—'),so(n(x.cd[0])),so(x.cd[1]?n(x.cd[1]):''),so(''),so('')];return `<tr class="${loi?'':'ko-sos'}">`+cot.map(j=>o[j]).join('')+'</tr>'}).join('')+'</table><div class="note het-sos">Không có mã nào cần kiểm tra.</div></div></section>';
  return (X2_DC?'':'<div class="note">Chưa đọc được Cảnh báo từ tab Đối chiếu, nút Kiểm tra chỉ đang tính các mã SOS.</div>')+'<section class="card" style="margin:0 0 12px;max-height:none"><div class="kpis">'
   +o('RA PHÔI',bom,['laser tấm','đột s4p4'],'Theo bom có công đoạn 1 là Laser tấm hoặc Đột S4P4',0)+o('CHẤN HOÀN THIỆN',bom.filter(b=>b.chan),['p4','chấn b3'],'Theo bom: mã ra phôi có routing có chữ B3 hoặc P4',1)
   +`<button type="button" class="kiemtra${soSos?' co':''}" aria-pressed="false" title="Lọc các mã SOS, mã đang Cảnh báo ở tab Đối chiếu mã đã đủ bộ hoặc đã nhập kho đủ nhưng chưa đạt 100%, mã chấn đủ nhưng trễ nhập kho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg><span>Kiểm tra</span><em>${n(soSos)}</em></button>`+'</div></section>'+tienDo}
@@ -244,7 +246,7 @@ function traLoc(i){const x=NHO[i];if(!x)return;const bao=(e,k)=>e.dispatchEvent(
  oNho('.nhom').forEach(e=>{if(x.n.includes(e.dataset.n))e.click()});
  $('view').scrollTop=0}
 function veSOS(){$('view').classList.toggle('chi-sos',SOS_LOC);const b=$('view').querySelector('button.kiemtra');if(b)b.setAttribute('aria-pressed',SOS_LOC)}
-$('view').addEventListener('click',e=>{if(!e.target.closest('button.kiemtra'))return;SOS_LOC=!SOS_LOC;veSOS()});
+$('view').addEventListener('click',e=>{if(!e.target.closest('button.kiemtra'))return;SOS_LOC=!SOS_LOC;VE_X2?VE_X2():veSOS()});
 async function show(i){
  nhoLoc();veTab=null;
  [...$('grp').children].forEach((x,g)=>x.className=first(g)===undefined?'khoa':group(i)==g?'on':'');
@@ -813,10 +815,12 @@ function table(d,time){
   if(X2){const v=$('rt').value;tk=sel.some(x=>daChon(x).length)||q||v?thongKeX2(rows,rt,ma,d.head.findIndex(h=>chuan(h).replace(/ /g,'')=='slsx'),sel.filter(x=>daChon(x).length).map(x=>[tenCot(d.head[+x.dataset.c]),daChon(x).map(chuan)]),q,v,d.head.findIndex(h=>/^(tên )?dự án$/.test(chuan(h))),d.head.findIndex(h=>/^(tên )?cụm chi tiết$/.test(chuan(h))),d.head.findIndex(h=>chuan(h)=='hạng mục'),d.head.findIndex(h=>/^tên (chi tiết|ct)$/.test(chuan(h)))):'';rows=timRouting(rows,rt,v)}
   page=0;draw();
  }
- function draw(){
-  const n=Math.max(1,Math.ceil(rows.length/200));page=Math.min(Math.max(page,0),n-1);
-  $('info').textContent=`${rows.length.toLocaleString('vi')} dòng · trang ${page+1}/${n}`;
-  $('view').innerHTML='<table class="grid'+(meta.tabs[cur].title=='Bom ban hành'?' bom':'')+(meta.tabs[cur].title=='Định mức'?' dm':'')+'"><tr>'+d.head.map((h,i)=>`<th style="text-align:${al[i]}${nw[i]}">${esc(h)}</th>`).join('')+'</tr>'+rows.slice(page*200,page*200+200).map(r=>'<tr>'+r.map((v,i)=>i===cd2?oSua(r):`<td style="text-align:${al[i]}${nw[i]}">${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
+ VE_X2=X2?filter:null;
+  function draw(){
+  const hien=X2&&SOS_LOC&&tk&&KT_HIEN?rows.filter(KT_HIEN):rows;
+   const n=Math.max(1,Math.ceil(hien.length/200));page=Math.min(Math.max(page,0),n-1);
+  $('info').textContent=`${hien.length.toLocaleString('vi')} dòng · trang ${page+1}/${n}`;
+  $('view').innerHTML='<table class="grid'+(meta.tabs[cur].title=='Bom ban hành'?' bom':'')+(meta.tabs[cur].title=='Định mức'?' dm':'')+'"><tr>'+d.head.map((h,i)=>`<th style="text-align:${al[i]}${nw[i]}">${esc(h)}</th>`).join('')+'</tr>'+hien.slice(page*200,page*200+200).map(r=>'<tr>'+r.map((v,i)=>i===cd2?oSua(r):`<td style="text-align:${al[i]}${nw[i]}">${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
   if(KH){const tot=r=>r.some(v=>['KẾ HOẠCH','TỔNG CỘNG'].includes(String(v).trim().normalize('NFC').toUpperCase())),base=rows.every(tot)?rows:rows.filter(r=>!tot(r));
    // có dòng TỔNG CỘNG thì vẽ theo dòng đó, không có (đang lọc) thì cộng các dòng đang hiện
    const dc=[...rows].reverse().find(r=>r.some(v=>String(v).trim().normalize('NFC').toUpperCase()=='TỔNG CỘNG')),src=dc?[dc]:base,ct=low.indexOf('tổng cp');
@@ -881,7 +885,7 @@ $('today').textContent=new Date().toLocaleDateString('en-GB');
  if(meta.enc){let r;try{r=JSON.parse(sessionStorage.getItem('dn2'))}catch(e){}
   if(!r){r=await login();try{sessionStorage.setItem('dn2',JSON.stringify(r))}catch(e){}}
   for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;SUA=r.sua||null;$('out').hidden=false}
- themX2();themDC();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.dc?'Đối chiếu':t.x2&&t.title=='BCSX'?'Báo cáo tiến độ':t.x2&&t.title=='Bom ban hành'?'Bom sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';$('nav').append(b)});
+ themX2();themDC();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.dc?'Đối chiếu tháng':t.x2&&t.title=='BCSX'?'Báo cáo tiến độ':t.x2&&t.title=='Bom ban hành'?'Bom sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';$('nav').append(b)});
  GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1));
   // tải sẵn hai file nặng ở nền để mở tab Bom, BCSX nhanh hơn
   for(const n of ['Bom ban hành','BCSX']){const i=meta.tabs.findIndex(t=>t.title==n);if(i>=0&&allowed(i))await load(i).catch(()=>{})}})().catch(()=>{$('view').textContent='Không tải được web. Hãy kiểm tra mạng rồi tải lại trang.'});
