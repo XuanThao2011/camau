@@ -589,8 +589,8 @@ function bomSX(d){const H=d.head.map(chuan),c1=H.indexOf('công đoạn 1'),an=[
   const x=them(keep.map(i=>r[i]),CD1,SUA_DATA[k]?cdMoi(SUA_DATA[k][0]):goc);x.khoa=k;return x});
  return{head:them(keep.map(i=>d.head[i]),'Công đoạn 1','Công đoạn 2'),rows,cd2:at+1}}
 function oSua(r){const e=SUA_DATA[r.khoa],v=CHO[r.khoa]??(e?cdMoi(e[0]):r.cd2),t=e?esc(`${e[1]} sửa lúc ${e[2]}`):'';
- if(!SUA?.token||SUA_LOI)return`<td title="${t}">${esc(v)}</td>`;
- return`<td title="${t}"><select class="cd2" data-k="${esc(r.khoa)}" style="font:inherit;padding:4px;border-radius:6px">${CD2.map(o=>`<option value="${o}"${o==v?' selected':''}>${o}</option>`).join('')}</select></td>`}
+ if(!SUA?.token||SUA_LOI)return`<td style="text-align:center" title="${t}">${esc(v)}</td>`;
+ return`<td style="text-align:center" title="${t}"><select class="cd2" data-k="${esc(r.khoa)}" style="font:inherit;padding:4px;border-radius:6px">${CD2.map(o=>`<option value="${o}"${o==v?' selected':''}>${o}</option>`).join('')}</select></td>`}
 $('view').addEventListener('change',e=>{const s=e.target;if(!s.matches('select.cd2'))return;const k=s.dataset.k;
  CHO[k]=s.value;for(const x of $('view').querySelectorAll('select.cd2'))if(x.dataset.k==k)x.value=s.value;nutCapNhat()});
 function nutCapNhat(){let b=$('capnhat');if(!laSX()||!SUA?.token||SUA_LOI){b?.remove();return}
@@ -638,6 +638,8 @@ function table(d,time){
  if(KH){const c=d.head.indexOf('Code');if(c>=0){al[c]='left';d.rows.forEach(r=>r[c]=String(r[c]).replace(/\./g,''))}}
  if(meta.tabs[cur].title=='Khối lượng')d.head.forEach((h,i)=>{if(!h.normalize('NFC').toLowerCase().includes('khối lượng'))return;al[i]='right';
   d.rows.forEach(r=>{const x=Number(String(r[i]).replace(/\./g,'').replace(',','.'));if(String(r[i]).trim()!==''&&!isNaN(x))r[i]=Math.round(x).toLocaleString('vi')})});
+ // Bom (Sản xuất) và Bom sản xuất (Xưởng 2): canh giữa Routing, Công đoạn 1, Công đoạn 2
+  if(meta.tabs[cur].title=='Bom ban hành')d.head.forEach((h,i)=>{if(/^(routing|công đoạn [12])/.test(chuan(h)))al[i]='center'});
  const nw=d.head.map(h=>/mã\s*(số\s*)?chi\s*tiết/.test(h.normalize('NFC').toLowerCase())?';white-space:nowrap;max-width:none':meta.tabs[cur].title=='Bom ban hành'&&/tên/.test(h.normalize('NFC').toLowerCase())?';min-width:180px':'');
  const U=d.head.map(h=>h.normalize('NFC').replace(/\s+/g,' ').trim().toUpperCase());
  const f=[['TÊN DỰ ÁN','DỰ ÁN'],['HẠNG MỤC'],['TÊN CỤM CHI TIẾT']].map(ns=>U.findIndex(h=>ns.includes(h))).filter(x=>x>=0);
