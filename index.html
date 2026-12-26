@@ -430,7 +430,7 @@ function cpMonth(d,m){
 // Tab Đối chiếu: số liệu của Tiến độ sản xuất xếp theo mã cha - mã con trong Bom
 function themDC(){const i=meta.tabs.findIndex(t=>t.title=='Tiến độ sản xuất');if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,dc:true})}
 // Mã gia công ngoài (GCN): nhóm số thứ ba bắt đầu bằng 4 hoặc 5, ví dụ 20207-001-4001-1; vẫn hiện trên bảng, không cảnh báo và được coi như đã đủ khi đối chiếu mã con cấp dưới
-const laGCN=m=>/^[^-]+-[^-]+-[45]/.test(String(m??'').trim());
+const laGCN=m=>/^[^-]+-[^-]+-(999-)?[45]/.test(String(m??'').trim());
 // Chỉ các Công đoạn NK này mới đối chiếu; công đoạn khác được coi như đã đủ (để trống thì vẫn đối chiếu)
 const CD_DC=['Đóng gói','Lắp ráp','Cắt','Hàn','Laser tấm','Laser ống','Cưa vòng','Tiện CNC','Đột S4P4','Sơn','Rút rivet','Ép tán','Khoan bàn','Tiện cơ','Cắt bàn'].map(chuan);
 const lyDoDu=(m,cd)=>{if(laGCN(m))return 'GCN';const L=String(cd??'').split(' | ').filter(v=>v.trim());return L.length&&!L.some(v=>CD_DC.includes(chuan(v)))?L.join(', '):''};
@@ -498,8 +498,7 @@ function dongDC(G,bcsx){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:
    const daDuSL=q=>!!q.du||q.x[5]>0&&q.x[6]>=q.x[5];
    const kids=[...new Set(o.con)].sort((a,b)=>vt(g.ma.get(a),m)-vt(g.ma.get(b),m));
    if(!gcn){
-    if(c&&thieu>0&&daDuSL(g.ma.get(c)))txt.push(`Mã cha ${g.ma.get(c).x[3]} đã đủ, mã này thiếu ${n(thieu)}`);
-    if(daDuSL(o)){const t=kids.map(k=>{const q=g.ma.get(k),y=q.dong.get(m),h=y.sl-y.cap;return!q.du&&h>0?`${q.x[3]} thiếu ${n(h)}`:''}).filter(Boolean);if(t.length)txt.push('Mã con '+t.join(', '))}}
+    if(c&&thieu>0&&!laGCN(c)&&daDuSL(g.ma.get(c)))txt.push(`Mã cha ${g.ma.get(c).x[3]} đã đủ, mã này thiếu ${n(thieu)}`);}
    const do_=txt.length>0;
    rows.push({loc:x.slice(0,3).map(String),g,x,cap:o.capBom?.get(c)??cap-1,gh:o.gh||(cap==1&&kids.length?'GH':''),sp:o.q1.get(c)?o.q1.get(c).toLocaleString('vi',{maximumFractionDigits:3}):'',sl:d.sl,nk:gcn?d.sl:d.cap,thieu:!gcn&&thieu>0||do_,do_,txt:txt.join(' · '),ngoai:o.ngoai,gcn});
    if(!daMo.has(m)&&!duong.has(m)){daMo.add(m);for(const k of kids)di(k,m,cap+1,new Set([...duong,m]))}};
