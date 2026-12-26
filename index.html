@@ -391,6 +391,9 @@ function cpMonth(d,m){
 function themDC(){const i=meta.tabs.findIndex(t=>t.title=='Tiến độ sản xuất');if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,dc:true})}
 // Mã gia công ngoài (GCN): nhóm số thứ ba bắt đầu bằng 4 hoặc 5, ví dụ 20207-001-4001-1; vẫn hiện trên bảng, không cảnh báo và được coi như đã đủ khi đối chiếu mã con cấp dưới
 const laGCN=m=>/^[^-]+-[^-]+-[45]/.test(String(m??'').trim());
+// Chỉ các Công đoạn NK này mới đối chiếu; công đoạn khác được coi như đã đủ (để trống thì vẫn đối chiếu)
+const CD_DC=['Đóng gói','Lắp ráp','Cắt','Hàn','Laser tấm','Laser ống','Cưa vòng','Tiện CNC','Đột S4P4','Sơn','Rút rivet','Ép tán','Khoan bàn','Tiện cơ','Cắt bàn'].map(chuan);
+const lyDoDu=(m,cd)=>{if(laGCN(m))return 'GCN';const L=String(cd??'').split(' | ').filter(v=>v.trim());return L.length&&!L.some(v=>CD_DC.includes(chuan(v)))?L.join(', '):''};
 function ghepDC(td,bom){
  const H=bom.head.map(chuan),tim=re=>H.findIndex(h=>re.test(h));
  const M=tim(/^mã (số )?(chi tiết|ct)(?!\p{L})/u),P=tim(/^mã (số )?(.* )?cha(?!\p{L})/u),DA=tim(/^(tên )?dự án$/),HM=tim(/^hạng mục$/),CU=tim(/^(tên )?cụm chi tiết$/),SL=tim(/^slyc/),CAP=tim(/^cấp( lắp ráp)?$/),GH=tim(/^gh$/),Q=tim(/^sl ?\/ ?1 ?sp/);
@@ -409,6 +412,7 @@ function ghepDC(td,bom){
    for(const [m,o] of g.ma){if(!o.ngoai)continue;const L=theoMa.get(khoa(da,'',m));if(!L)continue;o.muon=true;
     for(const i of [8,9,11,12,13,14])o.x[i]=[...new Set(L.map(x=>String(x[i]??'')).filter(Boolean))].join(' | ');
     o.x[15]=L.map(x=>x[15]).filter(Boolean).sort()[0]||'';o.x[16]=L.map(x=>x[16]).filter(Boolean).sort().pop()||''}}
+  for(const g of G.values())for(const [m,o] of g.ma)o.du=lyDoDu(m,o.x[9]);
   for(const g of G.values()){
   for(const [m,o] of g.ma){
    // mã cha không có trong cùng cụm thì coi là cấp trên cùng
@@ -428,7 +432,7 @@ function ghepDC(td,bom){
       d.daLam=!cha.x[5]||n<=0?0:n>=cha.x[5]?d.sl:Math.min(d.sl,Math.ceil((qc&&qp?n*qc/qp:d.sl*n/cha.x[5])-1e-6))}
      can+=d.daLam}
     // mã GCN coi như đủ; mã mà cấp trên đã đủ thì phần tương ứng cũng phải đủ
-    const v=laGCN(m)?o.x[5]:Math.max(o.x[6],can);nho.set(m,v);return v};
+    const v=o.du?o.x[5]:Math.max(o.x[6],can);nho.set(m,v);return v};
    for(const m of g.ma.keys())daDu(m);
    for(const [m,o] of g.ma){
     let kho=o.x[6];const L=[...o.dong.values()];
@@ -449,12 +453,12 @@ function doiChieu(td,bom,time){
  for(const g of G){const daMo=new Set(),daIn=new Set(),xep=[...g.ma].sort((a,b)=>vt(a[1],'')-vt(b[1],''));
   const di=(m,c,cap,duong)=>{const o=g.ma.get(m),d=o.dong.get(c),x=o.x;daIn.add(m);
    const thieu=Math.max(0,d.sl-d.cap),hut=Math.max(0,d.daLam-d.cap),txt=[];let do_=hut>0;
-   if(c){const t=`Mã cha ${g.ma.get(c).x[3]}${laGCN(c)?' (GCN)':''}`;txt.push(!d.daLam?t+' chưa nhập kho':hut?`${t} cần ${n(d.daLam)}, thiếu ${n(hut)}`:'Đủ theo '+t.replace('Mã','mã'))}
+   if(c){const t=`Mã cha ${g.ma.get(c).x[3]}${g.ma.get(c).du?` (${g.ma.get(c).du}, coi như đủ)`:''}`;txt.push(!d.daLam?t+' chưa nhập kho':hut?`${t} cần ${n(d.daLam)}, thiếu ${n(hut)}`:'Đủ theo '+t.replace('Mã','mã'))}
    const kids=[...new Set(o.con)].sort((a,b)=>vt(g.ma.get(a),m)-vt(g.ma.get(b),m));
-   if(kids.some(k=>!laGCN(k))){const t=kids.filter(k=>!laGCN(k)).map(k=>{const q=g.ma.get(k),y=q.dong.get(m);if(y.daLam>y.cap)do_=true;return y.daLam>y.cap?`${q.x[3]} thiếu ${n(y.daLam-y.cap)}`:''}).filter(Boolean);if(t.length)txt.push('Mã con '+t.join(', '));else if(kids.some(k=>!laGCN(k)&&g.ma.get(k).dong.get(m).daLam))txt.push('Đủ mã con')}
+   if(kids.some(k=>!g.ma.get(k).du)){const t=kids.filter(k=>!g.ma.get(k).du).map(k=>{const q=g.ma.get(k),y=q.dong.get(m);if(y.daLam>y.cap)do_=true;return y.daLam>y.cap?`${q.x[3]} thiếu ${n(y.daLam-y.cap)}`:''}).filter(Boolean);if(t.length)txt.push('Mã con '+t.join(', '));else if(kids.some(k=>!g.ma.get(k).du&&g.ma.get(k).dong.get(m).daLam))txt.push('Đủ mã con')}
    if(!o.bom)txt.push('Không ghép được Bom');
     if(o.ngoai)txt.push(o.muon?'Thông tin lấy từ hạng mục/cụm khác':'Không có trong Tiến độ');
-    const gcn=laGCN(m);if(gcn){do_=false;txt.length=0;txt.push('GCN - coi như đủ');if(o.ngoai)txt.push(o.muon?'Thông tin lấy từ hạng mục/cụm khác':'Không có trong Tiến độ')}
+    const gcn=!!o.du;if(gcn){do_=false;txt.length=0;txt.push(`${o.du} - coi như đủ`);if(o.ngoai)txt.push(o.muon?'Thông tin lấy từ hạng mục/cụm khác':'Không có trong Tiến độ')}
    rows.push({loc:x.slice(0,3).map(String),g,x,cap:o.capBom?.get(c)??cap-1,gh:o.gh||(cap==1&&kids.length?'GH':''),sp:o.q1.get(c)?o.q1.get(c).toLocaleString('vi',{maximumFractionDigits:3}):'',sl:d.sl,nk:gcn?d.sl:d.cap,thieu:!gcn&&thieu>0||txt.some(t=>t.includes('thiếu')),do_,txt:txt.join(' · ')||'—',ngoai:o.ngoai});
    if(!daMo.has(m)&&!duong.has(m)){daMo.add(m);for(const k of kids)di(k,m,cap+1,new Set([...duong,m]))}};
   for(const [m,o] of xep)if(o.dong.has(''))di(m,'',1,new Set());
