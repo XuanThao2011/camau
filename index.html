@@ -262,7 +262,7 @@ async function show(i){
  if(sua){await sua;if(cur!=i)return}
  let bomDC;if(meta.tabs[i].dc){try{bomDC=await load(meta.tabs.findIndex(t=>t.title=='Bom ban hành'))}catch(e){$('view').textContent='Không tải được Bom.';return}if(cur!=i)return}
  const time='Dữ liệu file lưu lúc '+meta.tabs[i].time;
- if(meta.tabs[i].dc)doiChieu(d,bomDC,time);else if(d.type=='report'){
+ if(meta.tabs[i].dc){let bc;try{bc=await load(meta.tabs.findIndex(t=>t.title=='BCSX'))}catch(e){}if(cur!=i)return;doiChieu(d,bomDC,time,bc)}else if(d.type=='report'){
   $('bar').textContent=time;
   $('view').innerHTML=d.blocks.map(card).join('');$('view').scrollTop=0;
  }else if(d.type=='cp')cp(d,time);else if(d.type=='dash')dash(d,time);else if(d.type=='move')move(d,time);else if(d.type=='files')await files(d,time);else table(d,time);
@@ -450,7 +450,10 @@ function ghepDC(td,bom){
   }
   return [...G.values()]}
 // các dòng của tab Đối chiếu (đã lọc theo tháng hiện tại)
-function dongDC(G){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0});
+// các cặp Dự án + Cụm chi tiết có dòng BCSX trong tháng (yyyymm); null = không đọc được
+function cumBC(bc,thang){const H=bc?.head?.map(chuan)||[],da=H.findIndex(h=>/^(tên )?dự án$/.test(h)),cum=H.findIndex(h=>/^(tên )?cụm chi tiết$/.test(h)),ng=H.indexOf('ngày');
+ return da<0||cum<0||ng<0?null:new Set(bc.rows.filter(r=>ngayKhoa(r[ng]).slice(0,6)==thang).map(r=>JSON.stringify([chuan(r[da]),chuan(r[cum])])))}
+function dongDC(G,bcsx){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0});
  let rows=[];
  // thứ tự theo Bom: vị trí dòng của mã (theo đúng mã cha); mã không ghép được Bom xếp cuối
  const vt=(o,c)=>o.vt?.get(c)??(o.vt?Math.min(...o.vt.values()):1e9),dau=g=>[...g.ma.values()].reduce((a,o)=>Math.min(a,vt(o,'')),1e9);
@@ -471,11 +474,10 @@ function dongDC(G){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0});
   for(const [m,o] of xep)if(!daIn.has(m))di(m,[...o.dong.keys()][0],1,new Set());
   // dòng chỉ có trong Bom lấy tên cụm theo nhóm
   for(const r of rows)if(r.g==g&&r.ngoai){const y=[...g.ma.values()].find(o=>!o.ngoai);r.loc=y.x.slice(0,3).map(String)}}
- // chỉ hiện các cụm (Dự án · Hạng mục · Cụm) có chi tiết chạy trong tháng hiện tại: khoảng Từ ngày - Đến ngày giao với tháng
-  const nay=new Date(),thang=nay.getFullYear()+'-'+String(nay.getMonth()+1).padStart(2,'0'),tenThang=thang.split('-').reverse().join('/');
-  const chay=new Set(rows.filter(r=>{const a=r.x[15]||r.x[16],b=r.x[16]||r.x[15];return !r.ngoai&&a&&String(a).slice(0,7)<=thang&&String(b).slice(0,7)>=thang}).map(r=>r.g));
-  const tatCa=rows;rows=rows.filter(r=>chay.has(r.g));
- return{rows,tatCa,tenThang}}
+ // bảng tháng chỉ hiện các cụm (Dự án + Cụm chi tiết) có báo cáo sản xuất (BCSX) trong tháng hiện tại
+  const nay=new Date(),thang=nay.getFullYear()+String(nay.getMonth()+1).padStart(2,'0'),tenThang=thang.slice(4)+'/'+thang.slice(0,4),chay=cumBC(bcsx,thang);
+  const tatCa=rows;rows=rows.filter(r=>chay?.has(JSON.stringify([chuan(r.loc[0]),chuan(r.loc[2])])));
+ return{rows,tatCa,tenThang,coBC:!!chay}}
 // mã đang Cảnh báo ở tab Đối chiếu, dùng cho nút Kiểm tra của Xưởng 2; null = không đọc được
 let X2_DC=null;
 async function docDC(){try{const tim=t=>meta.tabs.findIndex(x=>x.title==t),[td,bom]=await Promise.all([load(tim('Tiến độ sản xuất')),load(tim('Bom ban hành'))]);
@@ -490,11 +492,11 @@ async function docDC(){try{const tim=t=>meta.tabs.findIndex(x=>x.title==t),[td,b
    du.set(k,ok&&du.get(k)!==false);if(!ok&&den&&den<hom)tre.add(k)}
   const cb=dongDC(G).tatCa.filter(r=>r.do_).map(r=>({da:chuan(r.loc[0]),cum:chuan(r.loc[2]),ma:chuan(r.x[3]),txt:r.txt,goc:r.x[3],ten:r.x[4],sl:r.sl,noi:[r.loc[0],r.loc[2]].filter(Boolean).join(' · '),f:{'dự án':chuan(r.loc[0]),'hạng mục':chuan(r.loc[1]),'cụm chi tiết':chuan(r.loc[2])}}));
   return{cb,xong:[...cum].filter(x=>x[1]).map(x=>x[0]),nhapDu:[...du].filter(x=>x[1]).map(x=>x[0]),tre:[...tre]}}catch(e){return null}}
-function doiChieu(td,bom,time){
+function doiChieu(td,bom,time,bcsx){
  const G=ghepDC(td.rows.filter(x=>x[3]&&x[7]),bom);
  if(!G){$('bar').innerHTML=`<span>${time}</span>`;$('view').innerHTML='<div class="note">Bom ban hành thiếu một trong các cột: Dự án, Hạng mục, Cụm chi tiết, Mã chi tiết, Mã cha, SLYC.</div>';return}
  const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0}),dt=v=>String(v||'').split('-').reverse().join('/'),ten=['Dự án','Hạng mục','Cụm chi tiết'];
- const{rows,tatCa,tenThang}=dongDC(G);
+ const{rows,tatCa,tenThang,coBC}=dongDC(G,bcsx);
     $('bar').innerHTML=msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><select id="kieu"><option value="">Tất cả mã</option><option value="t">Chỉ mã còn thiếu</option></select><span>${time}</span><button type="button" id="cb" aria-pressed="false"></button>`;
  const sel=[...$('bar').querySelectorAll('details.ms')];msGan(sel);let page=0,loc=false;
  $('cb').onclick=()=>{loc=!loc;$('cb').setAttribute('aria-pressed',loc);page=0;draw()};
@@ -513,7 +515,7 @@ function doiChieu(td,bom,time){
     const o=[y.cap,x[3],x[4],n(y.sl),n(y.nk),n(y.sl-y.nk),x[9],x[8],x[13],x[14],dt(x[15]),dt(x[16]),y.sp,y.txt];
     const nk=y.nk>=y.sl?'du':y.nk>0?'do':'chua';
      return `<tr class="${y.do_?'canh':''}">`+o.map((v,j)=>j==13?oDC(y):j==4?`<td><span class="nk nk-${nk}">${esc(v)}</span></td>`:`<td${j==1?' class="ma"':j==3?' class="sl"':''}>${esc(v)}</td>`).join('')+'</tr>'}).join('');
-   $('view').innerHTML=`<section class="card"><h2>Đối chiếu theo cấp lắp ráp · ${loc?'Tất cả cảnh báo':'Tháng '+tenThang}: ${n(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button></h2><table class="dc"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${body}</table>${nguon.length?'':`<div class="note">${loc?'Không có cảnh báo nào.':`Không có dự án, cụm chi tiết nào chạy trong tháng ${tenThang}.`}</div>`}</section>`;
+   $('view').innerHTML=`<section class="card"><h2>Đối chiếu theo cấp lắp ráp · ${loc?'Tất cả cảnh báo':'Tháng '+tenThang}: ${n(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button></h2><table class="dc"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${body}</table>${nguon.length?'':`<div class="note">${loc?'Không có cảnh báo nào.':coBC?`BCSX tháng ${tenThang} chưa có dự án, cụm chi tiết nào khớp.`:'Chưa đọc được BCSX (cần cột Dự án, Cụm chi tiết, Ngày).'}</div>`}</section>`;
   $('view').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{page+=+b.dataset.p;draw()});
  }
  $('bar').querySelectorAll('input,select,details.ms').forEach(e=>e[e.id=='q'?'oninput':'onchange']=()=>{page=0;draw()});draw();
