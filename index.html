@@ -434,13 +434,16 @@ function doiChieu(td,bom,time){
   for(const [m,o] of g.ma)if(!daIn.has(m))di(m,[...o.dong.keys()][0],1,new Set());
   // dòng chỉ có trong Bom lấy tên cụm theo nhóm
   for(const r of rows)if(r.g==g&&r.ngoai){const y=[...g.ma.values()].find(o=>!o.ngoai);r.loc=y.x.slice(0,3).map(String)}}
- $('bar').innerHTML=msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><select id="kieu"><option value="">Tất cả mã</option><option value="t">Chỉ mã còn thiếu</option><option value="d">Chỉ cảnh báo đỏ</option></select><span>${time}</span>`;
- const sel=[...$('bar').querySelectorAll('details.ms')];msGan(sel);let page=0;
+ $('bar').innerHTML=msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><select id="kieu"><option value="">Tất cả mã</option><option value="t">Chỉ mã còn thiếu</option></select><span>${time}</span><button type="button" id="cb" aria-pressed="false">⚠ CẢNH BÁO (${rows.filter(y=>y.do_).length})</button>`;
+ const sel=[...$('bar').querySelectorAll('details.ms')];msGan(sel);let page=0,loc=false;
+ $('cb').onclick=()=>{loc=!loc;$('cb').setAttribute('aria-pressed',loc);page=0;draw()};
  const head=['STT','Mã chi tiết','Tên chi tiết','SLYC','Đã nhập kho','Còn lại','%Đã sản xuất','Công đoạn NK','Công đoạn phụ','Kho','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày','Đối chiếu'];
  function draw(){
   let r=msLoc(sel,rows.map(x=>Object.assign([...x.loc],{o:x})),e=>sel.indexOf(e),e=>ten[sel.indexOf(e)]).map(a=>a.o);
   const q=$('q').value.normalize('NFC').trim().toLowerCase(),k=$('kieu').value;
-  r=r.filter(y=>(!q||(y.x[3]+' '+y.x[4]).normalize('NFC').toLowerCase().includes(q))&&(k!='t'||y.thieu)&&(k!='d'||y.do_));
+  r=r.filter(y=>(!q||(y.x[3]+' '+y.x[4]).normalize('NFC').toLowerCase().includes(q))&&(k!='t'||y.thieu)&&(!loc||y.do_));
+  // số trên nút đếm theo bộ lọc Dự án, Hạng mục, Cụm đang chọn
+  const dem=msLoc(sel,rows.map(x=>Object.assign([...x.loc],{o:x})),e=>sel.indexOf(e),e=>ten[sel.indexOf(e)]).filter(a=>a.o.do_).length;$('cb').textContent=`⚠ CẢNH BÁO (${dem})`;
   const N=Math.max(1,Math.ceil(r.length/500));page=Math.min(Math.max(page,0),N-1);let truoc=null;
   const body=r.slice(page*500,page*500+500).map((y,i)=>{const x=y.x,h=y.g!==truoc?`<tr class="head"><td colspan="${head.length}">${esc(y.g.ten)}</td></tr>`:'';truoc=y.g;
    const o=[page*500+i+1,x[3],x[4],n(y.sl),n(y.nk),n(y.sl-y.nk),y.sl?(y.nk/y.sl*100).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'',x[9],x[11],x[12],x[8],x[13],x[14],dt(x[15]),dt(x[16]),(y.do_?'⚠ ':'')+y.txt];
@@ -1076,3 +1079,4 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
 .col span{font-size:11px}
 </style>
 <style>#view table tr.canh td{background:#fef1f0!important;color:#b42318}#view table.dc td:nth-child(2){text-align:left!important}</style>
+<style>.bar button#cb{order:9;margin-left:auto;border:2px solid #b42318;border-radius:999px;background:#fff;color:#b42318;font-weight:700!important}.bar button#cb[aria-pressed="true"]{background:#b42318;color:#fff}</style>
