@@ -156,6 +156,8 @@ function maText(d){if(!d.rows)return d;
 const QL=['KH CP','BC CP','VTTH - Kho','Giao Hàng'],GRP=['Quản lý','Sản xuất','Xưởng 2'];
 // Xưởng 2: dùng lại dữ liệu của hai tab gốc; báo cáo sản xuất chỉ lấy các routing dưới đây
 const X2_ROUTING=['Laser tấm','Đột S4P4','P4','Chấn B3'],chuan=v=>String(v??'').normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();
+// Chỉ tính mã bán thành phẩm: bỏ mã vật tư (bắt đầu bằng A) và phụ kiện (bắt đầu bằng 2)
+const laBTP=m=>!/^[a2]/i.test(String(m??'').trim());
 // Báo cáo sản xuất Xưởng 2: sắp xếp, tìm routing, thống kê mã
 const X2_NHOM={'ra phôi':['Đột S4P4','Laser tấm'],'chấn hoàn thiện':['P4','Chấn B3']};
 const ngayKhoa=v=>{const m=String(v??'').match(/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0'):String(v??'').replace(/\D/g,'').slice(0,8)||'99999999'};
@@ -181,7 +183,7 @@ function thongKeX2(rows,c,ma,sl,loc,q,nhom='',cda=-1,ccum=-1,chm=-1,cten=-1){if(
   const khop=r=>{const da=chuan(r[cda]),cum=chuan(r[ccum]),m=chuan(r[ma]);let k=khoa(da,cum,m);if(!ds.has(k))k=khoa(da,cum,m.split(/[ _(]/)[0]);if(chuan(r[chm])=='bù lỗi'&&!buBom.has(k))return khoa(da,cum,m)+'bù lỗi';return ds.has(k)?k:''};
   // dòng BCSX không có trong Bom (kể cả Bù lỗi mà Bom không có dòng Bù lỗi) vẫn lên bảng, SLYC để trống
   const buBom=new Set(bom.filter(b=>b.f['hạng mục']=='bù lỗi').map(khoaBom)),ngoai=new Map(),bu=new Set();
-  if(sl>=0)for(const r of rows){const j=CD.findIndex(a=>a.includes(chuan(r[c]))),m=chuan(r[ma]);if(j<0||!m)continue;
+  if(sl>=0)for(const r of rows){const j=CD.findIndex(a=>a.includes(chuan(r[c]))),m=chuan(r[ma]);if(j<0||!m||!laBTP(m))continue;
    const laBu=chuan(r[chm])=='bù lỗi';let k=khop(r);
    // Bù lỗi: SLYC = tổng SLSX ra phôi; cần chấn hay không thì xem Bom của cùng Dự án, Cụm, Mã
    if(laBu&&!buBom.has(k)){let x=ds.get(k);if(!x){bu.add(k);ds.set(k,x={ma:m,goc:r[ma],ten:r[cten]??'',noi:[r[cda],r[ccum],r[chm]].filter(Boolean).join(' · '),sl:0,cd:[0,0],
@@ -217,7 +219,7 @@ async function docBom(){try{const t=await load(meta.tabs.findIndex(t=>t.title=='
  const F=H.map((h,i)=>[tenCot(h),i]).filter(x=>['dự án','hạng mục','cụm chi tiết'].includes(x[0]));
  const tn=H.findIndex(h=>/^tên (chi tiết|ct)(?!\p{L})/u.test(h));
  const NOI=['dự án','cụm chi tiết'].map(t=>F.find(x=>x[0]==t)).filter(Boolean);
-  return d.rows.filter(r=>chuan(r[m])).map(r=>({noi:NOI.map(x=>r[x[1]]).filter(Boolean).join(' · '),goc:r[m],ten:tn<0?'':r[tn],ma:chuan(r[m]),chan:r[d.cd2]==CD2[0],sl:soVN(r[s]),f:Object.fromEntries(F.map(([h,i])=>[h,chuan(r[i])]))}))}catch(e){return null}}
+  return d.rows.filter(r=>chuan(r[m])&&laBTP(r[m])).map(r=>({noi:NOI.map(x=>r[x[1]]).filter(Boolean).join(' · '),goc:r[m],ten:tn<0?'':r[tn],ma:chuan(r[m]),chan:r[d.cd2]==CD2[0],sl:soVN(r[s]),f:Object.fromEntries(F.map(([h,i])=>[h,chuan(r[i])]))}))}catch(e){return null}}
 function themX2(){for(const ten of ['Bom ban hành','BCSX']){const i=meta.tabs.findIndex(t=>chuan(t.title)==chuan(ten));if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,x2:true})}}
 function locX2(d){const c=d.head.findIndex(h=>chuan(h)=='routing'),ok=X2_ROUTING.map(chuan);return{...d,rows:c<0?[]:d.rows.filter(r=>ok.includes(chuan(r[c])))}}
 const group=i=>meta.tabs[i].x2?2:QL.includes(meta.tabs[i].title)?0:1,rank=i=>group(i)?i:QL.indexOf(meta.tabs[i].title);
@@ -394,9 +396,9 @@ function ghepDC(td,bom){
  const khoa=(a,b,c)=>JSON.stringify([chuan(a),chuan(b),chuan(c)]),G=new Map();
  const nhom=(k,t)=>G.get(k)||G.set(k,{ten:t.filter(Boolean).join(' · '),ma:new Map()}).get(k);
  // gộp các dòng Tiến độ cùng Dự án, Hạng mục, Cụm, Mã
- for(const x of td){const g=nhom(khoa(x[0],x[1],x[2]),x.slice(0,3)),m=chuan(x[3]),o=g.ma.get(m);
+ for(const x of td){if(!laBTP(x[3]))continue;const g=nhom(khoa(x[0],x[1],x[2]),x.slice(0,3)),m=chuan(x[3]),o=g.ma.get(m);
   if(!o)g.ma.set(m,{x:[...x],cha:new Map(),con:[],bom:false});else{o.x[5]+=x[5];o.x[6]+=x[6];if(x[15]&&(!o.x[15]||x[15]<o.x[15]))o.x[15]=x[15];if(x[16]>o.x[16])o.x[16]=x[16]}}
- for(const [j,b] of bom.rows.entries()){const g=G.get(khoa(b[DA],b[HM],b[CU]));if(!g)continue;const m=chuan(b[M]),c=chuan(b[P]);if(!m)continue;
+ for(const [j,b] of bom.rows.entries()){const g=G.get(khoa(b[DA],b[HM],b[CU]));if(!g)continue;const m=chuan(b[M]),c=chuan(b[P]);if(!m||!laBTP(m))continue;
   let o=g.ma.get(m);if(!o){o={x:['','','',b[M],'',soVN(b[SL]),0,'','','','','','','','','',''],cha:new Map(),con:[],bom:false,ngoai:true};g.ma.set(m,o)}
   o.bom=true;const k=c==m?'':c;o.vt??=new Map();if(!o.vt.has(k))o.vt.set(k,j);o.cha.set(k,(o.cha.get(k)||0)+soVN(b[SL]))}
  for(const g of G.values()){
