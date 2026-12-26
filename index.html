@@ -396,9 +396,9 @@ function ghepDC(td,bom){
  // gộp các dòng Tiến độ cùng Dự án, Hạng mục, Cụm, Mã
  for(const x of td){const g=nhom(khoa(x[0],x[1],x[2]),x.slice(0,3)),m=chuan(x[3]),o=g.ma.get(m);
   if(!o)g.ma.set(m,{x:[...x],cha:new Map(),con:[],bom:false});else{o.x[5]+=x[5];o.x[6]+=x[6];if(x[15]&&(!o.x[15]||x[15]<o.x[15]))o.x[15]=x[15];if(x[16]>o.x[16])o.x[16]=x[16]}}
- for(const b of bom.rows){const g=G.get(khoa(b[DA],b[HM],b[CU]));if(!g)continue;const m=chuan(b[M]),c=chuan(b[P]);if(!m)continue;
+ for(const [j,b] of bom.rows.entries()){const g=G.get(khoa(b[DA],b[HM],b[CU]));if(!g)continue;const m=chuan(b[M]),c=chuan(b[P]);if(!m)continue;
   let o=g.ma.get(m);if(!o){o={x:['','','',b[M],'',soVN(b[SL]),0,'','','','','','','','','',''],cha:new Map(),con:[],bom:false,ngoai:true};g.ma.set(m,o)}
-  o.bom=true;const k=c==m?'':c;o.cha.set(k,(o.cha.get(k)||0)+soVN(b[SL]))}
+  o.bom=true;const k=c==m?'':c;o.vt??=new Map();if(!o.vt.has(k))o.vt.set(k,j);o.cha.set(k,(o.cha.get(k)||0)+soVN(b[SL]))}
  for(const g of G.values()){
   for(const [m,o] of g.ma){
    // mã cha không có trong cùng cụm thì coi là cấp trên cùng
@@ -421,17 +421,20 @@ function doiChieu(td,bom,time){
  if(!G){$('bar').innerHTML=`<span>${time}</span>`;$('view').innerHTML='<div class="note">Bom ban hành thiếu một trong các cột: Dự án, Hạng mục, Cụm chi tiết, Mã chi tiết, Mã cha, SLYC.</div>';return}
  const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0}),dt=v=>String(v||'').split('-').reverse().join('/'),ten=['Dự án','Hạng mục','Cụm chi tiết'];
  const rows=[];
- for(const g of G){const daMo=new Set(),daIn=new Set();
+ // thứ tự theo Bom: vị trí dòng của mã (theo đúng mã cha); mã không ghép được Bom xếp cuối
+ const vt=(o,c)=>o.vt?.get(c)??(o.vt?Math.min(...o.vt.values()):1e9),dau=g=>[...g.ma.values()].reduce((a,o)=>Math.min(a,vt(o,'')),1e9);
+ G.sort((a,b)=>dau(a)-dau(b));
+ for(const g of G){const daMo=new Set(),daIn=new Set(),xep=[...g.ma].sort((a,b)=>vt(a[1],'')-vt(b[1],''));
   const di=(m,c,cap,duong)=>{const o=g.ma.get(m),d=o.dong.get(c),x=o.x;daIn.add(m);
    const thieu=Math.max(0,d.sl-d.cap),hut=Math.max(0,d.daLam-d.cap),txt=[];let do_=hut>0;
    if(c)txt.push(`Mã cha ${g.ma.get(c).x[3]}: ${thieu?'thiếu '+n(thieu):'đủ'}`);
-   const kids=[...new Set(o.con)];
+   const kids=[...new Set(o.con)].sort((a,b)=>vt(g.ma.get(a),m)-vt(g.ma.get(b),m));
    if(kids.length){const t=kids.map(k=>{const q=g.ma.get(k),y=q.dong.get(m);if(y.daLam>y.cap)do_=true;return y.sl>y.cap?`${q.x[3]} thiếu ${n(y.sl-y.cap)}`:''}).filter(Boolean);txt.push(t.length?'Mã con '+t.join(', '):'Đủ mã con')}
    if(!o.bom)txt.push('Không ghép được Bom');
    rows.push({loc:x.slice(0,3).map(String),g,x,cap,sl:d.sl,nk:d.cap,thieu:thieu>0||txt.some(t=>t.includes('thiếu')),do_,txt:txt.join(' · ')||'—',ngoai:o.ngoai});
    if(!daMo.has(m)&&!duong.has(m)){daMo.add(m);for(const k of kids)di(k,m,cap+1,new Set([...duong,m]))}};
-  for(const [m,o] of g.ma)if(o.dong.has(''))di(m,'',1,new Set());
-  for(const [m,o] of g.ma)if(!daIn.has(m))di(m,[...o.dong.keys()][0],1,new Set());
+  for(const [m,o] of xep)if(o.dong.has(''))di(m,'',1,new Set());
+  for(const [m,o] of xep)if(!daIn.has(m))di(m,[...o.dong.keys()][0],1,new Set());
   // dòng chỉ có trong Bom lấy tên cụm theo nhóm
   for(const r of rows)if(r.g==g&&r.ngoai){const y=[...g.ma.values()].find(o=>!o.ngoai);r.loc=y.x.slice(0,3).map(String)}}
  $('bar').innerHTML=msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><select id="kieu"><option value="">Tất cả mã</option><option value="t">Chỉ mã còn thiếu</option></select><span>${time}</span><button type="button" id="cb" aria-pressed="false">⚠ CẢNH BÁO (${rows.filter(y=>y.do_).length})</button>`;
