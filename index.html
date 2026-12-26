@@ -631,6 +631,16 @@ function table(d,time){
  // tab Bom: kích thước, khối lượng lẻ 1 số; số lượng tròn đơn vị; canh phải
  if(meta.tabs[cur].title=='Bom ban hành')d.head.forEach((h,i)=>{const k=h.normalize('NFC').replace(/\s+/g,'').toLowerCase(),n=/^(dài|rộng|dày|khốilượng)/.test(k)?1:/^(slyc|sl\/1sp)/.test(k)?0:-1;if(k.startsWith('mãcha'))al[i]='center';if(n<0)return;al[i]='right';
   d.rows.forEach(r=>{const c=String(r[i]??'').trim(),x=typeof r[i]=='number'?r[i]:Number(c.includes(',')||/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(c)?c.replace(/\./g,'').replace(',','.'):c);if(c!==''&&!isNaN(x))r[i]=x.toLocaleString('vi',{minimumFractionDigits:n,maximumFractionDigits:n})})});
+ // tab Định mức: canh giữa các cột chữ; Định mức và Định mức 01 ca lấy 1 số lẻ
+ if(meta.tabs[cur].title=='Định mức')d={...d,rows:d.rows.map(r=>r.slice())};
+ if(meta.tabs[cur].title=='Định mức')d.head.forEach((h,i)=>{const k=chuan(h),so=/^định mức( 0?1 ?ca)?$/.test(k);
+  if(!so&&!/^(công đoạn|số người thực hiện|mã máy|tên máy|cập nhật)$/.test(k))return;al[i]='center';
+  if(so)d.rows.forEach(r=>{const c=String(r[i]??'').trim(),x=typeof r[i]=='number'?r[i]:Number(c.includes(',')||/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(c)?c.replace(/\./g,'').replace(',','.'):c);if(c!==''&&!isNaN(x))r[i]=x.toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})})});
+ // tab Định mức: tô riêng 3 cột số cho dễ xem (mỗi cột một màu)
+ if(meta.tabs[cur].title=='Định mức'){const MAU=[[/^định mức$/,'#1d4ed8','#e8f0fe'],[/^định mức 0?1 ?ca$/,'#047857','#e3f6ec'],[/^số người thực hiện$/,'#c2410c','#fff0e2']];
+  let st=$('dm-cot');if(!st){st=document.createElement('style');st.id='dm-cot';document.head.append(st)}
+  st.textContent=d.head.map((h,i)=>{const m=MAU.find(x=>x[0].test(chuan(h)));if(!m)return'';const c=`#view table.grid.dm tr>:nth-child(${i+1})`;
+   return `${c}{border-left:2px solid ${m[1]}!important;border-right:2px solid ${m[1]}!important}${c}:is(th){background:${m[1]}!important;color:#fff!important;font-size:13.5px!important;font-weight:800!important}${c}:is(td){background:${m[2]}!important;color:${m[1]}!important;font-size:16px!important;font-weight:800!important}`}).join('')}
  const KH=meta.tabs[cur].title=='KH CP',low=d.head.map(h=>h.normalize('NFC').trim().toLowerCase()),pb=low.indexOf('phân bổ');
  const val=v=>Number(String(v).replace(/\./g,'').replace(',','.'))||0;
  if(KH&&pb>=0)d.rows.forEach(r=>(r.raw=r.slice()).forEach((v,i)=>{if(i>pb&&String(v).trim()!=='')r[i]=Math.round(val(v)).toLocaleString('vi')}));
@@ -673,7 +683,7 @@ function table(d,time){
  function draw(){
   const n=Math.max(1,Math.ceil(rows.length/200));page=Math.min(Math.max(page,0),n-1);
   $('info').textContent=`${rows.length.toLocaleString('vi')} dòng · trang ${page+1}/${n}`;
-  $('view').innerHTML='<table class="grid'+(meta.tabs[cur].title=='Bom ban hành'?' bom':'')+'"><tr>'+d.head.map((h,i)=>`<th style="text-align:${al[i]}${nw[i]}">${esc(h)}</th>`).join('')+'</tr>'+rows.slice(page*200,page*200+200).map(r=>'<tr>'+r.map((v,i)=>i===cd2?oSua(r):`<td style="text-align:${al[i]}${nw[i]}">${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
+  $('view').innerHTML='<table class="grid'+(meta.tabs[cur].title=='Bom ban hành'?' bom':'')+(meta.tabs[cur].title=='Định mức'?' dm':'')+'"><tr>'+d.head.map((h,i)=>`<th style="text-align:${al[i]}${nw[i]}">${esc(h)}</th>`).join('')+'</tr>'+rows.slice(page*200,page*200+200).map(r=>'<tr>'+r.map((v,i)=>i===cd2?oSua(r):`<td style="text-align:${al[i]}${nw[i]}">${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
   if(KH){const tot=r=>r.some(v=>['KẾ HOẠCH','TỔNG CỘNG'].includes(String(v).trim().normalize('NFC').toUpperCase())),base=rows.every(tot)?rows:rows.filter(r=>!tot(r));
    // có dòng TỔNG CỘNG thì vẽ theo dòng đó, không có (đang lọc) thì cộng các dòng đang hiện
    const dc=[...rows].reverse().find(r=>r.some(v=>String(v).trim().normalize('NFC').toUpperCase()=='TỔNG CỘNG')),src=dc?[dc]:base,ct=low.indexOf('tổng cp');
