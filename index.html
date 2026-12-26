@@ -108,6 +108,7 @@ header #who{color:#fff}header #who span{color:#ffe08a!important}}
 @keyframes x2-day{from{--q:0}}
 .x2-vong strong{animation:x2-chop 1s ease-in-out infinite}
 @keyframes x2-chop{0%,100%{opacity:1;transform:scale(1.14);text-shadow:0 0 10px var(--c1),0 0 20px var(--c1)}50%{opacity:.35;transform:scale(1);text-shadow:none}}
+.bar button.dc-nut{background:#1e3a8a;color:#fff;border:0;border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer}
 /* vòng nhấp nháy, số % đứng yên; vòng cùng màu ô, số khác màu */
 .x2-vong.x2-vong{--c2:var(--k);--c1:color-mix(in srgb,var(--k) 60%,#fff);background:none;filter:none;isolation:isolate}
 .x2-vong::after{--q:inherit;content:'';position:absolute;inset:0;border-radius:50%;z-index:-2;background:conic-gradient(var(--c1),var(--c2) calc(var(--q)*1%),var(--nen) 0);animation:x2-nhay 1.2s ease-in-out infinite}
@@ -261,6 +262,23 @@ $('view').addEventListener('click',e=>{const r=e.target.closest('tr[data-k]');if
  const cuon=()=>[$('view'),r.closest('table').parentElement],vt=cuon().map(x=>x.scrollTop);
  X2_CHON=X2_CHON===r.dataset.k?null:r.dataset.k;VE_X2();
  const moi=[$('view'),$('view').querySelector('tr[data-k]')?.closest('table').parentElement];moi.forEach((x,i)=>{if(x)x.scrollTop=vt[i]})});
+// nút Đối chiếu ngay trong tab BCSX: hiện bảng của tab Đối chiếu tháng, mang theo Dự án, Hạng mục, Cụm và ô tìm đang chọn
+function nutDoiChieu(i,time){
+ const k=meta.tabs.findIndex(t=>t.dc);if(k<0||!allowed(k))return;
+ const b=document.createElement('button');b.type='button';b.className='dc-nut';b.textContent='⚠ Đối chiếu';$('bar').append(b);
+ b.onclick=async()=>{b.disabled=true;b.textContent='Đang tải…';
+  const tim=t=>meta.tabs.findIndex(x=>x.title==t);let td,bom,bc;
+  try{[td,bom,bc]=await Promise.all([load(k),load(tim('Bom ban hành')),load(i)])}catch(e){if(cur==i){b.disabled=false;b.textContent='⚠ Đối chiếu (chưa tải được, bấm thử lại)'}return}
+  if(cur!=i||!b.isConnected)return;
+  const LOC_BC={};oNho('[data-c]').forEach(e=>{LOC_BC[e.dataset.ten]=daChon(e)});
+  const q=$('q')?.value||'';
+  nhoLoc();veTab=null;VE_X2=null;
+  doiChieu(td,bom,time,bc);$('view').scrollTop=0;
+  ['dự án','hạng mục','cụm chi tiết'].forEach((t,j)=>{const e=oNho('details.ms')[j],v=LOC_BC[t];if(e&&v?.length){v.forEach(x=>e.chon.add(String(x)));e.dispatchEvent(new Event('change'))}});
+  if(q&&$('q')){$('q').value=q;$('q').dispatchEvent(new Event('input'))}
+  const ve=document.createElement('button');ve.type='button';ve.className='dc-nut';ve.textContent='← Về BCSX';ve.onclick=()=>show(i);$('bar').prepend(ve);
+ };
+}
 async function show(i){
  nhoLoc();veTab=null;X2_CHON=null;
  [...$('grp').children].forEach((x,g)=>x.className=first(g)===undefined?'khoa':group(i)==g?'on':'');
@@ -282,7 +300,7 @@ async function show(i){
  }else if(d.type=='cp')cp(d,time);else if(d.type=='dash')dash(d,time);else if(d.type=='move')move(d,time);else if(d.type=='files')await files(d,time);else table(d,time);
  if(cur!=i)return;
  traLoc(i);veTab=i;
- const z=document.createElement('button');z.textContent='↺ Đặt lại bộ lọc';z.onclick=()=>{delete NHO[i];veTab=null;SOS_LOC=false;CPKM='';show(i)};$('bar').append(z);nutCapNhat();
+ const z=document.createElement('button');z.textContent='↺ Đặt lại bộ lọc';z.onclick=()=>{delete NHO[i];veTab=null;SOS_LOC=false;CPKM='';show(i)};$('bar').append(z);nutCapNhat();if(meta.tabs[i].title=='BCSX'&&!meta.tabs[i].x2)nutDoiChieu(i,time);
 }
 // Bộ lọc chọn nhiều, liên kết với nhau (Dự án, Hạng mục, Cụm chi tiết)
 const msTao=()=>'<details class="ms"><summary></summary><div class="msbox"><input class="mstim" placeholder="Tìm trong danh sách…"><button type="button" class="msxoa">Bỏ chọn tất cả</button><div class="msds"></div></div></details>';
@@ -809,7 +827,7 @@ function table(d,time){
   let page=0,rows=d.rows;
  const nhieu=true;
  $('bar').innerHTML=f.map(c=>nhieu?msTao():`<select data-c="${c}"></select>`).join('')+(meta.tabs[cur].title=='BCSX'?'<span style="display:flex;flex:0 0 100%;flex-wrap:nowrap;gap:8px;min-width:0;font-size:13px"><label style="display:flex;align-items:center;gap:4px;white-space:nowrap;min-width:0;flex:0 1 230px">Từ ngày <input type="date" id="tu" style="flex:1;width:0;min-width:0;max-width:none;padding-left:6px;padding-right:2px;font-size:13px"></label><label style="display:flex;align-items:center;gap:4px;white-space:nowrap;min-width:0;flex:0 1 230px">Đến ngày <input type="date" id="den" style="flex:1;width:0;min-width:0;max-width:none;padding-left:6px;padding-right:2px;font-size:13px"></label></span>':'')+(KH?'':`<input id="q" placeholder="${['Bom ban hành','BCSX','Định mức'].includes(meta.tabs[cur].title)?'Gõ đúng mã chi tiết…':'Tìm mã, tên…'}">`)+(cgh>=0?`<input id="gh" list="dsgh" placeholder="Tìm theo GH…"><datalist id="dsgh">${[...new Set(d.rows.map(r=>String(r[cgh]??'').trim()))].filter(Boolean).sort().map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`:'')+(X2?'<input type="hidden" id="rt">'+Object.keys(X2_NHOM).map(k=>`<button type="button" class="nhom" data-n="${k}" aria-pressed="false">${k[0].toUpperCase()+k.slice(1)}</button>`).join(''):'')+'<button id="p">‹</button><span id="info"></span><button id="x">›</button><span>'+time+'</span>';
- const sel=[...$('bar').querySelectorAll('select,details.ms')];if(nhieu){sel.forEach((e,i)=>e.dataset.c=f[i]);msGan(sel)}
+ const sel=[...$('bar').querySelectorAll('select,details.ms')];if(nhieu){sel.forEach((e,i)=>{e.dataset.c=f[i];e.dataset.ten=tenCot(d.head[f[i]])});msGan(sel)}
  const daChon=e=>e.chon?[...e.chon]:e.value?[e.value]:[];
  function filter(){
   let r=d.rows;
