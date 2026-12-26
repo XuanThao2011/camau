@@ -537,18 +537,18 @@ function doiChieu(td,bom,time,bcsx){
    // ô Đối chiếu: chỉ có nội dung khi Cảnh báo
   const oDC=y=>y.do_?`<td class="o-dc dc-loi" title="${esc(y.txt)}"><div><b>⚠ Cảnh báo</b><p>${y.txt.split(' · ').map(t=>`<span class="t-loi">${esc(t)}</span>`).join('')}</p></div></td>`:'<td></td>';
   function draw(){
-   const nguon=loc?tatCa.filter(y=>y.do_):rows;
+   const nguon=loc?rows.filter(y=>y.do_):rows;
    let r=msLoc(sel,nguon.map(x=>Object.assign([...x.loc],{o:x})),e=>sel.indexOf(e),e=>ten[sel.indexOf(e)]).map(a=>a.o);
   const q=$('q').value.normalize('NFC').trim().toLowerCase(),k=$('kieu').value;
   r=r.filter(y=>(!q||(y.x[3]+' '+y.x[4]).normalize('NFC').toLowerCase().includes(q))&&(k!='t'||y.thieu));
   // số trên nút đếm theo bộ lọc Dự án, Hạng mục, Cụm đang chọn
-  const dem=tatCa.filter(y=>y.do_&&sel.every((e,i)=>!e.chon.size||e.chon.has(y.loc[i]))).length;$('cb').innerHTML=`<i aria-hidden="true">⚠</i>CẢNH BÁO<b>${dem}</b>`;$('cb').classList.toggle('yen',!dem);
+  const dem=rows.filter(y=>y.do_&&sel.every((e,i)=>!e.chon.size||e.chon.has(y.loc[i]))).length;$('cb').innerHTML=`<i aria-hidden="true">⚠</i>CẢNH BÁO<b>${dem}</b>`;$('cb').classList.toggle('yen',!dem);
   const N=Math.max(1,Math.ceil(r.length/500));page=Math.min(Math.max(page,0),N-1);
    const body=r.slice(page*500,page*500+500).map(y=>{const x=y.x;
     const o=[y.cap,x[3],x[4],n(y.sl),n(y.nk),n(y.sl-y.nk),x[9],x[8],x[13],x[14],dt(x[15]),dt(x[16]),y.sp,y.txt];
     const nk=y.nk>=y.sl?'du':y.nk>0?'do':'chua';
      return `<tr class="${y.do_?'canh':''}">`+o.map((v,j)=>j==13?oDC(y):j==4?`<td><span class="nk nk-${nk}">${esc(v)}</span></td>`:`<td${j==1?' class="ma"':j==3?' class="sl"':''}>${esc(v)}</td>`).join('')+'</tr>'}).join('');
-   $('view').innerHTML=`<section class="card"><h2>Đối chiếu theo cấp lắp ráp · ${loc?'Tất cả cảnh báo':'Tháng '+tenThang}: ${n(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button></h2><table class="dc"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${body}</table>${nguon.length?'':`<div class="note">${loc?'Không có cảnh báo nào.':coBC?`BCSX tháng ${tenThang} chưa có dự án, cụm chi tiết nào khớp.`:'Chưa đọc được BCSX (cần cột Dự án, Cụm chi tiết, Ngày).'}</div>`}</section>`;
+   $('view').innerHTML=`<section class="card"><h2>Đối chiếu theo cấp lắp ráp · ${loc?'Cảnh báo tháng ':'Tháng '}${tenThang}: ${n(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button></h2><table class="dc"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${body}</table>${nguon.length?'':`<div class="note">${loc&&coBC?`Không có cảnh báo nào trong tháng ${tenThang}.`:coBC?`BCSX tháng ${tenThang} chưa có dự án, cụm chi tiết nào khớp.`:'Chưa đọc được BCSX (cần cột Dự án, Cụm chi tiết, Ngày).'}</div>`}</section>`;
   $('view').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{page+=+b.dataset.p;draw()});
  }
  $('bar').querySelectorAll('input,select,details.ms').forEach(e=>e[e.id=='q'?'oninput':'onchange']=()=>{page=0;draw()});draw();
