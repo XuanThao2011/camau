@@ -282,7 +282,7 @@ function nutDoiChieu(i,time){
 async function show(i){
  nhoLoc();veTab=null;X2_CHON=null;
  [...$('grp').children].forEach((x,g)=>x.className=first(g)===undefined?'khoa':group(i)==g?'on':'');
- [...$('nav').children].forEach((x,j)=>x.hidden=group(j)!=group(i));
+ [...$('nav').children].forEach((x,j)=>x.hidden=group(j)!=group(i)||!!meta.tabs[j].dc);
  cur=i;[...$('nav').children].forEach((x,j)=>x.className=!allowed(j)||meta.tabs[j].title=='Khối lượng'?'khoa':i==j?'on':'');
  $('bar').innerHTML='';$('view').textContent='Đang tải…';
  const sua=laSX()?napSua():null;// đọc dữ liệu đã sửa song song với tải file
