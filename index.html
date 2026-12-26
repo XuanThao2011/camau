@@ -156,8 +156,8 @@ function maText(d){if(!d.rows)return d;
 const QL=['KH CP','BC CP','VTTH - Kho','Giao Hàng'],GRP=['Quản lý','Sản xuất','Xưởng 2'];
 // Xưởng 2: dùng lại dữ liệu của hai tab gốc; báo cáo sản xuất chỉ lấy các routing dưới đây
 const X2_ROUTING=['Laser tấm','Đột S4P4','P4','Chấn B3'],chuan=v=>String(v??'').normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();
-// Chỉ tính mã bán thành phẩm: bỏ mã vật tư (bắt đầu bằng A) và phụ kiện (bắt đầu bằng 2)
-const laBTP=m=>!/^[a2]/i.test(String(m??'').trim());
+// Chỉ tính mã bán thành phẩm: bỏ mã vật tư (bắt đầu bằng A) và phụ kiện (bắt đầu bằng 2, không có dấu gạch)
+const laBTP=m=>!/^(a|2[^-]*$)/i.test(String(m??'').trim());
 // Báo cáo sản xuất Xưởng 2: sắp xếp, tìm routing, thống kê mã
 const X2_NHOM={'ra phôi':['Đột S4P4','Laser tấm'],'chấn hoàn thiện':['P4','Chấn B3']};
 const ngayKhoa=v=>{const m=String(v??'').match(/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0'):String(v??'').replace(/\D/g,'').slice(0,8)||'99999999'};
@@ -389,35 +389,49 @@ function cpMonth(d,m){
 }
 // Tab Đối chiếu: số liệu của Tiến độ sản xuất xếp theo mã cha - mã con trong Bom
 function themDC(){const i=meta.tabs.findIndex(t=>t.title=='Tiến độ sản xuất');if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,dc:true})}
+// Mã gia công ngoài (GCN): nhóm số thứ ba bắt đầu bằng 4 hoặc 5, ví dụ 20207-001-4001-1; vẫn hiện trên bảng, không cảnh báo và được coi như đã đủ khi đối chiếu mã con cấp dưới
+const laGCN=m=>/^[^-]+-[^-]+-[45]/.test(String(m??'').trim());
 function ghepDC(td,bom){
  const H=bom.head.map(chuan),tim=re=>H.findIndex(h=>re.test(h));
- const M=tim(/^mã (số )?(chi tiết|ct)(?!\p{L})/u),P=tim(/^mã (số )?(.* )?cha(?!\p{L})/u),DA=tim(/^(tên )?dự án$/),HM=tim(/^hạng mục$/),CU=tim(/^(tên )?cụm chi tiết$/),SL=tim(/^slyc/);
+ const M=tim(/^mã (số )?(chi tiết|ct)(?!\p{L})/u),P=tim(/^mã (số )?(.* )?cha(?!\p{L})/u),DA=tim(/^(tên )?dự án$/),HM=tim(/^hạng mục$/),CU=tim(/^(tên )?cụm chi tiết$/),SL=tim(/^slyc/),CAP=tim(/^cấp( lắp ráp)?$/),GH=tim(/^gh$/),Q=tim(/^sl ?\/ ?1 ?sp/);
  if([M,P,DA,HM,CU,SL].includes(-1))return null;
  const khoa=(a,b,c)=>JSON.stringify([chuan(a),chuan(b),chuan(c)]),G=new Map();
  const nhom=(k,t)=>G.get(k)||G.set(k,{ten:t.filter(Boolean).join(' · '),ma:new Map()}).get(k);
  // gộp các dòng Tiến độ cùng Dự án, Hạng mục, Cụm, Mã
  for(const x of td){if(!laBTP(x[3]))continue;const g=nhom(khoa(x[0],x[1],x[2]),x.slice(0,3)),m=chuan(x[3]),o=g.ma.get(m);
-  if(!o)g.ma.set(m,{x:[...x],cha:new Map(),con:[],bom:false});else{o.x[5]+=x[5];o.x[6]+=x[6];if(x[15]&&(!o.x[15]||x[15]<o.x[15]))o.x[15]=x[15];if(x[16]>o.x[16])o.x[16]=x[16]}}
+  if(!o)g.ma.set(m,{x:[...x],cha:new Map(),con:[],bom:false});else{o.x[5]+=x[5];o.x[6]+=x[6];for(const i of [8,9,11,12,13,14]){const v=String(x[i]??''),cu=String(o.x[i]??'');if(v&&!cu.split(' | ').includes(v))o.x[i]=cu?cu+' | '+v:v}if(x[15]&&(!o.x[15]||x[15]<o.x[15]))o.x[15]=x[15];if(x[16]>o.x[16])o.x[16]=x[16]}}
  for(const [j,b] of bom.rows.entries()){const g=G.get(khoa(b[DA],b[HM],b[CU]));if(!g)continue;const m=chuan(b[M]),c=chuan(b[P]);if(!m||!laBTP(m))continue;
   let o=g.ma.get(m);if(!o){o={x:['','','',b[M],'',soVN(b[SL]),0,'','','','','','','','','',''],cha:new Map(),con:[],bom:false,ngoai:true};g.ma.set(m,o)}
-  o.bom=true;const k=c==m?'':c;o.vt??=new Map();if(!o.vt.has(k))o.vt.set(k,j);o.cha.set(k,(o.cha.get(k)||0)+soVN(b[SL]))}
+  o.bom=true;if(GH>=0)o.gh||=b[GH];const k=c==m?'':c;if(Q>=0){o.q??=new Map();o.q.set(k,(o.q.get(k)||0)+soVN(b[Q]))}if(CAP>=0){o.capBom??=new Map();if(!o.capBom.has(k))o.capBom.set(k,b[CAP])}o.vt??=new Map();if(!o.vt.has(k))o.vt.set(k,j);o.cha.set(k,(o.cha.get(k)||0)+soVN(b[SL]))}
  for(const g of G.values()){
   for(const [m,o] of g.ma){
    // mã cha không có trong cùng cụm thì coi là cấp trên cùng
    const ds=new Map();for(const [c,v] of o.cha){const k=g.ma.has(c)?c:'';ds.set(k,(ds.get(k)||0)+v)}
-   if(!ds.size)ds.set('',o.x[5]);
+   if(o.ngoai)o.x[5]=[...ds.values()].reduce((a,b)=>a+b,0);
+    if(!ds.size)ds.set('',o.x[5]);
    const tong=[...ds.values()].reduce((a,b)=>a+b,0),ngayCha=c=>c&&g.ma.get(c).x[15]||(c?'9998':'9999');
    const line=[...ds].sort((a,b)=>ngayCha(a[0]).localeCompare(ngayCha(b[0])));
-   let du=o.x[5];o.dong=new Map(line.map(([c,v],i)=>{const sl=i==line.length-1?du:Math.min(du,Math.round(tong?o.x[5]*v/tong:0));du-=sl;
-     const cha=c&&g.ma.get(c),daLam=cha&&cha.x[5]?Math.round(sl*Math.min(1,cha.x[6]/cha.x[5])):0;return[c,{sl,daLam,cap:0}]}));
-   // cấp mã con: phần cha đã làm trước (cha có ngày sớm hơn được trước), còn dư mới cấp tiếp
-   let kho=o.x[6];const L=[...o.dong.values()];
-   for(const d of L){d.cap=Math.min(kho,d.daLam);kho-=d.cap}
-   for(const d of L){const t=Math.min(kho,d.sl-d.cap);d.cap+=t;kho-=t}
-   if(kho>0)L[L.length-1].cap+=kho;
-   for(const c of o.dong.keys())if(c)g.ma.get(c).con.push(m)}
- }
- return [...G.values()]}
+   let du=o.x[5];o.dong=new Map(line.map(([c,v],i)=>{const sl=i==line.length-1?du:Math.min(du,Math.round(tong?o.x[5]*v/tong:0));du-=sl;return[c,{sl,daLam:0,cap:0}]}));
+    // SL/1SP theo từng mã cha (mã cha không có trong cụm thì gộp vào cấp trên cùng)
+    o.q1=new Map();for(const [c,v] of o.q||[]){const k=g.ma.has(c)?c:'';o.q1.set(k,(o.q1.get(k)||0)+v)}
+   }
+   // Đối chiếu từ mã cha xuống: mã cha đủ bao nhiêu thì mã con phải đủ bấy nhiêu theo tỷ lệ SL/1SP
+   const nho=new Map(),daDu=m=>{if(nho.has(m))return nho.get(m);const o=g.ma.get(m);nho.set(m,o.x[6]);
+    let can=0;for(const [c,d] of o.dong){
+     if(c){const cha=g.ma.get(c),n=daDu(c),qc=o.q1.get(c),qp=[...cha.q1.values()].reduce((a,b)=>a+b,0);
+      d.daLam=!cha.x[5]||n<=0?0:n>=cha.x[5]?d.sl:Math.min(d.sl,Math.ceil((qc&&qp?n*qc/qp:d.sl*n/cha.x[5])-1e-6))}
+     can+=d.daLam}
+    // mã GCN coi như đủ; mã mà cấp trên đã đủ thì phần tương ứng cũng phải đủ
+    const v=laGCN(m)?o.x[5]:Math.max(o.x[6],can);nho.set(m,v);return v};
+   for(const m of g.ma.keys())daDu(m);
+   for(const [m,o] of g.ma){
+    let kho=o.x[6];const L=[...o.dong.values()];
+    for(const d of L){d.cap=Math.min(kho,d.daLam);kho-=d.cap}
+    for(const d of L){const t=Math.min(kho,d.sl-d.cap);d.cap+=t;kho-=t}
+    if(kho>0)L[L.length-1].cap+=kho;
+    for(const c of o.dong.keys())if(c)g.ma.get(c).con.push(m)}
+  }
+  return [...G.values()]}
 function doiChieu(td,bom,time){
  const G=ghepDC(td.rows.filter(x=>x[3]&&x[7]),bom);
  if(!G){$('bar').innerHTML=`<span>${time}</span>`;$('view').innerHTML='<div class="note">Bom ban hành thiếu một trong các cột: Dự án, Hạng mục, Cụm chi tiết, Mã chi tiết, Mã cha, SLYC.</div>';return}
@@ -429,11 +443,12 @@ function doiChieu(td,bom,time){
  for(const g of G){const daMo=new Set(),daIn=new Set(),xep=[...g.ma].sort((a,b)=>vt(a[1],'')-vt(b[1],''));
   const di=(m,c,cap,duong)=>{const o=g.ma.get(m),d=o.dong.get(c),x=o.x;daIn.add(m);
    const thieu=Math.max(0,d.sl-d.cap),hut=Math.max(0,d.daLam-d.cap),txt=[];let do_=hut>0;
-   if(c)txt.push(`Mã cha ${g.ma.get(c).x[3]}: ${thieu?'thiếu '+n(thieu):'đủ'}`);
+   if(c){const t=`Mã cha ${g.ma.get(c).x[3]}${laGCN(c)?' (GCN)':''}`;txt.push(!d.daLam?t+' chưa nhập kho':hut?`${t} cần ${n(d.daLam)}, thiếu ${n(hut)}`:'Đủ theo '+t.replace('Mã','mã'))}
    const kids=[...new Set(o.con)].sort((a,b)=>vt(g.ma.get(a),m)-vt(g.ma.get(b),m));
-   if(kids.length){const t=kids.map(k=>{const q=g.ma.get(k),y=q.dong.get(m);if(y.daLam>y.cap)do_=true;return y.sl>y.cap?`${q.x[3]} thiếu ${n(y.sl-y.cap)}`:''}).filter(Boolean);txt.push(t.length?'Mã con '+t.join(', '):'Đủ mã con')}
+   if(kids.some(k=>!laGCN(k))){const t=kids.filter(k=>!laGCN(k)).map(k=>{const q=g.ma.get(k),y=q.dong.get(m);if(y.daLam>y.cap)do_=true;return y.daLam>y.cap?`${q.x[3]} thiếu ${n(y.daLam-y.cap)}`:''}).filter(Boolean);if(t.length)txt.push('Mã con '+t.join(', '));else if(kids.some(k=>!laGCN(k)&&g.ma.get(k).dong.get(m).daLam))txt.push('Đủ mã con')}
    if(!o.bom)txt.push('Không ghép được Bom');
-   rows.push({loc:x.slice(0,3).map(String),g,x,cap,sl:d.sl,nk:d.cap,thieu:thieu>0||txt.some(t=>t.includes('thiếu')),do_,txt:txt.join(' · ')||'—',ngoai:o.ngoai});
+    const gcn=laGCN(m);if(gcn){do_=false;txt.length=0;txt.push('GCN - coi như đủ')}
+   rows.push({loc:x.slice(0,3).map(String),g,x,cap:o.capBom?.get(c)??cap-1,gh:o.gh||(cap==1&&kids.length?'GH':''),sp:o.q1.get(c)?o.q1.get(c).toLocaleString('vi',{maximumFractionDigits:3}):'',sl:d.sl,nk:gcn?d.sl:d.cap,thieu:!gcn&&thieu>0||txt.some(t=>t.includes('thiếu')),do_,txt:txt.join(' · ')||'—',ngoai:o.ngoai});
    if(!daMo.has(m)&&!duong.has(m)){daMo.add(m);for(const k of kids)di(k,m,cap+1,new Set([...duong,m]))}};
   for(const [m,o] of xep)if(o.dong.has(''))di(m,'',1,new Set());
   for(const [m,o] of xep)if(!daIn.has(m))di(m,[...o.dong.keys()][0],1,new Set());
@@ -442,18 +457,18 @@ function doiChieu(td,bom,time){
  $('bar').innerHTML=msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><select id="kieu"><option value="">Tất cả mã</option><option value="t">Chỉ mã còn thiếu</option></select><span>${time}</span><button type="button" id="cb" aria-pressed="false">⚠ CẢNH BÁO (${rows.filter(y=>y.do_).length})</button>`;
  const sel=[...$('bar').querySelectorAll('details.ms')];msGan(sel);let page=0,loc=false;
  $('cb').onclick=()=>{loc=!loc;$('cb').setAttribute('aria-pressed',loc);page=0;draw()};
- const head=['STT','Mã chi tiết','Tên chi tiết','SLYC','Đã nhập kho','Còn lại','%Đã sản xuất','Công đoạn NK','Công đoạn phụ','Kho','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày','Đối chiếu'];
+ const head=['CẤP<br>LẮP<br>RÁP','GH','MÃ CHI TIẾT','TÊN CHI TIẾT','SLYC','Đã<br>nhập<br>kho','Còn lại','Công<br>đoạn NK','Công đoạn phụ','Kho','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày','SL/1SP','Đối chiếu'];
  function draw(){
   let r=msLoc(sel,rows.map(x=>Object.assign([...x.loc],{o:x})),e=>sel.indexOf(e),e=>ten[sel.indexOf(e)]).map(a=>a.o);
   const q=$('q').value.normalize('NFC').trim().toLowerCase(),k=$('kieu').value;
   r=r.filter(y=>(!q||(y.x[3]+' '+y.x[4]).normalize('NFC').toLowerCase().includes(q))&&(k!='t'||y.thieu)&&(!loc||y.do_));
   // số trên nút đếm theo bộ lọc Dự án, Hạng mục, Cụm đang chọn
   const dem=msLoc(sel,rows.map(x=>Object.assign([...x.loc],{o:x})),e=>sel.indexOf(e),e=>ten[sel.indexOf(e)]).filter(a=>a.o.do_).length;$('cb').textContent=`⚠ CẢNH BÁO (${dem})`;
-  const N=Math.max(1,Math.ceil(r.length/500));page=Math.min(Math.max(page,0),N-1);let truoc=null;
-  const body=r.slice(page*500,page*500+500).map((y,i)=>{const x=y.x,h=y.g!==truoc?`<tr class="head"><td colspan="${head.length}">${esc(y.g.ten)}</td></tr>`:'';truoc=y.g;
-   const o=[page*500+i+1,x[3],x[4],n(y.sl),n(y.nk),n(y.sl-y.nk),y.sl?(y.nk/y.sl*100).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'',x[9],x[11],x[12],x[8],x[13],x[14],dt(x[15]),dt(x[16]),(y.do_?'⚠ ':'')+y.txt];
-   return h+`<tr class="${y.do_?'canh':''}">`+o.map((v,j)=>j==1?`<td style="white-space:nowrap;max-width:none;padding-left:${12+(y.cap-1)*22}px">${y.cap>1?'└ ':''}${esc(v)}</td>`:`<td${j>2&&j<7?' class="n"':j==2?' style="min-width:220px"':j==15?' style="min-width:260px"':''}>${esc(v)}</td>`).join('')+'</tr>'}).join('');
-  $('view').innerHTML=`<section class="card"><h2>Đối chiếu theo cấp lắp ráp: ${n(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button></h2><table class="dc"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${body}</table></section>`;
+  const N=Math.max(1,Math.ceil(r.length/500));page=Math.min(Math.max(page,0),N-1);
+   const body=r.slice(page*500,page*500+500).map(y=>{const x=y.x;
+    const o=[y.cap,y.gh,x[3],x[4],n(y.sl),n(y.nk),n(y.sl-y.nk),x[9],x[11],x[12],x[8],x[13],x[14],dt(x[15]),dt(x[16]),y.sp,(y.do_?'⚠ ':'')+y.txt];
+    return `<tr class="${y.do_?'canh':''}">`+o.map((v,j)=>j==16?`<td title="${esc(v)}"><div style="width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v)}</div></td>`:`<td${j==2?' class="ma"':j==4?' class="sl"':''}>${esc(v)}</td>`).join('')+'</tr>'}).join('');
+   $('view').innerHTML=`<section class="card"><h2>Đối chiếu theo cấp lắp ráp: ${n(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button></h2><table class="dc"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${body}</table></section>`;
   $('view').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{page+=+b.dataset.p;draw()});
  }
  $('bar').querySelectorAll('input,select,details.ms').forEach(e=>e[e.id=='q'?'oninput':'onchange']=()=>{page=0;draw()});draw();
@@ -1083,5 +1098,5 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
 #view tr.total td.sl,#view tr.total td.ma,#view tr.total td.tien,#view tr.total td.tt,#view tr.total td.mid{color:#fff}
 .col span{font-size:11px}
 </style>
-<style>#view table tr.canh td{background:#fef1f0!important;color:#b42318}#view table.dc td:nth-child(2){text-align:left!important}</style>
+<style>#view table tr.canh td{background:#fef1f0!important;color:#b42318}#view table.dc th{text-align:center!important;vertical-align:middle;line-height:1.3;white-space:nowrap}#view table.dc td{text-align:center!important}#view table.dc tr td:nth-child(3),#view table.dc tr td:nth-child(4){white-space:nowrap;max-width:none}#view table.dc tr td:nth-child(4),#view table.dc tr td:nth-child(17){text-align:left!important}#view table.dc tr td:nth-child(n+5):nth-child(-n+7){text-align:right!important}</style>
 <style>.bar button#cb{order:9;margin-left:auto;border:2px solid #b42318;border-radius:999px;background:#fff;color:#b42318;font-weight:700!important}.bar button#cb[aria-pressed="true"]{background:#b42318;color:#fff}</style>
