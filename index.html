@@ -109,6 +109,7 @@ header #who{color:#fff}header #who span{color:#ffe08a!important}}
 .x2-vong strong{animation:x2-chop 1s ease-in-out infinite}
 @keyframes x2-chop{0%,100%{opacity:1;transform:scale(1.14);text-shadow:0 0 10px var(--c1),0 0 20px var(--c1)}50%{opacity:.35;transform:scale(1);text-shadow:none}}
 .bar button.dc-nut{background:#1e3a8a;color:#fff;border:0;border-radius:999px;padding:9px 18px;font-weight:700;cursor:pointer}
+#nav button[data-an]{display:none!important}
 /* vòng nhấp nháy, số % đứng yên; vòng cùng màu ô, số khác màu */
 .x2-vong.x2-vong{--c2:var(--k);--c1:color-mix(in srgb,var(--k) 60%,#fff);background:none;filter:none;isolation:isolate}
 .x2-vong::after{--q:inherit;content:'';position:absolute;inset:0;border-radius:50%;z-index:-2;background:conic-gradient(var(--c1),var(--c2) calc(var(--q)*1%),var(--nen) 0);animation:x2-nhay 1.2s ease-in-out infinite}
@@ -919,7 +920,7 @@ $('today').textContent=new Date().toLocaleDateString('en-GB');
  if(meta.enc){let r;try{r=JSON.parse(sessionStorage.getItem('dn2'))}catch(e){}
   if(!r){r=await login();try{sessionStorage.setItem('dn2',JSON.stringify(r))}catch(e){}}
   for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;SUA=r.sua||null;$('out').hidden=false}
- themX2();themDC();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.dc?'Đối chiếu tháng':t.x2&&t.title=='BCSX'?'Báo cáo tiến độ':t.x2&&t.title=='Bom ban hành'?'Bom sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';$('nav').append(b)});
+ themX2();themDC();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.dc?'Đối chiếu tháng':t.x2&&t.title=='BCSX'?'Báo cáo tiến độ':t.x2&&t.title=='Bom ban hành'?'Bom sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';if(t.dc)b.dataset.an='1';$('nav').append(b)});
  GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1));
   // tải sẵn hai file nặng ở nền để mở tab Bom, BCSX nhanh hơn
   for(const n of ['Bom ban hành','BCSX']){const i=meta.tabs.findIndex(t=>t.title==n);if(i>=0&&allowed(i))await load(i).catch(()=>{})}})().catch(()=>{$('view').textContent='Không tải được web. Hãy kiểm tra mạng rồi tải lại trang.'});
