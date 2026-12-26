@@ -452,14 +452,15 @@ function dongDC(G){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0});
  G.sort((a,b)=>dau(a)-dau(b));
  for(const g of G){const daMo=new Set(),daIn=new Set(),xep=[...g.ma].sort((a,b)=>vt(a[1],'')-vt(b[1],''));
   const di=(m,c,cap,duong)=>{const o=g.ma.get(m),d=o.dong.get(c),x=o.x;daIn.add(m);
-   const thieu=Math.max(0,d.sl-d.cap),hut=Math.max(0,d.daLam-d.cap),txt=[];let do_=hut>0;
-   if(c){const t=`Mã cha ${g.ma.get(c).x[3]}${g.ma.get(c).du?` (${g.ma.get(c).du}, coi như đủ)`:''}`;txt.push(!d.daLam?t+' chưa nhập kho':hut?`${t} cần ${n(d.daLam)}, thiếu ${n(hut)}`:'Đủ theo '+t.replace('Mã','mã'))}
+   const thieu=Math.max(0,d.sl-d.cap),txt=[],gcn=!!o.du;
+   // chỉ cảnh báo khi mã cha đã đủ mà mã con còn thiếu; các trường hợp khác để trống
+   const daDuSL=q=>!!q.du||q.x[5]>0&&q.x[6]>=q.x[5];
    const kids=[...new Set(o.con)].sort((a,b)=>vt(g.ma.get(a),m)-vt(g.ma.get(b),m));
-   if(kids.some(k=>!g.ma.get(k).du)){const t=kids.filter(k=>!g.ma.get(k).du).map(k=>{const q=g.ma.get(k),y=q.dong.get(m);if(y.daLam>y.cap)do_=true;return y.daLam>y.cap?`${q.x[3]} thiếu ${n(y.daLam-y.cap)}`:''}).filter(Boolean);if(t.length)txt.push('Mã con '+t.join(', '));else if(kids.some(k=>!g.ma.get(k).du&&g.ma.get(k).dong.get(m).daLam))txt.push('Đủ mã con')}
-   if(!o.bom)txt.push('Không ghép được Bom');
-    if(o.ngoai)txt.push(o.muon?'Thông tin lấy từ hạng mục/cụm khác':'Không có trong Tiến độ');
-    const gcn=!!o.du;if(gcn){do_=false;txt.length=0;txt.push(`${o.du} - coi như đủ`);if(o.ngoai)txt.push(o.muon?'Thông tin lấy từ hạng mục/cụm khác':'Không có trong Tiến độ')}
-   rows.push({loc:x.slice(0,3).map(String),g,x,cap:o.capBom?.get(c)??cap-1,gh:o.gh||(cap==1&&kids.length?'GH':''),sp:o.q1.get(c)?o.q1.get(c).toLocaleString('vi',{maximumFractionDigits:3}):'',sl:d.sl,nk:gcn?d.sl:d.cap,thieu:!gcn&&thieu>0||txt.some(t=>t.includes('thiếu')),do_,txt:txt.join(' · ')||'—',ngoai:o.ngoai,gcn});
+   if(!gcn){
+    if(c&&thieu>0&&daDuSL(g.ma.get(c)))txt.push(`Mã cha ${g.ma.get(c).x[3]} đã đủ, mã này thiếu ${n(thieu)}`);
+    if(daDuSL(o)){const t=kids.map(k=>{const q=g.ma.get(k),y=q.dong.get(m),h=y.sl-y.cap;return!q.du&&h>0?`${q.x[3]} thiếu ${n(h)}`:''}).filter(Boolean);if(t.length)txt.push('Mã con '+t.join(', '))}}
+   const do_=txt.length>0;
+   rows.push({loc:x.slice(0,3).map(String),g,x,cap:o.capBom?.get(c)??cap-1,gh:o.gh||(cap==1&&kids.length?'GH':''),sp:o.q1.get(c)?o.q1.get(c).toLocaleString('vi',{maximumFractionDigits:3}):'',sl:d.sl,nk:gcn?d.sl:d.cap,thieu:!gcn&&thieu>0||do_,do_,txt:txt.join(' · '),ngoai:o.ngoai,gcn});
    if(!daMo.has(m)&&!duong.has(m)){daMo.add(m);for(const k of kids)di(k,m,cap+1,new Set([...duong,m]))}};
   for(const [m,o] of xep)if(o.dong.has(''))di(m,'',1,new Set());
   for(const [m,o] of xep)if(!daIn.has(m))di(m,[...o.dong.keys()][0],1,new Set());
@@ -484,10 +485,8 @@ function doiChieu(td,bom,time){
  const sel=[...$('bar').querySelectorAll('details.ms')];msGan(sel);let page=0,loc=false;
  $('cb').onclick=()=>{loc=!loc;$('cb').setAttribute('aria-pressed',loc);page=0;draw()};
  const head=['CẤP<br>LẮP<br>RÁP','MÃ CHI TIẾT','TÊN CHI TIẾT','SLYC','Đã<br>nhập<br>kho','Còn lại','Công<br>đoạn NK','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày','SL/1SP','Đối chiếu'];
-   // ô Đối chiếu: nhãn trạng thái + từng ý giải thích được tô màu theo nội dung
-  const oDC=y=>{const[k,nhan]=y.do_?['loi','⚠ Cảnh báo']:y.thieu?['cho','◔ Chưa đủ']:y.gcn?['gcn','◆ Coi như đủ']:['du','✓ Đủ'];
-   const y2=y.txt=='—'?'':y.txt.split(' · ').map(t=>`<span class="${t.includes('thiếu')?'t-loi':t.includes('chưa nhập')?'t-cho':/^Đủ|coi như đủ$/.test(t)?'t-du':''}">${esc(t)}</span>`).join('');
-   return `<td class="o-dc dc-${k}" title="${esc(y.txt)}"><div><b>${nhan}</b><p>${y2}</p></div></td>`};
+   // ô Đối chiếu: chỉ có nội dung khi Cảnh báo
+  const oDC=y=>y.do_?`<td class="o-dc dc-loi" title="${esc(y.txt)}"><div><b>⚠ Cảnh báo</b><p>${y.txt.split(' · ').map(t=>`<span class="t-loi">${esc(t)}</span>`).join('')}</p></div></td>`:'<td></td>';
   function draw(){
    const nguon=loc?tatCa.filter(y=>y.do_):rows;
    let r=msLoc(sel,nguon.map(x=>Object.assign([...x.loc],{o:x})),e=>sel.indexOf(e),e=>ten[sel.indexOf(e)]).map(a=>a.o);
