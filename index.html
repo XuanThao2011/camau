@@ -506,7 +506,7 @@ function dongDC(G,bcsx){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:
    if(!gcn){
     // mã cha là GCN thì xét tiếp mã lớn hơn nó: chỉ cảnh báo khi mã đó đã đủ
     const tren=(p,qua)=>{if(!p||qua.has(p))return null;qua.add(p);const q=g.ma.get(p);if(!laGCN(p))return daDuSL(q)?q:null;for(const k of q.dong.keys()){const t=tren(k,qua);if(t)return t}return null};
-    const cha=thieu>0?tren(c,new Set()):null;if(cha)txt.push(`Mã cha ${cha.x[3]} đã đủ, mã này thiếu ${n(thieu)}`);}
+    const cha=thieu>0?tren(c,new Set()):null;if(cha)txt.push(`Mã ${cha.x[3]} đã NK: ${n(cha.x[6])}\n→ Thiếu: ${n(thieu)}`);}
    const do_=txt.length>0;
    rows.push({c,co:do_,loc:x.slice(0,3).map(String),g,x,cap:o.capBom?.get(c)??cap-1,gh:o.gh||(cap==1&&kids.length?'GH':''),sp:o.q1.get(c)?o.q1.get(c).toLocaleString('vi',{maximumFractionDigits:3}):'',sl:d.sl,nk:gcn?d.sl:d.cap,thieu:!gcn&&thieu>0||do_,do_,txt:txt.join(' · '),ngoai:o.ngoai,gcn});
    if(!daMo.has(m)&&!duong.has(m)){daMo.add(m);for(const k of kids)di(k,m,cap+1,new Set([...duong,m]))}};
@@ -555,7 +555,7 @@ function doiChieu(td,bom,time,bcsx){
  $('cb').onclick=()=>{loc=!loc;if(loc&&$('kieu').value=='b')$('kieu').value='';$('cb').setAttribute('aria-pressed',loc);page=0;draw()};
  const head=['CẤP<br>LẮP<br>RÁP','MÃ CHI TIẾT','TÊN CHI TIẾT','SLYC','Đã<br>nhập<br>kho','Còn lại','Công<br>đoạn NK','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày','SL/1SP','Đối chiếu','Ghi chú','Lý do'];
    // ô Đối chiếu: chỉ có nội dung khi Cảnh báo
-  const oDC=y=>y.co?`<td class="o-dc dc-loi" title="${esc(y.txt)}"><div><b>⚠ Cảnh báo</b><p>${y.txt.split(' · ').map(t=>`<span class="t-loi">${esc(t)}</span>`).join('')}</p></div></td>`:'<td></td>';
+  const oDC=y=>y.co?`<td class="o-dc dc-loi" title="${esc(y.txt)}"><div><b>⚠ Cảnh báo</b><p>${y.txt.split(' · ').map(t=>`<span class="t-loi">${esc(t).replace(/^(Mã [^\n]* đã NK: [^\n]*)/,'<i class="t-cha">$1</i>')}</span>`).join('')}</p></div></td>`:'<td></td>';
   // ô Ghi chú: chọn Bỏ qua thì dòng không còn trong Cảnh báo; chọn lại ô trống để khôi phục
   const duocSua=!!SUA?.bq&&!SUA_LOI;
   const oGC=y=>{const e=SUA_DATA[y.kg],t=e?.[0]?esc(`${e[1]} chọn lúc ${e[2]}`):'';
@@ -1280,6 +1280,8 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
 @keyframes lat{from{transform:rotateX(90deg)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){#view .gc2.mot button.lat{animation:none}}</style>
 <style>/* nút Đã bỏ qua */
+#view .o-dc p span.t-loi{color:#b91c1c;background:#fff;border:1px solid #cbd5e1;border-left:4px solid #1e3a8a;padding:4px 10px;line-height:1.6}
+#view .o-dc p span.t-loi i.t-cha{font-style:normal;color:#1e3a8a}
 .bar #cbg{order:9;margin-left:auto;display:flex;flex-wrap:nowrap;align-items:center;gap:12px}
 .bar #cbg button#cb,.bar #cbg button#xbq{margin:0;flex:none;white-space:nowrap}
 .bar button#xbq{order:10;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border:2px solid #047857;border-radius:999px;background:#fff;color:#047857;font:inherit;font-weight:700;cursor:pointer}
@@ -1309,7 +1311,7 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
 .o-dc b{flex:none;width:122px;padding:4px 0;border-radius:6px;background:var(--m);color:#fff;text-align:center;font-size:13px;white-space:nowrap}
 .o-dc p{margin:0;display:flex;flex-wrap:wrap;gap:4px;min-width:0}
 .o-dc p span{padding:2px 8px;border-radius:6px;background:#fff;border:1px solid #d0d5dd;font-size:13px;color:#475467;overflow-wrap:anywhere}
-.o-dc p span.t-loi{border-color:#f87171;color:#b91c1c;font-weight:700}.o-dc p span.t-cho{border-color:#f59e0b;color:#92400e}.o-dc p span.t-du{border-color:#34d399;color:#047857}
+.o-dc p span.t-loi{white-space:pre-line;border-color:#f87171;color:#b91c1c;font-weight:700}.o-dc p span.t-cho{border-color:#f59e0b;color:#92400e}.o-dc p span.t-du{border-color:#34d399;color:#047857}
 #view .gc2{display:inline-flex;white-space:nowrap}
 #view .gc2 button{padding:6px 12px;border:1px solid #98a2b3;background:#fff;color:#344054;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 #view .gc2 button:first-child{border-radius:8px 0 0 8px}#view .gc2 button:last-child{border-radius:0 8px 8px 0;border-left:0}
