@@ -311,12 +311,14 @@ async function show(i){
  const z=document.createElement('button');z.textContent='↺ Đặt lại bộ lọc';z.onclick=()=>{delete NHO[i];veTab=null;SOS_LOC=false;CPKM='';show(i)};$('bar').append(z);nutCapNhat();if(meta.tabs[i].title=='BCSX'&&!meta.tabs[i].x2)nutDoiChieu(i,time);
 }
 // Bộ lọc chọn nhiều, liên kết với nhau (Dự án, Hạng mục, Cụm chi tiết)
-const msTao=()=>'<details class="ms"><summary></summary><div class="msbox"><input class="mstim" placeholder="Tìm trong danh sách…"><button type="button" class="msxoa">Bỏ chọn tất cả</button><div class="msds"></div></div></details>';
+const msTao=()=>'<details class="ms"><summary></summary><div class="msbox"><input class="mstim" placeholder="Tìm trong danh sách…"><button type="button" class="msxoa">Chọn tất cả</button><div class="msds"></div></div></details>';
 function msGan(els){els.forEach(e=>{e.chon=new Set();const hop=e.querySelector('.msbox'),tim=e.querySelector('.mstim'),ds=e.querySelector('.msds');
  e.addEventListener('change',v=>{const c=v.target;if(c.type=='checkbox')c.checked?e.chon.add(c.value):e.chon.delete(c.value)});
  tim.addEventListener('change',v=>v.stopPropagation());
  tim.oninput=()=>{const q=tim.value.normalize('NFC').toLowerCase();for(const l of ds.children)l.hidden=!l.textContent.normalize('NFC').toLowerCase().includes(q)};
- e.querySelector('.msxoa').onclick=()=>{e.chon.clear();e.dispatchEvent(new Event('change'))};
+ e.querySelector('.msxoa').onclick=()=>{if([...e.chon].some(Boolean))e.chon.clear();else{for(const l of ds.children)if(!l.hidden)e.chon.add(l.querySelector('input').value);
+   // không đang tìm: lấy luôn cả dòng để trống ở cột này
+   if(e.chon.size&&!tim.value)e.chon.add('')}e.dispatchEvent(new Event('change'))};
  e.addEventListener('toggle',()=>{if(!e.open)return;els.forEach(k=>{if(k!==e)k.open=false});const b=e.querySelector('summary').getBoundingClientRect(),w=Math.min(420,innerWidth-16),tren=Math.min(b.bottom+4,innerHeight-240);
   Object.assign(hop.style,{width:w+'px',left:Math.max(8,Math.min(b.left,innerWidth-w-8))+'px',top:tren+'px',maxHeight:Math.min(420,innerHeight-tren-8)+'px'})})})}
 document.addEventListener('click',v=>{for(const e of document.querySelectorAll('details.ms[open]'))if(!v.composedPath().includes(e))e.open=false});
@@ -324,8 +326,8 @@ function msLoc(els,r,cot,ten,nhan=(e,v)=>v){
  els.forEach(e=>{const co=new Set(r.map(x=>String(x[cot(e)])));for(const v of e.chon)if(!co.has(v))e.chon.delete(v)});
  const dat=(x,e)=>!e.chon.size||e.chon.has(String(x[cot(e)]));
  els.forEach(e=>{const c=cot(e),o=[...new Set([...r.filter(x=>els.every(k=>k===e||dat(x,k))).map(x=>String(x[c])),...e.chon])].filter(Boolean).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
-  const n=e.chon.size,s=e.querySelector('summary'),ds=e.querySelector('.msds'),cuon=ds.scrollTop;
-  s.textContent=ten(e)+': '+(!n?'Tất cả':n==1?nhan(e,[...e.chon][0]):'đã chọn '+n);s.title=[...e.chon].join('\n');
+  const da=[...e.chon].filter(Boolean),n=da.length,s=e.querySelector('summary'),ds=e.querySelector('.msds'),cuon=ds.scrollTop;
+  s.textContent=ten(e)+': '+(!n||n>1&&n==o.length?'Tất cả':n==1?nhan(e,da[0]):'đã chọn '+n);s.title=da.join('\n');e.querySelector('.msxoa').textContent=n?'Bỏ chọn tất cả':'Chọn tất cả';
   ds.replaceChildren(...o.map(v=>{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=v;i.checked=e.chon.has(v);l.append(i,nhan(e,v));return l}));
   e.querySelector('.mstim').oninput();ds.scrollTop=cuon});
  return r.filter(x=>els.every(e=>dat(x,e)))}
