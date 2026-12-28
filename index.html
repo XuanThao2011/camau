@@ -1002,6 +1002,26 @@ let BAM={ma:'',luc:0};
 $('view').addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))return;const ma=e.target.closest('td.mact')?.textContent.trim()||'';
  if(BAM.ma&&e.timeStamp-BAM.luc<450&&(e.detail>1||ma==BAM.ma)){const m=BAM.ma;BAM={ma:'',luc:0};e.stopPropagation();moTraCuu(m);return}
  BAM={ma,luc:e.timeStamp}},true);
+// BCSX và Báo cáo tiến độ (Xưởng 2): cố định từ cột đầu đến Tên chi tiết; màn hình hẹp chỉ cố định Mã chi tiết
+function ghimTen(){if(meta?.tabs[cur]?.title!='BCSX')return;
+ for(const t of $('view').querySelectorAll('table:not(.dc)')){
+  const used=[],o=[];let end=-1,ma=-1;
+  [...t.rows].forEach((r,y)=>{let x=0;for(const c of r.cells){while(used[y]?.[x])x++;
+   for(let i=1;i<c.rowSpan;i++)for(let j=0;j<c.colSpan;j++)(used[y+i]??=[])[x+j]=1;
+   if(c.tagName=='TH'){const h=c.textContent.normalize('NFC').trim().toLowerCase();if(/^tên\s*(chi\s*tiết|ct)$/.test(h))end=x;if(/^mã\s*(chi\s*tiết|ct)$/.test(h))ma=x}
+   o.push([c,x]);x+=c.colSpan}});
+  if(end<0)continue;
+  const w=[];for(const [c,x] of o)if(c.colSpan==1&&!w[x])w[x]=c.getBoundingClientRect().width;
+  const rong=t.parentElement.clientWidth||$('view').clientWidth;let dau=0,tong=0;
+  for(let i=0;i<=end;i++)tong+=w[i]||0;
+  let cuoi=end;if(tong>rong*.75){dau=cuoi=ma}
+  // khung cuộn có lề trái thì dính sát mép để chữ không lộ qua khe
+  let hop=t.parentElement;while(hop&&hop!=document.body&&!/auto|scroll/.test(getComputedStyle(hop).overflowX))hop=hop.parentElement;
+  const le=hop?parseFloat(getComputedStyle(hop).paddingLeft)||0:0;
+  for(const [c,x] of o){const g=dau>=0&&x>=dau&&x+c.colSpan-1<=cuoi;c.classList.toggle('ghim',g);c.classList.toggle('ghim-cuoi',g&&x+c.colSpan-1==cuoi);
+   let l=-le;for(let i=dau;i<x&&g;i++)l+=w[i]||0;c.style.left=g?l+'px':''}
+  if(!t.dataset.ghim){t.dataset.ghim=1;new ResizeObserver(()=>requestAnimationFrame(ghimTen)).observe(t)}}}
+new MutationObserver(()=>requestAnimationFrame(ghimTen)).observe($('view'),{childList:true,subtree:true});addEventListener('resize',ghimTen);
 new MutationObserver(maCT).observe($('view'),{childList:true,subtree:true});
 setInterval(async()=>{if(!meta||$('moi'))return;try{const m=await(await fetch('data/meta.json?t='+Date.now(),{cache:'no-store'})).json(),k=x=>x.tabs.filter(t=>!t.x2&&!t.dc).map(t=>t.v+t.time).join();
  if(k(m)!=k(meta)){const b=document.createElement('button');b.id='moi';b.textContent='Có dữ liệu mới, bấm để tải lại';b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:8500;padding:10px 18px;border:0;border-radius:20px;background:#c00000;color:#fff;font-weight:700';b.onclick=()=>location.reload();document.body.append(b)}}catch(e){}},300000);
@@ -1300,6 +1320,12 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
 .bar #cbg button#cb:not(.yen){animation:baodong 1.1s ease-in-out infinite!important}
 @keyframes baodong{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.7)}50%{box-shadow:0 0 0 8px rgba(220,38,38,.12),0 0 18px 4px rgba(220,38,38,.55)}}
 @media (prefers-reduced-motion:reduce){.bar #cbg button#cb:not(.yen){animation:none!important;box-shadow:0 0 0 4px rgba(220,38,38,.25)}}
+/* cố định cột đến Tên chi tiết */
+#view table td.ghim,#view table th.ghim{position:sticky!important}
+#view table td.ghim{z-index:1;background-color:#fff!important}
+#view table th.ghim{z-index:5!important}
+#view table tr.chon td.ghim{background-color:#fff1b8!important}
+#view table .ghim-cuoi{box-shadow:inset -3px 0 0 #94a3b8}
 /* nút Đã bỏ qua */
 #view .o-dc p span.t-loi{color:#b91c1c;background:#fff;border:1px solid #cbd5e1;border-left:4px solid #1e3a8a;padding:4px 10px;line-height:1.6}
 #view .o-dc p span.t-loi i.t-cha{font-style:normal;color:#1e3a8a}
