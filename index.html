@@ -550,7 +550,7 @@ function doiChieu(td,bom,time,bcsx){
  if(!G){$('bar').innerHTML=`<span>${time}</span>`;$('view').innerHTML='<div class="note">Bom ban hành thiếu một trong các cột: Dự án, Hạng mục, Cụm chi tiết, Mã chi tiết, Mã cha, SLYC.</div>';return}
  const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0}),dt=v=>String(v||'').split('-').reverse().join('/'),ten=['Dự án','Hạng mục','Cụm chi tiết'];
  const{rows,tatCa,tenThang,coBC}=dongDC(G,bcsx);
-    $('bar').innerHTML=msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><select id="kieu"><option value="">Tất cả mã</option><option value="t">Chỉ mã còn thiếu</option><option value="b">Đã bỏ qua</option></select><span>${time}</span><button type="button" id="cb" aria-pressed="false"></button><button type="button" id="xbq" aria-pressed="false"></button>`;
+    $('bar').innerHTML=msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><select id="kieu"><option value="">Tất cả mã</option><option value="t">Chỉ mã còn thiếu</option><option value="b">Đã bỏ qua</option></select><span>${time}</span><div id="cbg"><button type="button" id="cb" aria-pressed="false"></button><button type="button" id="xbq" aria-pressed="false"></button></div>`;
  const sel=[...$('bar').querySelectorAll('details.ms')];msGan(sel);let page=0,loc=false;
  $('cb').onclick=()=>{loc=!loc;if(loc&&$('kieu').value=='b')$('kieu').value='';$('cb').setAttribute('aria-pressed',loc);page=0;draw()};
  const head=['CẤP<br>LẮP<br>RÁP','MÃ CHI TIẾT','TÊN CHI TIẾT','SLYC','Đã<br>nhập<br>kho','Còn lại','Công<br>đoạn NK','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày','SL/1SP','Đối chiếu','Ghi chú','Lý do'];
@@ -569,7 +569,7 @@ function doiChieu(td,bom,time,bcsx){
   function demCB(){
   // số trên nút đếm theo bộ lọc Dự án, Hạng mục, Cụm đang chọn
   const dem=rows.filter(y=>y.do_&&sel.every((e,i)=>!e.chon.size||e.chon.has(y.loc[i]))).length;$('cb').innerHTML=`<i aria-hidden="true">⚠</i>CẢNH BÁO<b>${dem}</b>`;$('cb').classList.toggle('yen',!dem);
-  $('xbq').innerHTML=`Đã bỏ qua <b>${rows.filter(y=>y.bq&&sel.every((e,i)=>!e.chon.size||e.chon.has(y.loc[i]))).length}</b>`;}
+  $('xbq').innerHTML=`BỎ QUA <b>${rows.filter(y=>y.bq&&sel.every((e,i)=>!e.chon.size||e.chon.has(y.loc[i]))).length}</b>`;}
   $('xbq').onclick=()=>{const k=$('kieu');k.value=k.value=='b'?'':'b';loc=false;page=0;draw()};
   // cập nhật trạng thái sau khi lưu; dòng chỉ ẩn ở lần lọc Cảnh báo sau
   const tinh=k=>{for(const y of tatCa)if(y.kg==k||kLD(y)==k){y.bq=SUA_DATA[y.kg]?.[0]==BO_QUA;y.do_=y.co&&!(y.bq&&String(SUA_DATA[kLD(y)]?.[0]??'').trim())}demCB()};
@@ -1280,6 +1280,8 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
 @keyframes lat{from{transform:rotateX(90deg)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){#view .gc2.mot button.lat{animation:none}}</style>
 <style>/* nút Đã bỏ qua */
+.bar #cbg{order:9;margin-left:auto;display:flex;flex-wrap:nowrap;align-items:center;gap:12px}
+.bar #cbg button#cb,.bar #cbg button#xbq{margin:0;flex:none;white-space:nowrap}
 .bar button#xbq{order:10;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border:2px solid #047857;border-radius:999px;background:#fff;color:#047857;font:inherit;font-weight:700;cursor:pointer}
 .bar button#xbq b{min-width:28px;padding:2px 7px;border-radius:999px;background:#047857;color:#fff}
 .bar button#xbq[aria-pressed="true"]{background:#047857;color:#fff}
