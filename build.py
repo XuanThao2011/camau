@@ -338,8 +338,9 @@ def ignore_accounts():
         with open(p,"a",encoding="utf-8") as f: f.write("\n*.key\n")
     if "SUA_TOKEN*" not in old.split():
         with open(p,"a",encoding="utf-8") as f: f.write("\nSUA_TOKEN*\n")
-# Chỉ tài khoản này được sửa Bom sản xuất; token GitHub để trong SUA_TOKEN.key
-NGUOI_SUA="minhdang"
+# Quyền sửa Bom sản xuất và quyền chọn Bỏ qua ở Đối chiếu là riêng nhau; token GitHub để trong SUA_TOKEN.key
+NGUOI_SUA="minhdang"      # sửa Công đoạn 2 ở Bom sản xuất
+NGUOI_BO_QUA="xuanthao"   # chọn Bỏ qua ở cột Ghi chú (Đối chiếu)
 def cau_hinh_sua():
     kf=os.path.join(HERE,"SUA.key")
     if not os.path.exists(kf):
@@ -350,20 +351,21 @@ def cau_hinh_sua():
     if not os.path.exists(tp) and os.path.exists(tp+".txt"): tp+=".txt"
     if os.path.exists(tp):
         with open(tp,encoding="utf-8-sig") as f: token=f.read().strip()
-    duoc={NGUOI_SUA}
-    if duoc and not token: print("CHƯA có SUA_TOKEN.key nên chưa ai sửa được Bom sản xuất")
+    duoc={NGUOI_SUA,NGUOI_BO_QUA}
+    if duoc and not token: print("CHƯA có SUA_TOKEN.key nên chưa ai sửa được Bom sản xuất hay chọn Bỏ qua")
     chu,kho=kho_web()
     return {"repo":f"{chu}/{kho}-sua","key":key},token,duoc
 def accounts(keys,users_in):
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     b64=lambda b:base64.b64encode(b).decode(); users=[]
     sua,token,duoc=cau_hinh_sua()
-    if CA_HAI[1] not in users_in.get(NGUOI_SUA,("","",[]))[2]: print(f"Tài khoản {NGUOI_SUA} chưa có, đang khóa hoặc thiếu quyền Sản xuất nên chưa ai sửa được Bom sản xuất")
+    for x in duoc:
+        if CA_HAI[1] not in users_in.get(x,("","",[]))[2]: print(f"Tài khoản {x} chưa có, đang khóa hoặc thiếu quyền Sản xuất nên chưa sửa được")
     for u,(ten,mk,quyen) in users_in.items():
         s,iv=os.urandom(16),os.urandom(12)
         kek=pbkdf2_hmac("sha256",mk.encode(),s,200000,32)
         goi={"k":{g:b64(keys[g]) for g in quyen},"ten":ten}
-        if CA_HAI[1] in quyen: goi["sua"]={**sua,**({"token":token} if token and u in duoc else {})}
+        if CA_HAI[1] in quyen: goi["sua"]={**sua,**({"token":token,"cd2":u==NGUOI_SUA,"bq":u==NGUOI_BO_QUA} if token and u in duoc else {})}
         d=json.dumps(goi).encode()
         users.append({"u":sha256(u.strip().lower().encode()).hexdigest(),"s":b64(s),"iv":b64(iv),"d":b64(AESGCM(kek).encrypt(iv,d,None))})
     return users
