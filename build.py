@@ -395,6 +395,38 @@ def run(job):
         # đọc lỗi thì giữ bản đúng gần nhất thay vì làm mất tab
         co={x[0] for x in out}; out+=[x for x in ket if x[0] not in co]
     return out,skipped
+# Giao Hàng: dòng MB51 trống KL giao thì tính = SL giao x khối lượng ở sheet Khối Lượng (kg/cái, đổi ra tấn)
+def bu_khoi_luong(out):
+    at={x[1]:i for i,x in enumerate(out)}
+    if "Giao Hàng" not in at or "Khối lượng" not in at: return
+    doc=lambda t:json.loads(gzip.decompress(out[at[t]][2]))
+    gh,kl=doc("Giao Hàng"),doc("Khối lượng")
+    head=[norm(" ".join(h.split())) for h in kl["head"]]
+    w=next((i for i,h in enumerate(head) if "khối lượng" in h),None)
+    if w is None: return print("Khối lượng: không thấy cột khối lượng, không bù được Giao Hàng")
+    ma=lambda v:norm(str(v))
+    can={ma(r[1]) for r in gh["rows"]}
+    c=next((i for i,h in enumerate(head) if re.search(r"mã (số )?(chi tiết|ct\b)",h)),None)
+    if c is None: c=max(range(len(head)),key=lambda i:sum(ma(r[i]) in can for r in kl["rows"]))
+    def so(v):
+        s=str(v).strip()
+        if "," in s or re.fullmatch(r"-?[1-9]\d{0,2}(\.\d{3})+",s): s=s.replace(".","").replace(",",".")
+        try: return float(s)
+        except ValueError: return 0
+    bang={}
+    for r in kl["rows"]:
+        if so(r[w])>0: bang.setdefault(ma(r[c]),set()).add(so(r[w]))
+    he=1 if "tấn" in head[w] else 1000
+    bu=0; thieu=set()
+    for r in gh["rows"]:
+        if r[7] or not r[4]: continue
+        k=ma(r[1]); v=bang.get(k) or bang.get((re.split(r"[ _(]",k) or [k])[0])
+        # một mã có nhiều khối lượng khác nhau thì không đoán
+        if v and len(v)==1: r[7]=r[4]*next(iter(v))/he; bu+=1
+        else: thieu.add(str(r[1]))
+    i=at["Giao Hàng"]; out[i]=(out[i][0],out[i][1],nen(gh),out[i][3])
+    print(f"Giao Hàng: bù khối lượng {bu} dòng từ cột '{kl['head'][w]}'")
+    if thieu: print(f"Giao Hàng: {len(thieu)} mã vẫn chưa có khối lượng, ví dụ: {', '.join(sorted(thieu)[:10])}")
 def signature(jobs):
     paths=[__file__,TK]+[p for _,src in jobs for p in ([src] if isinstance(src,str) else src)]
     return json.dumps([[p,os.path.getmtime(p),os.path.getsize(p)] for p in sorted(paths)])
@@ -415,6 +447,8 @@ def main():
         results=list(pool.map(run,work))
     out=sorted((x for r,_ in results for x in r),key=lambda x:x[0])
     skipped+=[x for _,s in results for x in s]
+    try: bu_khoi_luong(out)
+    except Exception as e: print(f"Không bù được khối lượng Giao Hàng - {e!r}")
     # chỉ ghi khi mọi tab bắt buộc đã xử lý xong, tránh dữ liệu dở dang
     os.makedirs(data,exist_ok=True)
     if bv:
