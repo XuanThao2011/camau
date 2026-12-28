@@ -586,7 +586,7 @@ function doiChieu(td,bom,time,bcsx){
    const body=r.slice(page*500,page*500+500).map(y=>{const x=y.x;
     const o=[y.cap,x[3],x[4],n(y.sl),n(y.nk),n(y.sl-y.nk),x[9],x[8],x[13],x[14],dt(x[15]),dt(x[16]),y.sp,y.txt];
     const nk=y.nk>=y.sl?'du':y.nk>0?'do':'chua';
-     return `<tr class="${y.co?'canh':''}">`+o.map((v,j)=>j==13?(them?oDC(y)+oGC(y)+oLD(y):''):j==4?`<td><span class="nk nk-${nk}">${esc(v)}</span></td>`:`<td${j==1?' class="ma"':j==3?' class="sl"':''}>${esc(v)}</td>`).join('')+'</tr>'}).join('');
+     return `<tr class="${y.co?'canh':''}">`+o.map((v,j)=>j==13?(them?oDC(y)+oGC(y)+oLD(y):''):j==4?`<td><span class="nk nk-${nk}">${esc(v)}</span></td>`:j==1&&them?`<td class="ma">${esc(chuMa(v))}<small class="mac">${esc([y.loc[0],y.loc[2]].filter(Boolean).join(' - '))}</small></td>`:`<td${j==1?' class="ma"':j==3?' class="sl"':''}>${esc(v)}</td>`).join('')+'</tr>'}).join('');
    const cu=$('view').querySelector('.dc-cuon'),vt=cu&&cu.dataset.p==page?[cu.scrollLeft,cu.scrollTop]:[0,0];
    $('view').innerHTML=`<section class="card dc-card"><h2>Đối chiếu theo cấp lắp ráp · ${loc?'Cảnh báo tháng ':k=='b'?'Đã bỏ qua tháng ':'Tháng '}${tenThang}: ${n(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button></h2>${duocSua||!them?'':`<div class="note">${SUA_LOI||'Chỉ tài khoản xuanthao được chọn Bỏ qua và nhập Lý do.'}</div>`}<div class="dc-cuon" data-p="${page}"><table class="dc"><tr>${head.slice(0,them?head.length:13).map(h=>`<th>${h}</th>`).join('')}</tr>${body}</table></div>${k=='b'&&!r.length?'<div class="note">Không có dòng đã bỏ qua nào khớp bộ lọc.</div>':''}${nguon.length?'':`<div class="note">${loc&&coBC?`Không có cảnh báo nào trong tháng ${tenThang}.`:coBC?`BCSX tháng ${tenThang} chưa có dự án, cụm chi tiết nào khớp.`:'Chưa đọc được BCSX (cần cột Dự án, Cụm chi tiết, Ngày).'}</div>`}</section>`;
   $('view').querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{page+=+b.dataset.p;draw()});
@@ -999,7 +999,7 @@ function maCT(){for(const t of $('view').querySelectorAll('table')){const used=[
 const tabTraCuu=()=>meta.tabs.findIndex(t=>t.title=='Bản vẽ tham khảo');
 function moTraCuu(ma){const i=tabTraCuu();if(i<0||!allowed(i))return;nhoLoc();veTab=null;NHO[i]={o:[['q',ma]],s:[],m:[],n:[]};getSelection()?.removeAllRanges();show(i)}
 let BAM={ma:'',luc:0};
-$('view').addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))return;const ma=e.target.closest('td.mact')?.textContent.trim()||'';
+$('view').addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))return;const oMa=e.target.closest('td.mact'),ma=(oMa?.querySelector('small.mac')?oMa.firstChild:oMa)?.textContent.trim()||'';
  if(BAM.ma&&e.timeStamp-BAM.luc<450&&(e.detail>1||ma==BAM.ma)){const m=BAM.ma;BAM={ma:'',luc:0};e.stopPropagation();moTraCuu(m);return}
  BAM={ma,luc:e.timeStamp}},true);
 // BCSX và Báo cáo tiến độ (Xưởng 2): cố định từ cột đầu đến Tên chi tiết; màn hình hẹp chỉ cố định Mã chi tiết
@@ -1326,6 +1326,8 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
 #view table th.ghim{z-index:5!important}
 #view table tr.chon td.ghim{background-color:#fff1b8!important}
 #view table .ghim-cuoi{box-shadow:inset -3px 0 0 #94a3b8}
+/* Dự án - Cụm chi tiết dưới mã */
+#view table.dc td small.mac{display:block;max-width:230px;margin:3px auto 0;white-space:normal;font-size:11px;font-weight:500;line-height:1.35;color:#667085}
 /* nút Đã bỏ qua */
 #view .o-dc p span.t-loi{color:#b91c1c;background:#fff;border:1px solid #cbd5e1;border-left:4px solid #1e3a8a;padding:4px 10px;line-height:1.6}
 #view .o-dc p span.t-loi i.t-cha{font-style:normal;color:#1e3a8a}
