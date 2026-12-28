@@ -179,6 +179,20 @@ function sapX2(d){const H=d.head.map(chuan),n=H.indexOf('ngày'),g=H.findIndex(h
  const gio=v=>{const m=String(v??'').match(/(\d{1,2}):(\d\d)/);return m?m[1].padStart(2,'0')+m[2]:'9999'};
  const khoa=r=>(n<0?'':ngayKhoa(r[n]))+(g<0?'':gio(r[g]));
  d.rows.sort((a,b)=>khoa(a).localeCompare(khoa(b)))}
+// tab BCSX: nút công đoạn theo xưởng (cột Kho 3001/3002/3003), lấy từ dữ liệu đang lọc
+let XG_CHON=null;
+function locXuong(r,head,veLai){
+ const h=head.map(x=>String(x).normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase()),ma=x=>(String(x??'').match(/\b300[123]\b/)||[''])[0];
+ const rt=h.findIndex(x=>x.startsWith('routing')),cd=rt>=0?rt:h.findIndex(x=>x.startsWith('công đoạn'));
+ let kho=-1,nhieu=0;h.forEach((x,i)=>{if(!x.includes('kho')||x.includes('nhập'))return;const n=r.reduce((a,y)=>a+(ma(y[i])?1:0),0);if(n>nhieu){nhieu=n;kho=i}});
+ let o=$('xg');if(!o){o=document.createElement('div');o.id='xg';$('bar').append(o)}
+ if(cd<0||kho<0){o.textContent=r.length?'Chưa thấy cột Công đoạn và cột Kho (3001, 3002, 3003) trong dữ liệu đang lọc.':'';XG_CHON=null;return r}
+ const ten=y=>String(y[cd]??'').normalize('NFC').trim().split(/\s*(?:->|=>|[→>;,+|–]|\s-\s)\s*/)[0],xg=['3001','3002','3003'].map(k=>{const m=new Map();for(const y of r)if(ma(y[kho])==k&&ten(y))m.set(ten(y),(m.get(ten(y))||0)+1);return[k,m]});
+ if(XG_CHON&&!xg.some(([k,m])=>k==XG_CHON[0]&&m.has(XG_CHON[1])))XG_CHON=null;
+ const chon=(k,c)=>!!XG_CHON&&XG_CHON[0]==k&&XG_CHON[1]==c;
+ o.innerHTML=xg.map(([k,m],i)=>`<div class="xg x${i+1}"><b>Xưởng ${i+1}</b>`+([...m].map(([c,n])=>`<button type="button" data-k="${k}" data-c="${esc(c)}" aria-pressed="${chon(k,c)}">${esc(c)}</button>`).join('')||'<span>Không có công đoạn</span>')+'</div>').join('');
+ o.querySelectorAll('button').forEach(n=>n.onclick=()=>{XG_CHON=chon(n.dataset.k,n.dataset.c)?null:[n.dataset.k,n.dataset.c];veLai()});
+ return XG_CHON?r.filter(y=>ma(y[kho])==XG_CHON[0]&&ten(y)==XG_CHON[1]):r}
 function timRouting(rows,c,v){const chon=String(v).split(',').filter(Boolean);if(!chon.length||c<0)return rows;
  const ten=chon.flatMap(k=>X2_NHOM[k]||[]).map(chuan);
  return rows.filter(r=>ten.includes(chuan(r[c])))}
@@ -932,6 +946,7 @@ function table(d,time){
   rows=rows.filter(x=>!x.ao);
   // thống kê tính trước khi lọc routing để luôn thấy đủ hai nhóm
   if(X2){const v=$('rt').value;tk=sel.some(x=>daChon(x).length)||q||v?thongKeX2(rows,rt,ma,d.head.findIndex(h=>chuan(h).replace(/ /g,'')=='slsx'),sel.filter(x=>daChon(x).length).map(x=>[tenCot(d.head[+x.dataset.c]),daChon(x).map(chuan)]),q,v,d.head.findIndex(h=>/^(tên )?dự án$/.test(chuan(h))),d.head.findIndex(h=>/^(tên )?cụm chi tiết$/.test(chuan(h))),d.head.findIndex(h=>chuan(h)=='hạng mục'),d.head.findIndex(h=>/^tên (chi tiết|ct)$/.test(chuan(h)))):'';rows=timRouting(rows,rt,v)}
+   else if(meta.tabs[cur].title=='BCSX')rows=locXuong(rows,d.head,filter);
   page=0;draw();
  }
  VE_X2=X2?filter:null;
@@ -1330,6 +1345,27 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
 #view table .ghim-cuoi{box-shadow:inset -3px 0 0 #94a3b8}
 /* Dự án - Cụm chi tiết dưới mã */
 #view table.dc td small.mac{display:block;max-width:230px;margin:3px auto 0;white-space:normal;font-size:11px;font-weight:500;line-height:1.35;color:#667085}
+/* công đoạn theo xưởng */
+.bar #xg{flex:0 0 100%;order:20;display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px}
+.bar #xg .xg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:1px;--m:#1d4ed8}
+.bar #xg .x2{--m:#047857}.bar #xg .x3{--m:#b45309}
+.bar #xg b{flex:none;width:66px;color:var(--m)}
+.bar #xg span{color:#667085}
+.bar #xg button{flex:none;min-height:30px;padding:3px 12px;border:1.5px solid var(--m);border-radius:999px;background:#fff;color:var(--m);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.bar #xg button i{font-style:normal;font-size:11px;opacity:.75}
+.bar #xg button[aria-pressed="true"]{background:var(--m);color:#fff}
+/* màn hình rộng: cụm công đoạn gọn ở góc phải, dưới các nút giao diện, song song với các ô lọc */
+@media (min-width:1100px){
+body>.bar:has(>#xg){--xw:clamp(420px,calc((100vw - 230px)*.49),600px);position:relative;align-content:flex-start;min-height:236px;padding-right:max(636px,calc(var(--xw) + 24px))!important}
+body.noxmas>.bar:has(>#xg){padding-right:max(302px,calc(var(--xw) + 24px))!important}
+.bar:has(>#xg)>.ms,.bar:has(>#xg)>select,.bar:has(>#xg)>#q,.bar:has(>#xg)>#gh{flex:1 1 150px;width:auto;min-width:0;max-width:230px}
+.bar:has(>#xg)>.ms summary{max-width:none}
+.bar>#xg{position:absolute;top:72px;right:12px;width:var(--xw);max-height:calc(100% - 78px);overflow-y:auto;gap:0}
+.bar #xg .xg{gap:3px;align-content:flex-start;padding:4px 0 4px 8px;border-left:3px solid var(--m)}
+.bar #xg .xg+.xg{border-top:1px solid #e4e7ec}
+.bar #xg b{width:48px;font-size:11px}
+.bar #xg button{min-height:20px;height:21px;padding:0 6px!important;border-width:1px;font-size:11px!important;line-height:1}
+.bar #xg button i{font-size:9.5px}}
 /* nút Đã bỏ qua */
 #view .o-dc p span.t-loi{color:#b91c1c;background:#fff;border:1px solid #cbd5e1;border-left:4px solid #1e3a8a;padding:4px 10px;line-height:1.6}
 #view .o-dc p span.t-loi i.t-cha{font-style:normal;color:#1e3a8a}
