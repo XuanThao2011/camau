@@ -272,7 +272,8 @@ $('view').addEventListener('click',e=>{const r=e.target.closest('tr[data-k]');if
 // nút Đối chiếu ngay trong tab BCSX: hiện bảng của tab Đối chiếu tháng, mang theo Dự án, Hạng mục, Cụm và ô tìm đang chọn
 function nutDoiChieu(i,time){
  const k=meta.tabs.findIndex(t=>t.dc);if(k<0||!allowed(k))return;
- const b=document.createElement('button');b.type='button';b.className='dc-nut';b.textContent='⚠ Đối chiếu';$('bar').append(b);
+ const b=document.createElement('button');b.type='button';b.className='dc-nut';b.id='ndc';b.textContent='⚠ Đối chiếu';
+ const o=$('q');if(o){const h=document.createElement('div');h.id='qdc';o.before(h);h.append(o,b)}else $('bar').append(b);
  b.onclick=async()=>{b.disabled=true;b.textContent='Đang tải…';
   const tim=t=>meta.tabs.findIndex(x=>x.title==t);let td,bom,bc;
   try{[td,bom,bc]=await Promise.all([load(k),load(tim('Bom ban hành')),load(i),napSua()])}catch(e){if(cur==i){b.disabled=false;b.textContent='⚠ Đối chiếu (chưa tải được, bấm thử lại)'}return}
@@ -1279,7 +1280,15 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
 #view input.ld:disabled{background:#f2f4f7;color:#667085;cursor:not-allowed}
 @keyframes lat{from{transform:rotateX(90deg)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){#view .gc2.mot button.lat{animation:none}}</style>
-<style>/* nút Đã bỏ qua */
+<style>/* nút Đối chiếu cạnh ô tìm mã */
+.bar #qdc{display:flex;flex-wrap:nowrap;align-items:center;gap:10px}
+.bar #qdc #q{flex:1 1 200px;min-width:0;margin:0}
+.bar button#ndc{flex:none;margin:0;min-height:42px;padding:0 22px!important;border:2px solid #ffd45c!important;border-radius:999px!important;background:linear-gradient(135deg,#1e3a8a,#2563eb)!important;color:#fff!important;font-size:15px!important;font-weight:800!important;white-space:nowrap;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,.45);animation:ndc 2s ease-in-out infinite}
+.bar button#ndc:hover{filter:brightness(1.15)}
+.bar button#ndc:disabled{opacity:.7;cursor:wait;animation:none}
+@keyframes ndc{50%{box-shadow:0 0 0 5px rgba(255,212,92,.55),0 4px 14px rgba(37,99,235,.45)}}
+@media (prefers-reduced-motion:reduce){.bar button#ndc{animation:none}}
+/* nút Đã bỏ qua */
 #view .o-dc p span.t-loi{color:#b91c1c;background:#fff;border:1px solid #cbd5e1;border-left:4px solid #1e3a8a;padding:4px 10px;line-height:1.6}
 #view .o-dc p span.t-loi i.t-cha{font-style:normal;color:#1e3a8a}
 .bar #cbg{order:9;margin-left:auto;display:flex;flex-wrap:nowrap;align-items:center;gap:12px}
