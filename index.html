@@ -472,7 +472,7 @@ function capTheoNgay(kho,can){const ngay=[...new Set(can.map(e=>e.ngay))].sort()
  return kho}
 function ghepDC(td,bom,bcsx){
  const H=bom.head.map(chuan),tim=re=>H.findIndex(h=>re.test(h));
- const M=tim(/^mã (số )?(chi tiết|ct)(?!\p{L})/u),P=tim(/^mã (số )?(.* )?cha(?!\p{L})/u),DA=tim(/^(tên )?dự án$/),HM=tim(/^hạng mục$/),CU=tim(/^(tên )?cụm chi tiết$/),SL=tim(/^slyc/),CAP=tim(/^cấp( lắp ráp)?$/),GH=tim(/^gh$/),Q=tim(/^sl ?\/ ?1 ?sp/);
+ const M=tim(/^mã (số )?(chi tiết|ct)(?!\p{L})/u),P=tim(/^mã (số )?(.* )?cha(?!\p{L})/u),DA=tim(/^(tên )?dự án$/),HM=tim(/^hạng mục$/),CU=tim(/^(tên )?cụm chi tiết$/),SL=tim(/^slyc/),CAP=tim(/^cấp( lắp ráp)?$/),GH=tim(/^gh$/),Q=tim(/^sl ?\/ ?1 ?sp/),CD1B=H.indexOf('công đoạn 1');
  if([M,P,DA,HM,CU,SL].includes(-1))return null;
  const khoa=(a,b,c)=>JSON.stringify([chuan(a),chuan(b),chuan(c)]),G=new Map();
  const nhom=(k,t)=>G.get(k)||G.set(k,{ten:t.filter(Boolean).join(' · '),ma:new Map()}).get(k);
@@ -481,7 +481,7 @@ function ghepDC(td,bom,bcsx){
   if(!o)g.ma.set(m,{x:[...x],cha:new Map(),con:[],bom:false});else{o.x[5]+=x[5];o.x[6]+=x[6];for(const i of [8,9,11,12,13,14]){const v=String(x[i]??''),cu=String(o.x[i]??'');if(v&&!cu.split(' | ').includes(v))o.x[i]=cu?cu+' | '+v:v}if(x[15]&&(!o.x[15]||x[15]<o.x[15]))o.x[15]=x[15];if(x[16]>o.x[16])o.x[16]=x[16]}}
  for(const [j,b] of bom.rows.entries()){const g=G.get(khoa(b[DA],b[HM],b[CU]));if(!g)continue;const m=chuan(b[M]),c=chuan(b[P]);if(!m||!laBTP(m))continue;
   let o=g.ma.get(m);if(!o){o={x:['','','',b[M],'',soVN(b[SL]),0,'','','','','','','','','',''],cha:new Map(),con:[],bom:false,ngoai:true};g.ma.set(m,o)}
-  o.bom=true;if(GH>=0)o.gh||=b[GH];const k=c==m?'':c;if(Q>=0){o.q??=new Map();o.q.set(k,(o.q.get(k)||0)+soVN(b[Q]))}if(CAP>=0){o.capBom??=new Map();if(!o.capBom.has(k))o.capBom.set(k,b[CAP])}o.vt??=new Map();if(!o.vt.has(k))o.vt.set(k,j);o.cha.set(k,(o.cha.get(k)||0)+soVN(b[SL]))}
+  o.bom=true;if(CD1B<0||String(b[CD1B]??'').trim())o.cd1=true;if(GH>=0)o.gh||=b[GH];const k=c==m?'':c;if(Q>=0){o.q??=new Map();o.q.set(k,(o.q.get(k)||0)+soVN(b[Q]))}if(CAP>=0){o.capBom??=new Map();if(!o.capBom.has(k))o.capBom.set(k,b[CAP])}o.vt??=new Map();if(!o.vt.has(k))o.vt.set(k,j);o.cha.set(k,(o.cha.get(k)||0)+soVN(b[SL]))}
  // mã không có dòng tiến độ đúng Hạng mục, Cụm: lấy thông tin (không lấy số lượng) của mã đó trong cùng Dự án
   const theoMa=new Map();for(const x of td){const k=khoa(x[0],'',x[3]);(theoMa.get(k)||theoMa.set(k,[]).get(k)).push(x)}
   for(const g of G.values()){const da=[...g.ma.values()].find(o=>!o.ngoai)?.x[0];
@@ -534,8 +534,11 @@ function ghepDC(td,bom,bcsx){
 // các cặp Dự án + Cụm chi tiết có dòng BCSX trong tháng (yyyymm); null = không đọc được
 function cumBC(bc,thang){const H=bc?.head?.map(chuan)||[],da=H.findIndex(h=>/^(tên )?dự án$/.test(h)),cum=H.findIndex(h=>/^(tên )?cụm chi tiết$/.test(h)),ng=H.indexOf('ngày');
  return da<0||cum<0||ng<0?null:new Set(bc.rows.filter(r=>ngayKhoa(r[ng]).slice(0,6)==thang).map(r=>JSON.stringify([chuan(r[da]),chuan(r[cum])])))}
+function maBCThang(bc,thang){const H=bc?.head?.map(chuan)||[],t=re=>H.findIndex(h=>re.test(h)),C=[t(/^(tên )?dự án$/),t(/^(tên )?cụm chi tiết$/),t(/^mã (số )?(chi tiết|ct)(?!\p{L})/u)],ng=H.indexOf('ngày');
+ return C.includes(-1)||ng<0?null:new Set(bc.rows.filter(r=>ngayKhoa(r[ng]).slice(0,6)==thang).map(r=>JSON.stringify(C.map(i=>chuan(r[i])))))}
 function dongDC(G,bcsx){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0});
  let rows=[];
+ const homNay=new Date(),coBCT=maBCThang(bcsx,homNay.getFullYear()+String(homNay.getMonth()+1).padStart(2,'0'));
  // thứ tự theo Bom: vị trí dòng của mã (theo đúng mã cha); mã không ghép được Bom xếp cuối
  const vt=(o,c)=>o.vt?.get(c)??(o.vt?Math.min(...o.vt.values()):1e9),dau=g=>[...g.ma.values()].reduce((a,o)=>Math.min(a,vt(o,'')),1e9);
  G.sort((a,b)=>dau(a)-dau(b));
@@ -545,11 +548,12 @@ function dongDC(G,bcsx){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:
    // cảnh báo theo tỷ lệ: mã cha đã NK bao nhiêu bộ thì mã con phải đủ bấy nhiêu
    const daDuSL=q=>!!q.du||q.x[5]>0&&q.x[6]>0;
    const kids=[...new Set(o.con)].sort((a,b)=>vt(g.ma.get(a),m)-vt(g.ma.get(b),m));
-   if(!gcn){
+   if(!gcn&&o.cd1){
     // mã cha là GCN thì xét tiếp mã lớn hơn nó
-    const tren=(p,qua)=>{if(!p||qua.has(p))return null;qua.add(p);const q=g.ma.get(p);if(!laGCN(p))return daDuSL(q)?q:null;for(const k of q.dong.keys()){const t=tren(k,qua);if(t)return t}return null};
+    const tren=(p,qua)=>{if(!p||qua.has(p))return null;qua.add(p);const q=g.ma.get(p);if(!laGCN(p))return q.cd1&&daDuSL(q)?q:null;for(const k of q.dong.keys()){const t=tren(k,qua);if(t)return t}return null};
     const cha=thieu>0?tren(c,new Set()):null;
-    if(cha){
+    const trongThang=y=>!coBCT||coBCT.has(JSON.stringify([y.x[0],y.x[2],y.x[3]].map(chuan)));
+    if(cha&&(trongThang(o)||trongThang(cha))){
      const qc=o.q1.get(c),qp=[...cha.q1.values()].reduce((a,b)=>a+b,0),trucTiep=cha===g.ma.get(c);
      const can=cha.du||cha.x[6]>=cha.x[5]?d.sl:Math.min(d.sl,Math.ceil((trucTiep&&qc&&qp?cha.x[6]*qc/qp:d.sl*cha.x[6]/cha.x[5])-1e-6)),con=can-d.cap;
      if(con>0)txt.push(`Mã ${cha.x[3]} đã NK: ${n(cha.x[6])}/${n(cha.x[5])}\n→ Cần: ${n(can)}, thiếu: ${n(con)}`);}}
