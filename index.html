@@ -516,13 +516,17 @@ function dongDC(G,bcsx){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:
  for(const g of G){const daMo=new Set(),daIn=new Set(),xep=[...g.ma].sort((a,b)=>vt(a[1],'')-vt(b[1],''));
   const di=(m,c,cap,duong)=>{const o=g.ma.get(m),d=o.dong.get(c),x=o.x;daIn.add(m);
    const thieu=Math.max(0,d.sl-d.cap),txt=[],gcn=!!o.du;
-   // chỉ cảnh báo khi mã cha đã đủ mà mã con còn thiếu; các trường hợp khác để trống
-   const daDuSL=q=>!!q.du||q.x[5]>0&&q.x[6]>=q.x[5];
+   // cảnh báo theo tỷ lệ: mã cha đã NK bao nhiêu bộ thì mã con phải đủ bấy nhiêu
+   const daDuSL=q=>!!q.du||q.x[5]>0&&q.x[6]>0;
    const kids=[...new Set(o.con)].sort((a,b)=>vt(g.ma.get(a),m)-vt(g.ma.get(b),m));
    if(!gcn){
-    // mã cha là GCN thì xét tiếp mã lớn hơn nó: chỉ cảnh báo khi mã đó đã đủ
+    // mã cha là GCN thì xét tiếp mã lớn hơn nó
     const tren=(p,qua)=>{if(!p||qua.has(p))return null;qua.add(p);const q=g.ma.get(p);if(!laGCN(p))return daDuSL(q)?q:null;for(const k of q.dong.keys()){const t=tren(k,qua);if(t)return t}return null};
-    const cha=thieu>0?tren(c,new Set()):null;if(cha)txt.push(`Mã ${cha.x[3]} đã NK: ${n(cha.x[6])}\n→ Thiếu: ${n(thieu)}`);}
+    const cha=thieu>0?tren(c,new Set()):null;
+    if(cha){
+     const qc=o.q1.get(c),qp=[...cha.q1.values()].reduce((a,b)=>a+b,0),trucTiep=cha===g.ma.get(c);
+     const can=cha.du||cha.x[6]>=cha.x[5]?d.sl:Math.min(d.sl,Math.ceil((trucTiep&&qc&&qp?cha.x[6]*qc/qp:d.sl*cha.x[6]/cha.x[5])-1e-6)),con=can-d.cap;
+     if(con>0)txt.push(`Mã ${cha.x[3]} đã NK: ${n(cha.x[6])}/${n(cha.x[5])}\n→ Cần: ${n(can)}, thiếu: ${n(con)}`);}}
    const do_=txt.length>0;
    rows.push({c,co:do_,loc:x.slice(0,3).map(String),g,x,cap:o.capBom?.get(c)??cap-1,gh:o.gh||(cap==1&&kids.length?'GH':''),sp:o.q1.get(c)?o.q1.get(c).toLocaleString('vi',{maximumFractionDigits:3}):'',sl:d.sl,nk:gcn?d.sl:d.cap,thieu:!gcn&&thieu>0||do_,do_,txt:txt.join(' · '),ngoai:o.ngoai,gcn});
    if(!daMo.has(m)&&!duong.has(m)){daMo.add(m);for(const k of kids)di(k,m,cap+1,new Set([...duong,m]))}};
