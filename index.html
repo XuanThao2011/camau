@@ -614,10 +614,11 @@ function doiChieu(td,bom,time,bcsx){
    return duocSua?`<td title="${t}"><input class="ld" data-k="${esc(k)}" value="${esc(v).replace(/"/g,'&quot;')}" maxlength="300" ${y.bq?'':'disabled'} placeholder="${y.bq?'Nhập lý do…':'Chọn Bỏ qua để nhập'}" style="width:220px;font:inherit;padding:4px 8px;border:1px solid #d0d5dd;border-radius:6px"></td>`:`<td title="${t}" style="min-width:160px;max-width:320px;white-space:normal">${esc(v)}</td>`};
   // Cảnh báo / Bỏ qua: gom các dòng cùng Dự án, Hạng mục, Cụm, Mã thành một dòng, cộng tổng số lượng
   const NHOMK=new Map(),khoaGom=y=>JSON.stringify([...y.loc,y.x[3]].map(chuan));
-  const gom=L=>{const M=new Map();for(const y of L){const k=khoaGom(y);(M.get(k)||M.set(k,[]).get(k)).push(y)}
-   return[...M.values()].map(d=>{const tong=f=>d.reduce((a,y)=>a+f(y),0),ks=[...new Set(d.map(y=>y.kg))];NHOMK.set(ks[0],ks);
-    return d.length<2?d[0]:{...d[0],ks,sl:tong(y=>y.sl),nk:tong(y=>y.nk),sp:tong(y=>soVN(y.sp)).toLocaleString('vi',{maximumFractionDigits:3}),cap:Math.min(...d.map(y=>y.cap)),
-     co:d.some(y=>y.co),bq:d.every(y=>y.bq),txt:d.map(y=>y.txt).filter(Boolean).join(' · ')}})};
+  // số lượng lấy trên mọi dòng của mã (kể cả dòng không cảnh báo); Bỏ qua chỉ áp cho các dòng đang cảnh báo
+  const gom=L=>{const du=new Map();for(const y of rows){const k=khoaGom(y);(du.get(k)||du.set(k,[]).get(k)).push(y)}
+   return[...new Set(L.map(khoaGom))].map(k=>{const d=du.get(k),c=d.filter(y=>y.co||y.bq),cb=c.length?c:d,ks=[...new Set(cb.map(y=>y.kg))],tong=f=>d.reduce((a,y)=>a+f(y),0),sp=d.map(y=>y.sp);NHOMK.set(ks[0],ks);
+    return d.length<2?d[0]:{...cb[0],ks,sl:tong(y=>y.sl),nk:tong(y=>y.nk),sp:new Set(sp).size>1?sp.map(v=>v||'—').join('/'):sp[0],cap:Math.min(...d.map(y=>y.cap)),
+     co:d.some(y=>y.co),bq:cb.every(y=>y.bq),txt:d.map(y=>y.txt).filter(Boolean).join(' · ')}})};
   function demCB(){
   // số trên nút đếm theo bộ lọc Dự án, Hạng mục, Cụm đang chọn
   const soMa=f=>new Set(rows.filter(y=>f(y)&&sel.every((e,i)=>!e.chon.size||e.chon.has(y.loc[i]))).map(khoaGom)).size,dem=soMa(y=>y.do_);$('cb').innerHTML=`<i aria-hidden="true">⚠</i>CẢNH BÁO<b>${dem}</b>`;$('cb').classList.toggle('yen',!dem);
