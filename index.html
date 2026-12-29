@@ -180,18 +180,18 @@ function sapX2(d){const H=d.head.map(chuan),n=H.indexOf('ngày'),g=H.findIndex(h
  const khoa=r=>(n<0?'':ngayKhoa(r[n]))+(g<0?'':gio(r[g]));
  d.rows.sort((a,b)=>khoa(a).localeCompare(khoa(b)))}
 // tab BCSX: nút công đoạn theo xưởng (cột Kho 3001/3002/3003), lấy từ dữ liệu đang lọc
-const XG_CHON=new Set();
+let XG_CHON=null;
 function locXuong(r,head,veLai){
  const h=head.map(x=>String(x).normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase()),ma=x=>(String(x??'').match(/\b300[123]\b/)||[''])[0];
  const rt=h.findIndex(x=>x.startsWith('routing')),cd=rt>=0?rt:h.findIndex(x=>x.startsWith('công đoạn'));
  let o=$('xg');if(!o){o=document.createElement('div');o.id='xg';$('bar').append(o)}
- if(cd<0||!r.some(y=>ma(y.kho))){o.textContent=r.length?'Chưa thấy cột Công đoạn và cột Kho (3001, 3002, 3003) trong dữ liệu đang lọc.':'';XG_CHON.clear();return r}
+ if(cd<0||!r.some(y=>ma(y.kho))){o.textContent=r.length?'Chưa thấy cột Công đoạn và cột Kho (3001, 3002, 3003) trong dữ liệu đang lọc.':'';XG_CHON=null;return r}
  const chu=new Map(),ten=y=>{const v=String(y[cd]??'').normalize('NFC').trim().split(/\s*(?:->|=>|[→>;,+|–]|\s-\s)\s*/)[0]||'',k=v.toLowerCase();if(!chu.has(k))chu.set(k,v);return chu.get(k)},xg=['3001','3002','3003'].map(k=>{const m=new Map();for(const y of r)if(ma(y.kho)==k&&ten(y))m.set(ten(y),(m.get(ten(y))||0)+1);return[k,m]});
- for(const v of XG_CHON)if(!xg.some(([k,m])=>[...m.keys()].some(c=>k+'|'+c==v)))XG_CHON.delete(v);
- const chon=(k,c)=>XG_CHON.has(k+'|'+c);
- o.innerHTML=xg.map(([k,m],i)=>`<div class="xg x${i+1}"><b>Xưởng ${i+1}</b>`+([...m].map(([c,n])=>`<button type="button" data-k="${k}" data-c="${esc(c)}" aria-pressed="${chon(k,c)}">${esc(c)}</button>`).join('')||'<span>Không có công đoạn</span>')+'</div>').join('')+(XG_CHON.size?`<button type="button" class="xg-bo">Bỏ chọn tất cả (${XG_CHON.size})</button>`:'');
- o.querySelectorAll('button').forEach(n=>n.onclick=()=>{const v=n.dataset.k+'|'+n.dataset.c;if(n.className=='xg-bo')XG_CHON.clear();else XG_CHON.has(v)?XG_CHON.delete(v):XG_CHON.add(v);veLai()});
- return XG_CHON.size?r.filter(y=>XG_CHON.has(ma(y.kho)+'|'+ten(y))):r}
+ if(XG_CHON&&!xg.some(([k,m])=>k==XG_CHON[0]&&m.has(XG_CHON[1])))XG_CHON=null;
+ const chon=(k,c)=>!!XG_CHON&&XG_CHON[0]==k&&XG_CHON[1]==c;
+ o.innerHTML=xg.map(([k,m],i)=>`<div class="xg x${i+1}"><b>Xưởng ${i+1}</b>`+([...m].map(([c,n])=>`<button type="button" data-k="${k}" data-c="${esc(c)}" aria-pressed="${chon(k,c)}">${esc(c)}</button>`).join('')||'<span>Không có công đoạn</span>')+'</div>').join('');
+ o.querySelectorAll('button').forEach(n=>n.onclick=()=>{XG_CHON=chon(n.dataset.k,n.dataset.c)?null:[n.dataset.k,n.dataset.c];veLai()});
+ return XG_CHON?r.filter(y=>ma(y.kho)==XG_CHON[0]&&ten(y)==XG_CHON[1]):r}
 function timRouting(rows,c,v){const chon=String(v).split(',').filter(Boolean);if(!chon.length||c<0)return rows;
  const ten=chon.flatMap(k=>X2_NHOM[k]||[]).map(chuan);
  return rows.filter(r=>ten.includes(chuan(r[c])))}
@@ -458,7 +458,7 @@ const CD_DC=['Đóng gói','Lắp ráp','Cắt','Hàn','Laser tấm','Laser ốn
 const lyDoDu=(m,cd)=>{if(laGCN(m))return 'GCN';const L=String(cd??'').split(' | ').filter(v=>v.trim());return L.length&&!L.some(v=>CD_DC.includes(chuan(v)))?L.join(', '):''};
 function ghepDC(td,bom){
  const H=bom.head.map(chuan),tim=re=>H.findIndex(h=>re.test(h));
- const M=tim(/^mã (số )?(chi tiết|ct)(?!\p{L})/u),P=tim(/^mã (số )?(.* )?cha(?!\p{L})/u),DA=tim(/^(tên )?dự án$/),HM=tim(/^hạng mục$/),CU=tim(/^(tên )?cụm chi tiết$/),SL=tim(/^slyc/),CAP=tim(/^cấp( lắp ráp)?$/),GH=tim(/^gh$/),Q=tim(/^sl ?\/ ?1 ?sp/),CD1=H.indexOf('công đoạn 1');
+ const M=tim(/^mã (số )?(chi tiết|ct)(?!\p{L})/u),P=tim(/^mã (số )?(.* )?cha(?!\p{L})/u),DA=tim(/^(tên )?dự án$/),HM=tim(/^hạng mục$/),CU=tim(/^(tên )?cụm chi tiết$/),SL=tim(/^slyc/),CAP=tim(/^cấp( lắp ráp)?$/),GH=tim(/^gh$/),Q=tim(/^sl ?\/ ?1 ?sp/);
  if([M,P,DA,HM,CU,SL].includes(-1))return null;
  const khoa=(a,b,c)=>JSON.stringify([chuan(a),chuan(b),chuan(c)]),G=new Map();
  const nhom=(k,t)=>G.get(k)||G.set(k,{ten:t.filter(Boolean).join(' · '),ma:new Map()}).get(k);
@@ -467,7 +467,7 @@ function ghepDC(td,bom){
   if(!o)g.ma.set(m,{x:[...x],cha:new Map(),con:[],bom:false});else{o.x[5]+=x[5];o.x[6]+=x[6];for(const i of [8,9,11,12,13,14]){const v=String(x[i]??''),cu=String(o.x[i]??'');if(v&&!cu.split(' | ').includes(v))o.x[i]=cu?cu+' | '+v:v}if(x[15]&&(!o.x[15]||x[15]<o.x[15]))o.x[15]=x[15];if(x[16]>o.x[16])o.x[16]=x[16]}}
  for(const [j,b] of bom.rows.entries()){const g=G.get(khoa(b[DA],b[HM],b[CU]));if(!g)continue;const m=chuan(b[M]),c=chuan(b[P]);if(!m||!laBTP(m))continue;
   let o=g.ma.get(m);if(!o){o={x:['','','',b[M],'',soVN(b[SL]),0,'','','','','','','','','',''],cha:new Map(),con:[],bom:false,ngoai:true};g.ma.set(m,o)}
-  o.bom=true;if(CD1<0||String(b[CD1]??'').trim())o.cd1=true;if(GH>=0)o.gh||=b[GH];const k=c==m?'':c;if(Q>=0){o.q??=new Map();o.q.set(k,(o.q.get(k)||0)+soVN(b[Q]))}if(CAP>=0){o.capBom??=new Map();if(!o.capBom.has(k))o.capBom.set(k,b[CAP])}o.vt??=new Map();if(!o.vt.has(k))o.vt.set(k,j);o.cha.set(k,(o.cha.get(k)||0)+soVN(b[SL]))}
+  o.bom=true;if(GH>=0)o.gh||=b[GH];const k=c==m?'':c;if(Q>=0){o.q??=new Map();o.q.set(k,(o.q.get(k)||0)+soVN(b[Q]))}if(CAP>=0){o.capBom??=new Map();if(!o.capBom.has(k))o.capBom.set(k,b[CAP])}o.vt??=new Map();if(!o.vt.has(k))o.vt.set(k,j);o.cha.set(k,(o.cha.get(k)||0)+soVN(b[SL]))}
  // mã không có dòng tiến độ đúng Hạng mục, Cụm: lấy thông tin (không lấy số lượng) của mã đó trong cùng Dự án
   const theoMa=new Map();for(const x of td){const k=khoa(x[0],'',x[3]);(theoMa.get(k)||theoMa.set(k,[]).get(k)).push(x)}
   for(const g of G.values()){const da=[...g.ma.values()].find(o=>!o.ngoai)?.x[0];
@@ -522,7 +522,7 @@ function dongDC(G,bcsx){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:
    if(!gcn){
     // mã cha là GCN thì xét tiếp mã lớn hơn nó: chỉ cảnh báo khi mã đó đã đủ
     const tren=(p,qua)=>{if(!p||qua.has(p))return null;qua.add(p);const q=g.ma.get(p);if(!laGCN(p))return daDuSL(q)?q:null;for(const k of q.dong.keys()){const t=tren(k,qua);if(t)return t}return null};
-    const cha=thieu>0&&o.cd1?tren(c,new Set()):null;if(cha)txt.push(`Mã ${cha.x[3]} đã NK: ${n(cha.x[6])}\n→ Thiếu: ${n(thieu)}`);}
+    const cha=thieu>0?tren(c,new Set()):null;if(cha)txt.push(`Mã ${cha.x[3]} đã NK: ${n(cha.x[6])}\n→ Thiếu: ${n(thieu)}`);}
    const do_=txt.length>0;
    rows.push({c,co:do_,loc:x.slice(0,3).map(String),g,x,cap:o.capBom?.get(c)??cap-1,gh:o.gh||(cap==1&&kids.length?'GH':''),sp:o.q1.get(c)?o.q1.get(c).toLocaleString('vi',{maximumFractionDigits:3}):'',sl:d.sl,nk:gcn?d.sl:d.cap,thieu:!gcn&&thieu>0||do_,do_,txt:txt.join(' · '),ngoai:o.ngoai,gcn});
    if(!daMo.has(m)&&!duong.has(m)){daMo.add(m);for(const k of kids)di(k,m,cap+1,new Set([...duong,m]))}};
@@ -566,7 +566,7 @@ function doiChieu(td,bom,time,bcsx){
  if(!G){$('bar').innerHTML=`<span>${time}</span>`;$('view').innerHTML='<div class="note">Bom ban hành thiếu một trong các cột: Dự án, Hạng mục, Cụm chi tiết, Mã chi tiết, Mã cha, SLYC.</div>';return}
  const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0}),dt=v=>String(v||'').split('-').reverse().join('/'),ten=['Dự án','Hạng mục','Cụm chi tiết'];
  const{rows,tatCa,tenThang,coBC}=dongDC(G,bcsx);
-    $('bar').innerHTML=msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><select id="kieu" hidden style="display:none"><option value=""></option><option value="b"></option></select><span>${time}</span><div id="cbg"><button type="button" id="cb" aria-pressed="false"></button><button type="button" id="xbq" aria-pressed="false"></button></div>`;
+    $('bar').innerHTML=msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><select id="kieu"><option value="">Tất cả mã</option><option value="t">Chỉ mã còn thiếu</option><option value="b">Đã bỏ qua</option></select><span>${time}</span><div id="cbg"><button type="button" id="cb" aria-pressed="false"></button><button type="button" id="xbq" aria-pressed="false"></button></div>`;
  const sel=[...$('bar').querySelectorAll('details.ms')];msGan(sel);let page=0,loc=false;
  $('cb').onclick=()=>{loc=!loc;if(loc&&$('kieu').value=='b')$('kieu').value='';$('cb').setAttribute('aria-pressed',loc);page=0;draw()};
  const head=['CẤP<br>LẮP<br>RÁP','MÃ CHI TIẾT','TÊN CHI TIẾT','SLYC','Đã<br>nhập<br>kho','Còn lại','Công<br>đoạn NK','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày','SL/1SP','Đối chiếu','Ghi chú','Lý do'];
@@ -1346,7 +1346,6 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
 /* Dự án - Cụm chi tiết dưới mã */
 #view table.dc td small.mac{display:block;max-width:230px;margin:3px auto 0;white-space:normal;font-size:11px;font-weight:500;line-height:1.35;color:#667085}
 /* công đoạn theo xưởng */
-.bar #xg .xg-bo{--m:#b91c1c;align-self:flex-end;flex:none}
 .bar #xg{flex:0 0 100%;order:20;display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px}
 .bar #xg .xg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:1px;--m:#1d4ed8}
 .bar #xg .x2{--m:#047857}.bar #xg .x3{--m:#b45309}
