@@ -588,7 +588,7 @@ async function docDC(){try{const tim=t=>meta.tabs.findIndex(x=>x.title==t),[td,b
 const BO_QUA='Bỏ qua',BO_SUNG='Bổ sung';
 // trạng thái một dòng: có lý do thì rời Cảnh báo; không Bỏ qua mà đã có lý do (hoặc chọn Bổ sung) thì thuộc Bổ sung
 function xetGC(y){const t=SUA_DATA[y.kg]?.[0],ld=!!String(SUA_DATA['ld|'+y.kg.slice(3)]?.[0]??'').trim();
- y.st=t==BO_QUA||t==BO_SUNG?t:'';y.bq=y.st==BO_QUA;y.bs=!y.bq&&(y.st==BO_SUNG||!!y.co&&ld);y.do_=!!y.co&&!ld}
+ y.st=ld&&(t==BO_QUA||t==BO_SUNG)?t:'';y.bq=y.st==BO_QUA;y.bs=!y.bq&&(y.st==BO_SUNG||!!y.co&&ld);y.do_=!!y.co&&!ld}
 let hangLuu=Promise.resolve();
 const LD_CHO={};// Lý do đã gõ nhưng chưa lưu được
 addEventListener('beforeunload',e=>{if(Object.keys(LD_CHO).length)e.preventDefault()});
@@ -656,17 +656,20 @@ function doiChieu(td,bom,time,bcsx){
    $('view').querySelectorAll('.gc2').forEach(h=>{const k=h.dataset.k,nut=h.firstElementChild,o=h.closest('tr').querySelector('input.ld');
      const hien=st=>{nut.textContent=st||'Cảnh báo';nut.dataset.st=st;nut.classList.toggle('bs',st==BO_SUNG);nut.classList.toggle('bq',st==BO_QUA);
        if(o){o.placeholder='Nhập lý do…';o.style.borderColor='#d0d5dd'}};
-      nut.onclick=async()=>{const cu=nut.dataset.st,moi=cu==''?BO_SUNG:cu==BO_SUNG?BO_QUA:'';hien(moi);nut.classList.add('lat');nut.disabled=true;
-       try{await (hangLuu=hangLuu.catch(()=>{}).then(()=>luuSua(Object.fromEntries((NHOMK.get(k)||[k]).map(g=>[g,moi])))))}catch(x){hien(cu);alert('Chưa lưu được. Kiểm tra mạng hoặc quyền sửa rồi thử lại.');return}finally{nut.disabled=false}
+      nut.onclick=async()=>{const cu=nut.dataset.st,moi=cu==''?BO_SUNG:cu==BO_SUNG?BO_QUA:'';
+       if(moi&&!o?.value.trim()){if(o){o.placeholder='Cần nhập lý do trước…';o.style.borderColor='#dc2626';o.focus()}return}
+       hien(moi);nut.classList.add('lat');nut.disabled=true;
+       try{await hangLuu.catch(()=>{});if(moi&&LD_CHO[o.dataset.k]!==undefined){hien(cu);return}
+        await (hangLuu=hangLuu.catch(()=>{}).then(()=>luuSua(Object.fromEntries((NHOMK.get(k)||[k]).map(g=>[g,moi])))))}catch(x){hien(cu);alert('Chưa lưu được. Kiểm tra mạng hoặc quyền sửa rồi thử lại.');return}finally{nut.disabled=false}
       for(const g of NHOMK.get(k)||[k])tinh(g);
-      if(moi&&o&&!o.value.trim()){o.placeholder='Cần nhập lý do…';o.style.borderColor='#dc2626';o.focus()}};
+      };
      nut.onanimationend=()=>nut.classList.remove('lat')});
    $('view').querySelectorAll('input.ld').forEach(o=>{const k=o.dataset.k;
     o.oninput=()=>LD_CHO[k]=o.value;
     o.onkeydown=e=>{if(e.key=='Enter')o.blur()};
     o.onchange=async()=>{const v=o.value.trim(),ks=(NHOMK.get('dc|'+k.slice(3))||['dc|'+k.slice(3)]).map(g=>'ld|'+g.slice(3));LD_CHO[k]=v;o.style.borderColor='#f59e0b';
-     try{await (hangLuu=hangLuu.catch(()=>{}).then(()=>luuSua(Object.fromEntries(ks.map(g=>[g,v])))))}catch(x){o.style.borderColor='#dc2626';alert('Chưa lưu được Lý do. Kiểm tra mạng hoặc quyền sửa rồi thử lại.');return}
-     if(LD_CHO[k]===v){delete LD_CHO[k];ks.forEach(tinh);o.style.borderColor='#10b981';o.parentNode.title=v?`${SUA_DATA[k][1]} nhập lúc ${SUA_DATA[k][2]}`:''}}});
+     try{await (hangLuu=hangLuu.catch(()=>{}).then(()=>luuSua(Object.fromEntries(ks.flatMap(g=>v?[[g,v]]:[[g,v],['dc|'+g.slice(3),'']])))))}catch(x){o.style.borderColor='#dc2626';alert('Chưa lưu được Lý do. Kiểm tra mạng hoặc quyền sửa rồi thử lại.');return}
+     if(LD_CHO[k]===v){delete LD_CHO[k];const nut=o.closest('tr').querySelector('.gc2 button');if(!v&&nut){nut.textContent='Cảnh báo';nut.dataset.st='';nut.classList.remove('bs','bq')}ks.forEach(tinh);o.style.borderColor='#10b981';o.parentNode.title=v?`${SUA_DATA[k][1]} nhập lúc ${SUA_DATA[k][2]}`:''}}});
    ghimCot();const moi=$('view').querySelector('.dc-cuon');moi.scrollLeft=vt[0];moi.scrollTop=vt[1];
  }
  $('bar').querySelectorAll('input,select,details.ms').forEach(e=>e[e.id=='q'?'oninput':'onchange']=()=>{page=0;draw()});draw();
