@@ -132,7 +132,7 @@ header #who{color:#fff}header #who span{color:#ffe08a!important}}
 <div id="login" hidden><form><img src="logo.png" alt="SIBA Group">
 <input name="u" placeholder="Tài khoản" autocomplete="username" required><div class="mk"><input name="p" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="button" id="hienmk" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="gach" d="M4 20 20 4"/></svg></button></div>
 <button>Đăng nhập</button><div id="err" role="alert"></div></form></div>
-<header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br><span id="ten"></span><br><button id="out" type="button" hidden onclick="logout()">Đăng xuất</button></div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
+<header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br><span id="ten"></span><br><button id="upweb" type="button" hidden onclick="location.href='xtupdate:run'" title="Mở file Tổng hợp BOM trên máy này và chạy UPdate web">⟳ Update web</button> <button id="out" type="button" hidden onclick="logout()">Đăng xuất</button></div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let meta,dataKeys={},cur=0;const cache={};
@@ -1096,7 +1096,7 @@ $('today').textContent=new Date().toLocaleDateString('en-GB');
 (async()=>{meta=await(await fetch('data/meta.json?t='+Date.now())).json();
  if(meta.enc){let r;try{r=JSON.parse(sessionStorage.getItem('dn2'))}catch(e){}
   if(!r){r=await login();try{sessionStorage.setItem('dn2',JSON.stringify(r))}catch(e){}}
-  for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;SUA=r.sua||null;$('out').hidden=false}
+  for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;SUA=r.sua||null;$('out').hidden=false;$('upweb').hidden=!(SUA?.bq&&/Windows/.test(navigator.userAgent))}
  themX2();themDC();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.dc?'Đối chiếu tháng':t.x2&&t.title=='BCSX'?'Báo cáo tiến độ':t.x2&&t.title=='Bom ban hành'?'Bom sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';if(t.dc)b.dataset.an='1';$('nav').append(b)});
  GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1));
   // tải sẵn hai file nặng ở nền để mở tab Bom, BCSX nhanh hơn
@@ -1496,5 +1496,7 @@ body.noxmas>.bar:has(>#xg){padding-right:max(302px,calc(var(--xw) + 24px))!impor
 @keyframes cbQuet{0%{background-position:200% 0}60%,100%{background-position:-100% 0}}
 @media (prefers-reduced-motion:reduce){.bar #cbg button#cb[aria-pressed]:not(.yen),.bar #cbg button#cb[aria-pressed]:not(.yen) i{animation:none!important}.bar #cbg button#cb[aria-pressed]:not(.yen)::after{animation:none}}
 </style>
+<style>#upweb{padding:6px 14px;border:0;border-radius:999px;background:#1d4ed8;color:#fff;font:inherit;font-weight:700;cursor:pointer}#upweb[hidden]{display:none}</style>
+
 
 
