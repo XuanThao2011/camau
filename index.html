@@ -609,7 +609,7 @@ function doiChieu(td,bom,time,bcsx){
  $('cb').onclick=()=>{loc=!loc;if(loc&&['s','b'].includes($('kieu').value))$('kieu').value='';$('cb').setAttribute('aria-pressed',loc);page=0;draw()};
  const head=['CẤP<br>LẮP<br>RÁP','MÃ CHI TIẾT','TÊN CHI TIẾT','SLYC','Đã<br>nhập<br>kho','Còn lại','Công<br>đoạn NK','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày','SL/1SP','Đối chiếu','Ghi chú','Lý do'];
    // ô Đối chiếu: chỉ có nội dung khi Cảnh báo
-  const oDC=y=>y.co?`<td class="o-dc dc-loi" title="${esc(y.txt)}"><div><b>⚠ Cảnh báo</b><p>${y.txt.split(' · ').map(t=>`<span class="t-loi">${esc(t).replace(/^(Mã [^\n]* đã NK: [^\n]*)/,'<i class="t-cha">$1</i>')}</span>`).join('')}</p></div></td>`:'<td></td>';
+  const oDC=y=>y.co?`<td class="o-dc dc-loi" title="${esc(y.txt)}"><div><p>${y.txt.split(' · ').map(t=>`<span class="t-loi">${esc(t).replace(/^(Mã [^\n]* đã NK: [^\n]*)/,'<i class="t-cha">$1</i>')}</span>`).join('')}</p></div></td>`:'<td></td>';
   // ô Ghi chú: chọn Bỏ qua thì dòng không còn trong Cảnh báo; chọn lại ô trống để khôi phục
   const duocSua=!!SUA?.bq&&!SUA_LOI;
   const oGC=y=>{const e=SUA_DATA[y.kg],t=e?.[0]?esc(`${e[1]} chọn lúc ${e[2]}`):'';
@@ -649,6 +649,7 @@ function doiChieu(td,bom,time,bcsx){
     const nk=y.nk>=y.sl?'du':y.nk>0?'do':'chua';
      return `<tr class="${y.co?'canh':''}">`+o.map((v,j)=>j==13?(them?oDC(y)+oGC(y)+oLD(y):''):j==4?`<td><span class="nk nk-${nk}">${esc(v)}</span></td>`:j==1&&them?`<td class="ma">${esc(chuMa(v))}<small class="mac">${esc([y.loc[0],y.loc[2]].filter(Boolean).join(' - '))}</small></td>`:`<td${j==1?' class="ma"':j==3?' class="sl"':''}>${esc(v)}</td>`).join('')+'</tr>'}).join('');
    const cu=$('view').querySelector('.dc-cuon'),vt=cu&&cu.dataset.p==page?[cu.scrollLeft,cu.scrollTop]:[0,0];
+   $('view').dataset.loc=loc?'cb':k=='s'?'bs':k=='b'?'bq':'';
    $('view').innerHTML=`<section class="card dc-card"><h2>Đối chiếu theo cấp lắp ráp · ${loc?'Cảnh báo tháng ':k=='s'?'Bổ sung tháng ':k=='b'?'Đã bỏ qua tháng ':'Tháng '}${tenThang}: ${n(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button></h2>${duocSua||!them?'':`<div class="note">${SUA_LOI||'Chỉ tài khoản xuanthao được chọn Bổ sung, Bỏ qua và nhập Lý do.'}</div>`}<div class="dc-cuon" data-p="${page}"><table class="dc"><tr>${head.slice(0,them?head.length:13).map(h=>`<th>${h}</th>`).join('')}</tr>${body}</table></div>${(k=='s'||k=='b')&&!r.length?`<div class="note">Không có dòng ${k=='s'?'bổ sung':'đã bỏ qua'} nào khớp bộ lọc.</div>`:''}${nguon.length?'':`<div class="note">${loc&&coBC?`Không có cảnh báo nào trong tháng ${tenThang}.`:coBC?`BCSX tháng ${tenThang} chưa có dự án, cụm chi tiết nào khớp.`:'Chưa đọc được BCSX (cần cột Dự án, Cụm chi tiết, Ngày).'}</div>`}</section>`;
   $('view').querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{page+=+b.dataset.p;draw()});
    // bấm một dòng: hiện Báo cáo sản xuất của mã đó phía dưới, bấm lại để ẩn
@@ -1472,3 +1473,28 @@ body.noxmas>.bar:has(>#xg){padding-right:max(302px,calc(var(--xw) + 24px))!impor
 #view table.dc td.dc-bq{--m:#667085;--n:#f2f4f7}
 #view table.dc select.gc{font:inherit;font-size:14px;padding:5px 8px;border-radius:6px;border:1px solid #98a2b3;background:#fff;color:#101828;min-width:96px}
 </style>
+<style>
+/* đang lọc bằng nút nào thì nền bảng theo màu nút đó */
+#view[data-loc="cb"]{--c:#b91c1c;--nhat:#fef1f0;--vua:#fee2e2}
+#view[data-loc="bs"]{--c:#b45309;--nhat:#fff7ed;--vua:#ffedd5}
+#view[data-loc="bq"]{--c:#047857;--nhat:#ecfdf5;--vua:#d1fae5}
+#view[data-loc]:not([data-loc=""]) .dc-card h2,#view[data-loc]:not([data-loc=""]) table.dc th{background:var(--c)!important;color:#fff!important}
+#view[data-loc]:not([data-loc=""]) table.dc tr td,#view[data-loc]:not([data-loc=""]) table.dc tr td.ghim,#view[data-loc]:not([data-loc=""]) table.dc tr td.fz{background:var(--nhat)!important}
+#view[data-loc]:not([data-loc=""]) table.dc tr td.o-dc{--m:var(--c);background:var(--vua)!important}
+#view[data-loc]:not([data-loc=""]) table.dc tr.chon td{background:#fff1b8!important}
+</style>
+<style>
+/* CẢNH BÁO nổi bật khi còn dòng cần xử lý (số > 0) */
+.bar #cbg button#cb[aria-pressed]:not(.yen){position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(135deg,#ef4444,#b91c1c 60%,#991b1b)!important;border-color:#fff!important;color:#fff!important;animation:cbVong 2s ease-out infinite!important}
+.bar #cbg button#cb[aria-pressed]:not(.yen) i{color:#fde68a!important;display:inline-block;animation:cbNhip 2s ease-in-out infinite!important}
+.bar #cbg button#cb[aria-pressed]:not(.yen) b{background:#fff!important;color:#b91c1c!important}
+.bar #cbg button#cb[aria-pressed]:not(.yen)::after{content:''!important;position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.35) 50%,transparent 62%) 200% 0/250% 100% no-repeat;animation:cbQuet 3s ease-in-out infinite}
+.bar #cbg button#cb[aria-pressed]:not(.yen):hover{filter:brightness(1.1)}
+.bar #cbg button#cb[aria-pressed]:not(.yen)[aria-pressed="true"]{outline:3px solid #fbbf24;outline-offset:2px}
+@keyframes cbVong{0%{box-shadow:0 0 0 0 rgba(220,38,38,.6),0 4px 14px rgba(153,27,27,.35)}70%,100%{box-shadow:0 0 0 10px rgba(220,38,38,0),0 4px 14px rgba(153,27,27,.35)}}
+@keyframes cbNhip{0%,40%,100%{transform:scale(1)}20%{transform:scale(1.25)}}
+@keyframes cbQuet{0%{background-position:200% 0}60%,100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.bar #cbg button#cb[aria-pressed]:not(.yen),.bar #cbg button#cb[aria-pressed]:not(.yen) i{animation:none!important}.bar #cbg button#cb[aria-pressed]:not(.yen)::after{animation:none}}
+</style>
+
+
