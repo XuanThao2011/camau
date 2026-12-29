@@ -565,7 +565,7 @@ function dongDC(G,bcsx){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:
   // dòng chỉ có trong Bom lấy tên cụm theo nhóm
   for(const r of rows)if(r.g==g&&r.ngoai){const y=[...g.ma.values()].find(o=>!o.ngoai);r.loc=y.x.slice(0,3).map(String)}}
  // dòng đã chọn Bỏ qua ở cột Ghi chú thì không tính là Cảnh báo nữa
-  for(const r of rows){r.kg='dc|'+JSON.stringify([...r.loc,r.x[3],r.c].map(chuan));r.bq=SUA_DATA[r.kg]?.[0]==BO_QUA;if(r.bq&&String(SUA_DATA['ld|'+r.kg.slice(3)]?.[0]??'').trim())r.do_=false}
+  for(const r of rows){r.kg='dc|'+JSON.stringify([...r.loc,r.x[3],r.c].map(chuan));xetGC(r)}
  // bảng tháng chỉ hiện các cụm (Dự án + Cụm chi tiết) có báo cáo sản xuất (BCSX) trong tháng hiện tại
   const nay=new Date(),thang=nay.getFullYear()+String(nay.getMonth()+1).padStart(2,'0'),tenThang=thang.slice(4)+'/'+thang.slice(0,4),chay=cumBC(bcsx,thang);
   const tatCa=rows;rows=rows.filter(r=>chay?.has(JSON.stringify([chuan(r.loc[0]),chuan(r.loc[2])])));
@@ -585,7 +585,11 @@ async function docDC(){try{const tim=t=>meta.tabs.findIndex(x=>x.title==t),[td,b
    du.set(k,ok&&du.get(k)!==false);if(!ok&&den&&den<hom)tre.add(k)}
   const cb=dongDC(G).tatCa.filter(r=>r.do_).map(r=>({da:chuan(r.loc[0]),cum:chuan(r.loc[2]),ma:chuan(r.x[3]),txt:r.txt,goc:r.x[3],ten:r.x[4],sl:r.sl,noi:[r.loc[0],r.loc[2]].filter(Boolean).join(' · '),f:{'dự án':chuan(r.loc[0]),'hạng mục':chuan(r.loc[1]),'cụm chi tiết':chuan(r.loc[2])}}));
   return{cb,xong:[...cum].filter(x=>x[1]).map(x=>x[0]),nhapDu:[...du].filter(x=>x[1]).map(x=>x[0]),tre:[...tre]}}catch(e){return null}}
-const BO_QUA='Bỏ qua';let hangLuu=Promise.resolve();
+const BO_QUA='Bỏ qua',BO_SUNG='Bổ sung';
+// trạng thái một dòng: có lý do thì rời Cảnh báo; không Bỏ qua mà đã có lý do (hoặc chọn Bổ sung) thì thuộc Bổ sung
+function xetGC(y){const t=SUA_DATA[y.kg]?.[0],ld=!!String(SUA_DATA['ld|'+y.kg.slice(3)]?.[0]??'').trim();
+ y.st=t==BO_QUA||t==BO_SUNG?t:'';y.bq=y.st==BO_QUA;y.bs=!y.bq&&(y.st==BO_SUNG||!!y.co&&ld);y.do_=!!y.co&&!ld}
+let hangLuu=Promise.resolve();
 const LD_CHO={};// Lý do đã gõ nhưng chưa lưu được
 addEventListener('beforeunload',e=>{if(Object.keys(LD_CHO).length)e.preventDefault()});
 // cố định các cột từ Cấp lắp ráp đến Còn lại; màn hình hẹp thì chỉ cố định đến Mã chi tiết
@@ -600,62 +604,62 @@ function doiChieu(td,bom,time,bcsx){
  if(!G){$('bar').innerHTML=`<span>${time}</span>`;$('view').innerHTML='<div class="note">Bom ban hành thiếu một trong các cột: Dự án, Hạng mục, Cụm chi tiết, Mã chi tiết, Mã cha, SLYC.</div>';return}
  const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0}),dt=v=>String(v||'').split('-').reverse().join('/'),ten=['Dự án','Hạng mục','Cụm chi tiết'];
  const{rows,tatCa,tenThang,coBC}=dongDC(G,bcsx);
-    $('bar').innerHTML=msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><select id="kieu"><option value="">Tất cả mã</option><option value="t">Chỉ mã còn thiếu</option><option value="b">Đã bỏ qua</option></select><span>${time}</span><div id="cbg"><button type="button" id="cb" aria-pressed="false"></button><button type="button" id="xbq" aria-pressed="false"></button></div>`;
+    $('bar').innerHTML=msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><input type="hidden" id="kieu"><span>${time}</span><div id="cbg"><button type="button" id="cb" aria-pressed="false"></button><button type="button" id="xbs" aria-pressed="false"></button><button type="button" id="xbq" aria-pressed="false"></button></div>`;
  const sel=[...$('bar').querySelectorAll('details.ms')];msGan(sel);let page=0,loc=false;
- $('cb').onclick=()=>{loc=!loc;if(loc&&$('kieu').value=='b')$('kieu').value='';$('cb').setAttribute('aria-pressed',loc);page=0;draw()};
+ $('cb').onclick=()=>{loc=!loc;if(loc&&['s','b'].includes($('kieu').value))$('kieu').value='';$('cb').setAttribute('aria-pressed',loc);page=0;draw()};
  const head=['CẤP<br>LẮP<br>RÁP','MÃ CHI TIẾT','TÊN CHI TIẾT','SLYC','Đã<br>nhập<br>kho','Còn lại','Công<br>đoạn NK','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày','SL/1SP','Đối chiếu','Ghi chú','Lý do'];
    // ô Đối chiếu: chỉ có nội dung khi Cảnh báo
   const oDC=y=>y.co?`<td class="o-dc dc-loi" title="${esc(y.txt)}"><div><b>⚠ Cảnh báo</b><p>${y.txt.split(' · ').map(t=>`<span class="t-loi">${esc(t).replace(/^(Mã [^\n]* đã NK: [^\n]*)/,'<i class="t-cha">$1</i>')}</span>`).join('')}</p></div></td>`:'<td></td>';
   // ô Ghi chú: chọn Bỏ qua thì dòng không còn trong Cảnh báo; chọn lại ô trống để khôi phục
   const duocSua=!!SUA?.bq&&!SUA_LOI;
   const oGC=y=>{const e=SUA_DATA[y.kg],t=e?.[0]?esc(`${e[1]} chọn lúc ${e[2]}`):'';
-   if(!y.co&&!y.bq)return'<td></td>';
-   return duocSua?`<td title="${t}" style="text-align:center"><span class="gc2 mot" data-k="${esc(y.kg)}"><button type="button" class="${y.bq?'bq':''}" aria-pressed="${y.bq}" title="Bấm để đổi trạng thái">${y.bq?BO_QUA:'Cảnh báo'}</button></span></td>`:`<td title="${t}">${y.bq?BO_QUA:''}</td>`};
+   if(!y.co&&!y.bq&&!y.bs)return'<td></td>';
+   return duocSua?`<td title="${t}" style="text-align:center"><span class="gc2 mot" data-k="${esc(y.kg)}"><button type="button" class="${y.bq?'bq':y.st?'bs':''}" data-st="${y.st}" title="Bấm để đổi: Cảnh báo → Bổ sung → Bỏ qua">${y.st||'Cảnh báo'}</button></span></td>`:`<td title="${t}">${y.st}</td>`};
   // ô Lý do: cùng quyền với Ghi chú, lưu chung file sua.bin với khoá 'ld|…'
   const kLD=y=>'ld|'+y.kg.slice(3);
   const oLD=y=>{const k=kLD(y),e=(y.ks||[y.kg]).map(g=>SUA_DATA['ld|'+g.slice(3)]).find(x=>x?.[0])||SUA_DATA[k],v=LD_CHO[k]??e?.[0]??'',t=e?.[0]?esc(`${e[1]} nhập lúc ${e[2]}`):'';
-   if(!y.co&&!y.bq&&!v)return'<td></td>';
-   return duocSua?`<td title="${t}"><input class="ld" data-k="${esc(k)}" value="${esc(v).replace(/"/g,'&quot;')}" maxlength="300" ${y.bq?'':'disabled'} placeholder="${y.bq?'Nhập lý do…':'Chọn Bỏ qua để nhập'}" style="width:220px;font:inherit;padding:4px 8px;border:1px solid #d0d5dd;border-radius:6px"></td>`:`<td title="${t}" style="min-width:160px;max-width:320px;white-space:normal">${esc(v)}</td>`};
+   if(!y.co&&!y.bq&&!y.bs&&!v)return'<td></td>';
+   return duocSua?`<td title="${t}"><input class="ld" data-k="${esc(k)}" value="${esc(v).replace(/"/g,'&quot;')}" maxlength="300" placeholder="Nhập lý do…" style="width:220px;font:inherit;padding:4px 8px;border:1px solid #d0d5dd;border-radius:6px"></td>`:`<td title="${t}" style="min-width:160px;max-width:320px;white-space:normal">${esc(v)}</td>`};
   // Cảnh báo / Bỏ qua: gom các dòng cùng Dự án, Hạng mục, Cụm, Mã thành một dòng, cộng tổng số lượng
   const NHOMK=new Map(),khoaGom=y=>JSON.stringify([...y.loc,y.x[3]].map(chuan));
   // số lượng lấy trên mọi dòng của mã (kể cả dòng không cảnh báo); Bỏ qua chỉ áp cho các dòng đang cảnh báo
   const gom=L=>{const du=new Map();for(const y of rows){const k=khoaGom(y);(du.get(k)||du.set(k,[]).get(k)).push(y)}
-   return[...new Set(L.map(khoaGom))].map(k=>{const d=du.get(k),c=d.filter(y=>y.co||y.bq),cb=c.length?c:d,ks=[...new Set(cb.map(y=>y.kg))],tong=f=>d.reduce((a,y)=>a+f(y),0),sp=d.map(y=>y.sp);NHOMK.set(ks[0],ks);
+   return[...new Set(L.map(khoaGom))].map(k=>{const d=du.get(k),c=d.filter(y=>y.co||y.bq||y.bs),cb=c.length?c:d,ks=[...new Set(cb.map(y=>y.kg))],tong=f=>d.reduce((a,y)=>a+f(y),0),sp=d.map(y=>y.sp);NHOMK.set(ks[0],ks);
     return d.length<2?d[0]:{...cb[0],ks,sl:tong(y=>y.sl),nk:tong(y=>y.nk),sp:new Set(sp).size>1?sp.map(v=>v||'—').join('/'):sp[0],cap:Math.min(...d.map(y=>y.cap)),
-     co:d.some(y=>y.co),bq:cb.every(y=>y.bq),txt:d.map(y=>y.txt).filter(Boolean).join(' · ')}})};
+     co:d.some(y=>y.co),bq:cb.every(y=>y.bq),bs:cb.some(y=>y.bs),st:cb.every(y=>y.st==cb[0].st)?cb[0].st:'',txt:d.map(y=>y.txt).filter(Boolean).join(' · ')}})};
   function demCB(){
   // số trên nút đếm theo bộ lọc Dự án, Hạng mục, Cụm đang chọn
   const soMa=f=>new Set(rows.filter(y=>f(y)&&sel.every((e,i)=>!e.chon.size||e.chon.has(y.loc[i]))).map(khoaGom)).size,dem=soMa(y=>y.do_);$('cb').innerHTML=`<i aria-hidden="true">⚠</i>CẢNH BÁO<b>${dem}</b>`;$('cb').classList.toggle('yen',!dem);
-  $('xbq').innerHTML=`BỎ QUA <b>${soMa(y=>y.bq)}</b>`;}
-  $('xbq').onclick=()=>{const k=$('kieu');k.value=k.value=='b'?'':'b';loc=false;page=0;draw()};
+  $('xbs').innerHTML=`BỔ SUNG <b>${soMa(y=>y.bs)}</b>`;$('xbq').innerHTML=`BỎ QUA <b>${soMa(y=>y.bq)}</b>`;}
+  for(const [id,v] of [['xbs','s'],['xbq','b']])$(id).onclick=()=>{const k=$('kieu');k.value=k.value==v?'':v;loc=false;page=0;draw()};
   // cập nhật trạng thái sau khi lưu; dòng chỉ ẩn ở lần lọc Cảnh báo sau
-  const tinh=k=>{for(const y of tatCa)if(y.kg==k||kLD(y)==k){y.bq=SUA_DATA[y.kg]?.[0]==BO_QUA;y.do_=y.co&&!(y.bq&&String(SUA_DATA[kLD(y)]?.[0]??'').trim())}demCB()};
+  const tinh=k=>{for(const y of tatCa)if(y.kg==k||kLD(y)==k){xetGC(y)}demCB()};
   function draw(){
-   if($('kieu').value=='b')loc=false;$('cb').setAttribute('aria-pressed',loc);$('xbq').setAttribute('aria-pressed',$('kieu').value=='b');
+   if(['s','b'].includes($('kieu').value))loc=false;$('cb').setAttribute('aria-pressed',loc);$('xbs').setAttribute('aria-pressed',$('kieu').value=='s');$('xbq').setAttribute('aria-pressed',$('kieu').value=='b');
    const nguon=loc?rows.filter(y=>y.do_):rows;
    let r=msLoc(sel,nguon.map(x=>Object.assign([...x.loc],{o:x})),e=>sel.indexOf(e),e=>ten[sel.indexOf(e)]).map(a=>a.o);
   const q=$('q').value.normalize('NFC').trim().toLowerCase(),k=$('kieu').value;
-  r=r.filter(y=>(!q||(y.x[3]+' '+y.x[4]).normalize('NFC').toLowerCase().includes(q))&&(k!='t'||y.thieu)&&(k!='b'||y.bq));
+  r=r.filter(y=>(!q||(y.x[3]+' '+y.x[4]).normalize('NFC').toLowerCase().includes(q))&&(k!='t'||y.thieu)&&(k!='s'||y.bs)&&(k!='b'||y.bq));
   demCB();
   const N=Math.max(1,Math.ceil(r.length/500));page=Math.min(Math.max(page,0),N-1);
-   const them=loc||k=='b';
+   const them=loc||k=='s'||k=='b';
    if(them)r=gom(r);
    const body=r.slice(page*500,page*500+500).map(y=>{const x=y.x;
     const o=[y.cap,x[3],x[4],n(y.sl),n(y.nk),n(y.sl-y.nk),x[9],x[8],x[13],x[14],dt(x[15]),dt(x[16]),y.sp,y.txt];
     const nk=y.nk>=y.sl?'du':y.nk>0?'do':'chua';
      return `<tr class="${y.co?'canh':''}">`+o.map((v,j)=>j==13?(them?oDC(y)+oGC(y)+oLD(y):''):j==4?`<td><span class="nk nk-${nk}">${esc(v)}</span></td>`:j==1&&them?`<td class="ma">${esc(chuMa(v))}<small class="mac">${esc([y.loc[0],y.loc[2]].filter(Boolean).join(' - '))}</small></td>`:`<td${j==1?' class="ma"':j==3?' class="sl"':''}>${esc(v)}</td>`).join('')+'</tr>'}).join('');
    const cu=$('view').querySelector('.dc-cuon'),vt=cu&&cu.dataset.p==page?[cu.scrollLeft,cu.scrollTop]:[0,0];
-   $('view').innerHTML=`<section class="card dc-card"><h2>Đối chiếu theo cấp lắp ráp · ${loc?'Cảnh báo tháng ':k=='b'?'Đã bỏ qua tháng ':'Tháng '}${tenThang}: ${n(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button></h2>${duocSua||!them?'':`<div class="note">${SUA_LOI||'Chỉ tài khoản xuanthao được chọn Bỏ qua và nhập Lý do.'}</div>`}<div class="dc-cuon" data-p="${page}"><table class="dc"><tr>${head.slice(0,them?head.length:13).map(h=>`<th>${h}</th>`).join('')}</tr>${body}</table></div>${k=='b'&&!r.length?'<div class="note">Không có dòng đã bỏ qua nào khớp bộ lọc.</div>':''}${nguon.length?'':`<div class="note">${loc&&coBC?`Không có cảnh báo nào trong tháng ${tenThang}.`:coBC?`BCSX tháng ${tenThang} chưa có dự án, cụm chi tiết nào khớp.`:'Chưa đọc được BCSX (cần cột Dự án, Cụm chi tiết, Ngày).'}</div>`}</section>`;
+   $('view').innerHTML=`<section class="card dc-card"><h2>Đối chiếu theo cấp lắp ráp · ${loc?'Cảnh báo tháng ':k=='s'?'Bổ sung tháng ':k=='b'?'Đã bỏ qua tháng ':'Tháng '}${tenThang}: ${n(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button></h2>${duocSua||!them?'':`<div class="note">${SUA_LOI||'Chỉ tài khoản xuanthao được chọn Bổ sung, Bỏ qua và nhập Lý do.'}</div>`}<div class="dc-cuon" data-p="${page}"><table class="dc"><tr>${head.slice(0,them?head.length:13).map(h=>`<th>${h}</th>`).join('')}</tr>${body}</table></div>${(k=='s'||k=='b')&&!r.length?`<div class="note">Không có dòng ${k=='s'?'bổ sung':'đã bỏ qua'} nào khớp bộ lọc.</div>`:''}${nguon.length?'':`<div class="note">${loc&&coBC?`Không có cảnh báo nào trong tháng ${tenThang}.`:coBC?`BCSX tháng ${tenThang} chưa có dự án, cụm chi tiết nào khớp.`:'Chưa đọc được BCSX (cần cột Dự án, Cụm chi tiết, Ngày).'}</div>`}</section>`;
   $('view').querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{page+=+b.dataset.p;draw()});
    // bấm một dòng: hiện Báo cáo sản xuất của mã đó phía dưới, bấm lại để ẩn
    const ds=r.slice(page*500,page*500+500);$('view').querySelectorAll('table.dc tr').forEach((tr,j)=>{if(j)tr.onclick=e=>{if(!e.target.closest('button,input,.gc2'))baoCaoMa(tr.classList.contains('chon')?null:ds[j-1],bcsx)}});
    $('view').querySelectorAll('.gc2').forEach(h=>{const k=h.dataset.k,nut=h.firstElementChild,o=h.closest('tr').querySelector('input.ld');
-     const hien=bq=>{nut.textContent=bq?BO_QUA:'Cảnh báo';nut.classList.toggle('bq',bq);nut.setAttribute('aria-pressed',bq);
-      if(o){o.disabled=!bq;o.placeholder=bq?'Nhập lý do…':'Chọn Bỏ qua để nhập';o.style.borderColor='#d0d5dd'}};
-     nut.onclick=async()=>{const bq=!nut.classList.contains('bq');hien(bq);nut.classList.add('lat');nut.disabled=true;
-      try{await (hangLuu=hangLuu.catch(()=>{}).then(()=>luuSua(Object.fromEntries((NHOMK.get(k)||[k]).map(g=>[g,bq?BO_QUA:''])))))}catch(x){hien(!bq);alert('Chưa lưu được. Kiểm tra mạng hoặc quyền sửa rồi thử lại.');return}finally{nut.disabled=false}
+     const hien=st=>{nut.textContent=st||'Cảnh báo';nut.dataset.st=st;nut.classList.toggle('bs',st==BO_SUNG);nut.classList.toggle('bq',st==BO_QUA);
+       if(o){o.placeholder='Nhập lý do…';o.style.borderColor='#d0d5dd'}};
+      nut.onclick=async()=>{const cu=nut.dataset.st,moi=cu==''?BO_SUNG:cu==BO_SUNG?BO_QUA:'';hien(moi);nut.classList.add('lat');nut.disabled=true;
+       try{await (hangLuu=hangLuu.catch(()=>{}).then(()=>luuSua(Object.fromEntries((NHOMK.get(k)||[k]).map(g=>[g,moi])))))}catch(x){hien(cu);alert('Chưa lưu được. Kiểm tra mạng hoặc quyền sửa rồi thử lại.');return}finally{nut.disabled=false}
       for(const g of NHOMK.get(k)||[k])tinh(g);
-      if(bq&&o&&!o.value.trim()){o.placeholder='Cần nhập lý do…';o.style.borderColor='#dc2626';o.focus()}};
+      if(moi&&o&&!o.value.trim()){o.placeholder='Cần nhập lý do…';o.style.borderColor='#dc2626';o.focus()}};
      nut.onanimationend=()=>nut.classList.remove('lat')});
    $('view').querySelectorAll('input.ld').forEach(o=>{const k=o.dataset.k;
     o.oninput=()=>LD_CHO[k]=o.value;
@@ -1355,6 +1359,7 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
 <style>/* nút chuyển Cảnh báo / Bỏ qua */
 #view .gc2.mot button{min-width:96px;border:1px solid #b91c1c!important;border-radius:8px!important;background:#b91c1c!important;color:#fff!important;cursor:pointer}
 #view .gc2.mot button.bq{border-color:#047857!important;background:#047857!important}
+#view .gc2.mot button.bs{border-color:#b45309!important;background:#b45309!important}
 #view .gc2.mot button.lat{animation:lat .35s ease-out}
 #view input.ld:disabled{background:#f2f4f7;color:#667085;cursor:not-allowed}
 @keyframes lat{from{transform:rotateX(90deg)}to{transform:none}}
@@ -1413,11 +1418,17 @@ body.noxmas>.bar:has(>#xg){padding-right:max(302px,calc(var(--xw) + 24px))!impor
 #view .o-dc p span.t-loi{color:#b91c1c;background:#fff;border:1px solid #cbd5e1;border-left:4px solid #1e3a8a;padding:4px 10px;line-height:1.6}
 #view .o-dc p span.t-loi i.t-cha{font-style:normal;color:#1e3a8a}
 .bar #cbg{order:9;margin-left:auto;display:flex;flex-wrap:nowrap;align-items:center;gap:12px}
-.bar #cbg button#cb,.bar #cbg button#xbq{margin:0;flex:none;white-space:nowrap}
+.bar #cbg button#cb,.bar #cbg button#xbs,.bar #cbg button#xbq{margin:0;flex:none;white-space:nowrap}
 .bar button#xbq{order:10;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border:2px solid #047857;border-radius:999px;background:#fff;color:#047857;font:inherit;font-weight:700;cursor:pointer}
 .bar button#xbq b{min-width:28px;padding:2px 7px;border-radius:999px;background:#047857;color:#fff}
 .bar button#xbq[aria-pressed="true"]{background:#047857;color:#fff}
-.bar button#xbq[aria-pressed="true"] b{background:#fff;color:#047857}</style>
+.bar button#xbq[aria-pressed="true"] b{background:#fff;color:#047857}
+/* nút Bổ sung: cùng kiểu với nút Bỏ qua, màu cam */
+.bar #cbg{flex-wrap:wrap;justify-content:flex-end}
+.bar button#xbs{order:10;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border:2px solid #b45309;border-radius:999px;background:#fff;color:#b45309;font:inherit;font-weight:700;cursor:pointer}
+.bar button#xbs b{min-width:28px;padding:2px 7px;border-radius:999px;background:#b45309;color:#fff}
+.bar button#xbs[aria-pressed="true"]{background:#b45309;color:#fff}
+.bar button#xbs[aria-pressed="true"] b{background:#fff;color:#b45309}</style>
 <style>/* nút Cảnh báo */
 .bar button#cb{order:9;margin-left:auto;position:relative;isolation:isolate;display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:6px 8px 6px 18px;border:2px solid #fff;border-radius:999px;background:linear-gradient(110deg,#9f1239,#dc2626 55%,#f97316);color:#fff;font-weight:800!important;letter-spacing:1px;box-shadow:0 6px 16px rgba(185,28,28,.35);animation:cbSang 1.8s ease-out infinite;transition:transform .18s,filter .18s}
 #bar button#cb:hover{border-color:#fff;border-radius:999px;box-shadow:0 8px 22px rgba(185,28,28,.5);transform:translateY(-2px);filter:brightness(1.08)}
