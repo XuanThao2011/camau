@@ -472,29 +472,29 @@ function move(d,time){
    +box('Theo '+(gh?'dạng giao hàng':'nhóm'),tb([gh?'Dạng':'Nhóm',...head],groups.map(g=>[esc(g),...cells(sum(r.filter(x=>x[3]==g)))])))
    +(gh?'<div class="pair">'+columns('Giao hàng theo SAP (tỷ)',base,months,groups,5,1e9)+donut('Cơ cấu giá trị SAP',r,groups,5)+'</div>'+'<div class="pair">'+columns('Giao hàng thực tế (tỷ)',base,months,groups,6,1e9)+donut('Cơ cấu giá trị thực tế',r,groups,6)+'</div>'+columns('Khối lượng giao (tấn)',base,months,groups,7,1):columns('Số lượng xuất theo tháng',base,months,groups,4,1)+'<div class="duo">'+columns('Giá trị SAP (tr.đ)',base,months,groups,5,1e6)+columns('Giá trị thực tế (tr.đ)',base,months,groups,6,1e6)+'</div>')
    +box('Bảng số liệu theo tháng',gh?tb(['Tháng',...head],ms.map(([m,s])=>[ml(m),...cells(s)])):byType(ms))
-   +(gh?'':vuotBQ(base))
+   
     +(gh?'':box('Top 10 mã có giá trị thực tế lớn nhất',tb(['STT','Mã','Tên',...head,'Tỷ trọng'],list.slice(0,10).map(([a,s],i)=>[i+1,esc(a[0][1]),esc(a[0][2]),...cells(s),t[2]?(s[2]/t[2]*100).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'']))))
-   +box('Chi tiết theo mã'+(list.length>500?' (500 mã giá trị lớn nhất)':''),tb(['Mã','Tên',...head],list.slice(0,500).map(([a,s])=>[esc(a[0][1]),esc(a[0][2]),...cells(s)])));
+   +box('Chi tiết theo mã'+(list.length>500?' (500 mã giá trị lớn nhất)':''),tb(['Mã','Tên',...head],list.slice(0,500).map(([a,s])=>[esc(a[0][1]),esc(a[0][2]),...cells(s)])))+(gh?'':vuotBQ(base));
  }
-  // mã có số lượng hoặc giá trị thực tế trong tháng báo cáo cao hơn bình quân các tháng trước của cùng năm
+  // mã có số lượng trong tháng báo cáo cao hơn bình quân các tháng trước của cùng năm
  function vuotBQ(base){
   const m=[...sel[0].chon].sort().at(-1)||months.at(-1);if(!m)return'';
   const truoc=months.filter(x=>x.slice(0,4)==m.slice(0,4)&&x<m),N=truoc.length,ten='Mã vượt bình quân tháng · '+ml(m);
   if(!N)return box(ten,'<div class="note">Năm '+m.slice(0,4)+' chưa có tháng trước đó để tính bình quân.</div>');
   const M=new Map(),trong=new Set(truoc);
   for(const x of base){const cu=trong.has(x[0]);if(!cu&&x[0]!=m)continue;
-   const o=M.get(x[1])||M.set(x[1],{ma:x[1],ten:x[2],sl:0,gt:0,slc:0,gtc:0}).get(x[1]);
-   if(cu){o.slc+=x[4];o.gtc+=x[6]}else{o.sl+=x[4];o.gt+=x[6]}}
+   const o=M.get(x[1])||M.set(x[1],{ma:x[1],ten:x[2],sl:0,slc:0}).get(x[1]);
+   if(cu)o.slc+=x[4];else o.sl+=x[4]}
   const hon=(a,b)=>a>0&&a-b>1e-6,ds=[];
-  for(const o of M.values()){o.slb=o.slc/N;o.gtb=o.gtc/N;o.vs=hon(o.sl,o.slb);o.vg=hon(o.gt,o.gtb);if(o.vs||o.vg)ds.push(o)}
-  ds.sort((a,b)=>(b.gt-b.gtb)-(a.gt-a.gtb));
+  for(const o of M.values()){o.slb=o.slc/N;o.vs=hon(o.sl,o.slb);if(o.vs)ds.push(o)}
+  ds.sort((a,b)=>(b.sl-b.slb)-(a.sl-a.slb));
   const so=v=>v.toLocaleString('vi',{maximumFractionDigits:1}),pt=(a,b)=>b>0?(a>=b?'+':'')+((a-b)/b*100).toLocaleString('vi',{maximumFractionDigits:1})+'%':a>0?'Mới phát sinh':'',
    o2=(v,do_)=>`<td class="n" style="${do_?'color:#b91c1c!important;font-weight:700':'color:#101828!important'}">${v}</td>`;
-  return box(ten+': '+f(ds.length)+' mã'+(ds.length>500?' (500 mã chênh lệch giá trị lớn nhất)':''),
-   `<div class="note">Bình quân ${N} tháng (${ml(truoc[0])} – ${ml(truoc.at(-1))}). Số màu đỏ là chỉ tiêu cao hơn bình quân.</div><div style="overflow:auto;max-height:60vh"><table><tr><th>STT</th><th>Mã</th><th>Tên</th>`
-   +['SL tháng','SL bình quân','% so BQ','Giá trị thực tế tháng','Giá trị bình quân','% so BQ','Chênh lệch giá trị'].map(x=>`<th style="text-align:right">${x}</th>`).join('')+'</tr>'
+  return box(ten+': '+f(ds.length)+' mã'+(ds.length>500?' (500 mã chênh lệch số lượng lớn nhất)':''),
+   `<div class="note">Bình quân ${N} tháng (${ml(truoc[0])} – ${ml(truoc.at(-1))}). Số màu đỏ là số lượng cao hơn bình quân.</div><div style="overflow:auto;max-height:60vh"><table><tr><th>STT</th><th>Mã</th><th>Tên</th>`
+   +['SL tháng','SL bình quân','% so BQ','Chênh lệch SL'].map(x=>`<th style="text-align:right">${x}</th>`).join('')+'</tr>'
    +(ds.slice(0,500).map((o,i)=>`<tr><td>${i+1}</td><td style="white-space:nowrap">${esc(o.ma)}</td><td>${esc(o.ten)}</td>`
-    +o2(so(o.sl),o.vs)+o2(so(o.slb))+o2(pt(o.sl,o.slb),o.vs)+o2(f(o.gt),o.vg)+o2(f(o.gtb))+o2(pt(o.gt,o.gtb),o.vg)+o2(f(o.gt-o.gtb),o.vg)+'</tr>').join('')||'<tr><td colspan="10">Không có mã nào vượt bình quân.</td></tr>')+'</table></div>')}
+    +o2(so(o.sl),o.vs)+o2(so(o.slb))+o2(pt(o.sl,o.slb),o.vs)+o2(so(o.sl-o.slb),o.vs)+'</tr>').join('')||'<tr><td colspan="7">Không có mã nào vượt bình quân.</td></tr>')+'</table></div>')}
 sel.forEach(e=>e.onchange=draw);$('q').oninput=draw;draw();
 }
 const chuanSo=s=>String(s??'').replace(/(\d{1,3}(?:\.\d{3})+|\d+)(,\d+)?(?=\s*(%|tỷ|triệu|tr\b|tr\.đ|tr\/))/g,x=>Number(x.replace(/\./g,'').replace(',','.')).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})).replace(/triệu|\btr(?=\/)/g,'tr.đ');
