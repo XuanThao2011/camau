@@ -747,11 +747,14 @@ function doiChieu(td,bom,time,bcsx){
 function baoCaoMa(y,bc){$('dc-bc')?.remove();if(!y)return;
  const H=bc?.head?.map(chuan)||[],ma=H.findIndex(h=>/^mã (số )?(chi tiết|ct(?!\p{L}))/u.test(h)),da=H.findIndex(h=>/^(tên )?dự án$/.test(h)),cum=H.findIndex(h=>/^(tên )?cụm chi tiết$/.test(h)),ng=H.indexOf('ngày'),hm=H.indexOf('hạng mục');
  const AN=['đánhgiá','côngđoạn','địnhmức8h','khốilượng','khosx','x'],cot=H.map((h,i)=>i).filter(i=>!AN.includes(H[i].replace(/\s/g,'')));
- const rows=ma<0||da<0||cum<0?[]:bc.rows.filter(r=>chuan(r[ma])==chuan(y.x[3])&&chuan(r[da])==chuan(y.loc[0])&&chuan(r[cum])==chuan(y.loc[2])&&(hm<0||[chuan(y.loc[1]),'bù lỗi'].includes(chuan(r[hm]))));
+ const cung=ma<0?[]:bc.rows.filter(r=>chuan(r[ma])==chuan(y.x[3]));
+ let rows=da<0||cum<0?[]:cung.filter(r=>chuan(r[da])==chuan(y.loc[0])&&chuan(r[cum])==chuan(y.loc[2])&&(hm<0||[chuan(y.loc[1]),'bù lỗi'].includes(chuan(r[hm]))));
+ // không dòng nào khớp đủ Dự án, Hạng mục, Cụm chi tiết: hiện mọi báo cáo của mã và ghi rõ là tên bị lệch
+ const lech=!rows.length&&cung.length>0;if(lech)rows=cung;
  if(ng>=0)rows.sort((a,b)=>ngayKhoa(b[ng]).localeCompare(ngayKhoa(a[ng])));
  const o=v=>esc(String(v??'').replace(/^(\d{1,2}:\d\d):\d\d(\.\d+)?$/,'$1'));
  const s=document.createElement('section');s.className='card';s.id='dc-bc';s.style.marginTop='12px';
- s.innerHTML=`<h2>Báo cáo sản xuất · ${esc(y.x[3])}: ${rows.length.toLocaleString('vi')} dòng</h2>`+(rows.length?`<div style="overflow:auto;max-height:50vh"><table class="grid"><tr>${cot.map(i=>`<th>${esc(chuan(bc.head[i])=='wbs'?'Mã dự án':chuan(bc.head[i])=='routing'?'Công đoạn':bc.head[i])}</th>`).join('')}</tr>${rows.slice(0,500).map(r=>`<tr data-k="">${cot.map(i=>`<td>${o(r[i])}</td>`).join('')}</tr>`).join('')}</table></div>`:'<div class="note">Mã này chưa có dòng nào trong BCSX.</div>');
+ s.innerHTML=`<h2>Báo cáo sản xuất · ${esc(y.x[3])}: ${rows.length.toLocaleString('vi')} dòng</h2>`+(lech?`<div class="note" style="color:#b45309;font-weight:700">Không có dòng nào khớp đúng Dự án "${esc(y.loc[0])}", Hạng mục "${esc(y.loc[1])}", Cụm chi tiết "${esc(y.loc[2])}". Đang hiện tất cả báo cáo của mã này, hãy kiểm tra lại tên ở từng dòng.</div>`:'')+(rows.length?`<div style="overflow:auto;max-height:50vh"><table class="grid"><tr>${cot.map(i=>`<th>${esc(chuan(bc.head[i])=='wbs'?'Mã dự án':chuan(bc.head[i])=='routing'?'Công đoạn':bc.head[i])}</th>`).join('')}</tr>${rows.slice(0,500).map(r=>`<tr data-k="">${cot.map(i=>`<td>${o(r[i])}</td>`).join('')}</tr>`).join('')}</table></div>`:'<div class="note">Mã này chưa có dòng nào trong BCSX.</div>');
  $('view').append(s);nutCongDoan(s,H,rows,cot);s.scrollIntoView({block:'nearest',behavior:'smooth'})}
 // Nút công đoạn (Routing) kèm tổng SLSX trên tiêu đề; bấm để lọc, bấm lại để bỏ
 function nutCongDoan(s,H,rows,cot){
