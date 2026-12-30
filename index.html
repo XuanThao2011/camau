@@ -372,8 +372,8 @@ function dash(d,time){
  let TG=null,TG_LOI=false;
  const names=['Dự án','Hạng mục','Cụm chi tiết'],num=v=>v.toLocaleString('vi',{maximumFractionDigits:0}),pc=(a,b)=>b?(Math.min(1,a/b)*100).toFixed(1).replace('.',',')+'%':'0%';
  const nhieu=d.view=='td'||d.view=='tq';
- $('bar').innerHTML=names.map(n=>nhieu?msTao():`<select title="${n}"></select>`).join('')+(d.view=='td'?'<div class="range">Từ ngày <input type="date" id="f"> đến ngày <input type="date" id="t"><span style="margin-left:14px;font-weight:400">'+time+'</span></div>':d.view=='tq'?'<div class="range">Năm <input id="nam" style="display:none"><select id="tmn"><option value="">Tất cả</option></select><span style="margin-left:14px;font-weight:400">'+time+'</span></div>':'<span>'+time+'</span>');let page=0;const cdLoc=new Set();
- const sel=[...$('bar').querySelectorAll('select:not(#tmn),details.ms')];if(nhieu)msGan(sel);
+ $('bar').innerHTML=names.map(n=>nhieu?msTao():`<select title="${n}"></select>`).join('')+(d.view=='td'?'<div class="range">Từ ngày <input type="date" id="f"> đến ngày <input type="date" id="t"><span style="margin-left:14px;font-weight:400">'+time+'</span></div>':d.view=='tq'?'<div class="range">Năm <input id="nam" style="display:none"><select id="tmn"><option value="">Tất cả</option></select> <select id="thg" style="display:none"></select><span style="margin-left:14px;font-weight:400">'+time+'</span></div>':'<span>'+time+'</span>');let page=0;const cdLoc=new Set();
+ const sel=[...$('bar').querySelectorAll('select:not(#tmn):not(#thg),details.ms')];if(nhieu)msGan(sel);
  const kpi=a=>'<div class="kpis">'+a.map(x=>`<div class="kpi"><span>${x[0]}</span><b>${x[1]}</b><small>${x[2]||''}</small></div>`).join('')+'</div>';
  const tb=(h,r)=>'<table><tr>'+h.map(x=>`<th${x=='%Đã sản xuất'?' style="text-align:right"':/^Công đoạn (NK|phụ)$/.test(x)?' style="text-align:center"':''}>${x}</th>`).join('')+'</tr>'+r.map(l=>'<tr>'+l.map((v,i)=>typeof v=='number'?`<td class="n">${num(v)}</td>`:`<td${h[i]=='%Đã sản xuất'?' style="text-align:right"':h[i]=='Mã chi tiết'?' style="white-space:nowrap;max-width:none"':h[i]=='Tên chi tiết'?' style="min-width:240px"':/^Công đoạn (NK|phụ)$/.test(h[i])?' style="text-align:center"':''}>${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
  const box=(t,c)=>`<section class="card"><h2>${t}</h2>${c}</section>`;
@@ -418,10 +418,15 @@ function dash(d,time){
     o.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();o.click();$('view').querySelectorAll('.cd-o')[i].focus()}}});
  }
    $('bar').querySelectorAll('select,input,details.ms').forEach(s=>s.onchange=()=>{page=0;draw()});
-  if(d.view=='tq'){$('tmn').onchange=()=>{$('nam').value=$('tmn').value;page=0;draw()};
+  if(d.view=='tq'){const oThang=()=>{const n=$('tmn').value,t=$('nam').value.slice(5),e=$('thg');// chọn năm xong mới hiện ô Tháng
+     const ds=n?[...new Set([...(TG?.values()||[])].flat().filter(m=>m.startsWith(n)).map(m=>m.slice(5)))].sort():[];
+     e.innerHTML='<option value="">Tháng: Tất cả</option>'+ds.map(m=>`<option value="${m}">Tháng ${+m}</option>`).join('');
+     e.value=ds.includes(t)?t:'';e.style.display=n?'':'none'};
+    $('tmn').onchange=()=>{$('nam').value=$('tmn').value;oThang();page=0;draw()};
+    $('thg').onchange=()=>{$('nam').value=$('tmn').value+($('thg').value?'-'+$('thg').value:'');page=0;draw()};
    const k=meta.tabs.findIndex(t=>t.title=='Tiến độ sản xuất'),cu=cur;
    (k<0?Promise.reject():load(k)).then(td=>{TG=thangChay(td.rows)},()=>{TG_LOI=true}).then(()=>{if(cur!=cu||!$('tmn'))return;
-    const chon=$('nam').value;$('tmn').innerHTML='<option value="">Tất cả</option>'+[...new Set([...(TG?.values()||[])].flat().map(m=>m.slice(0,4)))].sort().map(n=>`<option>${n}</option>`).join('');$('tmn').value=chon;$('nam').value=$('tmn').value;draw()})}
+    const chon=$('nam').value;$('tmn').innerHTML='<option value="">Tất cả</option>'+[...new Set([...(TG?.values()||[])].flat().map(m=>m.slice(0,4)))].sort().map(n=>`<option>${n}</option>`).join('');$('tmn').value=chon.slice(0,4);oThang();$('nam').value=$('tmn').value+($('thg').value?'-'+$('thg').value:'');draw()})}
   draw();
 }
 const COLORS={'Nhúng kẽm':'#2563eb','Giao SO':'#f59e0b','Giao WBS':'#10b981','Tổn thương':'#98a2b3','201+202':'#10b981','Z17+Z18':'#f59e0b'};
@@ -1082,7 +1087,7 @@ function table(d,time){
   rows=rows.filter(x=>!x.ao);
   // thống kê tính trước khi lọc routing để luôn thấy đủ hai nhóm
   if(X2){const v=$('rt').value;tk=sel.some(x=>daChon(x).length)||q||v?thongKeX2(rows,rt,ma,d.head.findIndex(h=>chuan(h).replace(/ /g,'')=='slsx'),sel.filter(x=>daChon(x).length).map(x=>[tenCot(d.head[+x.dataset.c]),daChon(x).map(chuan)]),q,v,d.head.findIndex(h=>/^(tên )?dự án$/.test(chuan(h))),d.head.findIndex(h=>/^(tên )?cụm chi tiết$/.test(chuan(h))),d.head.findIndex(h=>chuan(h)=='hạng mục'),d.head.findIndex(h=>/^tên (chi tiết|ct)$/.test(chuan(h)))):'';rows=timRouting(rows,rt,v)}
-   else if(meta.tabs[cur].title=='BCSX')rows=locXuong(rows,d.head,filter);
+   else if(meta.tabs[cur].title=='BCSX'){if(sel.some(x=>daChon(x).length))rows=locXuong(rows,d.head,filter);else{XG_CHON=null;$('xg')?.remove()}}
   page=0;draw();
  }
  VE_X2=X2?filter:null;
