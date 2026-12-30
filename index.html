@@ -132,6 +132,10 @@ header #who{color:#fff}header #who span{color:#ffe08a!important}}
 <div id="login" hidden><form><img src="logo.png" alt="SIBA Group">
 <input name="u" placeholder="Tài khoản" autocomplete="username" required><div class="mk"><input name="p" type="password" placeholder="Mật khẩu" autocomplete="current-password" required><button type="button" id="hienmk" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="gach" d="M4 20 20 4"/></svg></button></div>
 <button>Đăng nhập</button><div id="err" role="alert"></div><p id="chuc" aria-live="polite"></p></form></div>
+<style>.gt{padding:12px}.gt section{background:#fff;border:1px solid #dbe3ea;border-radius:12px;padding:12px;margin-bottom:12px;overflow-x:auto}
+.gt .the{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.gt .the b{display:block;font-size:24px;color:#006666}
+.gt .bd{display:flex;align-items:flex-end;gap:10px;min-height:200px}.gt .bd div{flex:1;min-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:12px}.gt .bd i{width:46px;background:#006666}
+.gt table{width:100%;border-collapse:collapse}.gt th{background:#006666;color:#fff}.gt th,.gt td{padding:8px 10px;text-align:right;border-bottom:1px solid #e5e7eb}.gt th:first-child,.gt td:first-child{text-align:left}</style>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br><span id="ten"></span><br><button id="upweb" type="button" hidden onclick="location.href='xtupdate:run'" title="Chạy C:\web-camau\CAPNHAT.bat trên máy này">⟳ Update</button> <button id="out" type="button" hidden onclick="logout()">Đăng xuất</button></div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -316,12 +320,54 @@ function nutDoiChieu(i,time){
   const ve=document.createElement('button');ve.type='button';ve.className='dc-nut';ve.textContent='← Về BCSX';ve.onclick=()=>show(i);$('bar').prepend(ve);
  };
 }
+// Giá trị sản xuất (Xưởng 2): MB51 còn lại + MB51 chốt, kho 3002, giao dịch 101 và 102, giá trị ở cột Amt.in Loc.Cur.
+function themGT(){const i=meta.tabs.findIndex(t=>chuan(t.title)=='bcsx');if(i>=0)meta.tabs.push({...meta.tabs[i],src:i,x2:true,gt:true,title:'Giá trị sản xuất'})}
+const GT={tep:[null,null],ten:['',''],k:7,tu:'',den:''};
+let gtThuVien=null;
+const gtNapXLSX=()=>window.XLSX?Promise.resolve():gtThuVien||=new Promise((ok,loi)=>{const e=document.createElement('script');e.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+ e.onload=ok;e.onerror=()=>{gtThuVien=null;e.remove();loi(Error('không tải được thư viện đọc Excel, hãy kiểm tra mạng'))};document.head.append(e)});
+const gtSo=v=>{if(typeof v=='number')return v;let t=String(v??'').trim();const am=t.startsWith('-')||t.endsWith('-');t=t.replace(/-/g,'');
+ t=t.lastIndexOf(',')>t.lastIndexOf('.')?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');return(am?-1:1)*(Number(t)||0)};
+const gtNgay=v=>{if(typeof v=='number')return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);
+ const m=String(v).match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:String(v).slice(0,10)};
+function gtDoc(rows){
+ const h=(rows[0]||[]).map(x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,'')),cot=(...t)=>t.map(x=>h.indexOf(x)).find(x=>x>=0)??-1;
+ const n=cot('postingdate'),kho=cot('storagelocation','sloc'),mv=cot('movementtype','mvt'),q=cot('quantity','qtyinunitofentry','qtyinune'),a=cot('amtinloccur','amountinlc'),
+  c=cot('materialdocument','matdoc'),it=cot('materialdocitem','item'),nam=cot('materialdocumentyear');
+ const thieu=[[n,'Posting Date'],[kho,'Storage location'],[mv,'Movement type'],[q,'Quantity'],[a,'Amt.in Loc.Cur.']].filter(x=>x[0]<0).map(x=>x[1]);
+ if(thieu.length)throw Error('thiếu cột '+thieu.join(', '));
+ return rows.slice(1).filter(x=>x[n]&&String(x[kho]).trim()=='3002'&&['101','102'].includes(String(x[mv]).trim())).map(x=>{const m=String(x[mv]).trim(),dau=m=='102'?-1:1;
+  return[gtNgay(x[n]),m,dau*Math.abs(gtSo(x[q])),dau*Math.abs(gtSo(x[a])),c<0||it<0?null:[x[c],x[it],x[nam]].join('|')]})}
+function veGiaTri(){
+ $('bar').innerHTML=`<label>MB51 còn lại <input type="file" class="gt-f" accept=".xlsx,.xls,.csv"></label><label>MB51 chốt <input type="file" class="gt-f" accept=".xlsx,.xls,.csv"></label>
+ <span>Xem theo ${[[10,'Ngày'],[7,'Tháng'],[4,'Năm']].map(([k,t])=>`<button type="button" class="gt-k" data-k="${k}">${t}</button>`).join(' ')}</span>
+ <span>Từ <input type="date" id="gt-tu" value="${GT.tu}"> Đến <input type="date" id="gt-den" value="${GT.den}"></span><span id="gt-tt"></span>`;
+ const tt=()=>{$('gt-tt').textContent=GT.ten.filter(Boolean).join(' · ')};
+ $('bar').querySelectorAll('.gt-f').forEach((o,j)=>o.onchange=async()=>{const f=o.files[0];if(!f)return;const bao=$('gt-tt');bao.textContent='Đang đọc file…';
+  try{await gtNapXLSX();const w=XLSX.read(await f.arrayBuffer(),{raw:true});GT.tep[j]=gtDoc(XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1,raw:true,defval:''}));GT.ten[j]=(j?'Chốt: ':'Còn lại: ')+f.name}
+  catch(e){GT.tep[j]=null;GT.ten[j]=(j?'Chốt':'Còn lại')+' lỗi: '+e.message}
+  if(meta.tabs[cur].gt&&bao.isConnected){tt();gtBang()}});
+ $('bar').querySelectorAll('.gt-k').forEach(b=>b.onclick=()=>{GT.k=+b.dataset.k;gtBang()});
+ $('gt-tu').onchange=$('gt-den').onchange=()=>{GT.tu=$('gt-tu').value;GT.den=$('gt-den').value;gtBang()};
+ tt();gtBang()}
+function gtBang(){
+ $('bar').querySelectorAll('.gt-k').forEach(b=>{const on=+b.dataset.k==GT.k;b.style.background=on?'#006666':'#fff';b.style.color=on?'#fff':'#1f2937'});
+ if(!GT.tep.some(Boolean)){$('view').innerHTML='<div class="gt"><section>Chọn file MB51 còn lại và MB51 chốt để xem giá trị sản xuất.</section></div>';return}
+ const k=GT.k,daCo=new Set((GT.tep[0]||[]).map(x=>x[4]).filter(Boolean)),g=new Map(),vn=v=>(Math.round(v*1000)/1000).toLocaleString('vi'),nhan=t=>t.split('-').reverse().join('/');
+ for(const[n,m,q,tien]of[...(GT.tep[0]||[]),...(GT.tep[1]||[]).filter(x=>!daCo.has(x[4]))]){
+  if((GT.tu&&n<GT.tu)||(GT.den&&n>GT.den))continue;const key=n.slice(0,k),v=g.get(key)||[0,0,0];v[m=='101'?0:1]+=q;v[2]+=tien;g.set(key,v)}
+ const ds=[...g].sort(),t=ds.reduce((a,[,v])=>a.map((x,i)=>x+v[i]),[0,0,0]),c=ds.slice(-12),max=Math.max(1,...c.map(([,v])=>v[2]));
+ const dong=(a,v)=>`<tr><td>${a}</td><td>${vn(v[0])}</td><td>${vn(v[1])}</td><td>${vn(v[0]+v[1])}</td><td>${vn(v[2])}</td></tr>`;
+ $('view').innerHTML=`<div class="gt"><div class="the">${[['Nhập (101)',t[0]],['Hủy nhập (102)',t[1]],['SL thuần',t[0]+t[1]],['Giá trị (Amt.in Loc.Cur.)',t[2]]].map(([a,v])=>`<section>${a}<b>${vn(v)}</b></section>`).join('')}</div>
+ <section><strong>Giá trị sản xuất</strong><div class="bd">${c.map(([key,v])=>`<div>${vn(v[2])}<i style="height:${Math.max(0,v[2])/max*150}px"></i>${nhan(key)}</div>`).join('')||'Không có dữ liệu'}</div></section>
+ <section><table><thead><tr><th>${k==10?'Ngày':k==7?'Tháng':'Năm'}</th><th>101</th><th>102</th><th>SL thuần</th><th>Giá trị</th></tr></thead><tbody>${[...ds].reverse().map(([key,v])=>dong(nhan(key),v)).join('')}${dong('<b>Tổng cộng</b>',t)}</tbody></table></section></div>`}
 async function show(i){
  nhoLoc();veTab=null;X2_CHON=null;X2_CD.clear();
  [...$('grp').children].forEach((x,g)=>x.className=first(g)===undefined?'khoa':group(i)==g?'on':'');
  [...$('nav').children].forEach((x,j)=>x.hidden=group(j)!=group(i)||!!meta.tabs[j].dc);
  cur=i;[...$('nav').children].forEach((x,j)=>x.className=!allowed(j)||meta.tabs[j].title=='Khối lượng'?'khoa':i==j?'on':'');
  $('bar').innerHTML='';$('view').textContent='Đang tải…';
+  if(meta.tabs[i].gt){veGiaTri();return}
  const sua=laSX()?napSua():null;// đọc dữ liệu đã sửa song song với tải file
  let d;try{d=await load(i)}catch(e){
   if(e.name=='OperationError')return logout();
@@ -1200,7 +1246,7 @@ $('today').textContent=new Date().toLocaleDateString('en-GB');
  if(meta.enc){let r;try{r=JSON.parse(sessionStorage.getItem('dn2'))}catch(e){}
   if(!r){r=await login();try{sessionStorage.setItem('dn2',JSON.stringify(r))}catch(e){}}
   for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;SUA=r.sua||null;$('out').hidden=false;$('upweb').hidden=!(SUA?.bq&&/Windows/.test(navigator.userAgent))}
- themX2();themDC();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.dc?'Đối chiếu tháng':t.x2&&t.title=='BCSX'?'Báo cáo tiến độ':t.x2&&t.title=='Bom ban hành'?'Bom sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';if(t.dc)b.dataset.an='1';$('nav').append(b)});
+ themX2();themDC();themGT();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.dc?'Đối chiếu tháng':t.x2&&t.title=='BCSX'?'Báo cáo tiến độ':t.x2&&t.title=='Bom ban hành'?'Bom sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*100+1+rank(i);if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';if(t.dc)b.dataset.an='1';$('nav').append(b)});
  GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1));
   // tải sẵn hai file nặng ở nền để mở tab Bom, BCSX nhanh hơn
   for(const n of ['Bom ban hành','BCSX']){const i=meta.tabs.findIndex(t=>t.title==n);if(i>=0&&allowed(i))await load(i).catch(()=>{})}})().catch(()=>{$('view').textContent='Không tải được web. Hãy kiểm tra mạng rồi tải lại trang.'});
