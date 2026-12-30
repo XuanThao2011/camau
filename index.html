@@ -188,7 +188,7 @@ function locXuong(r,head,veLai){
  let o=$('xg');if(!o){o=document.createElement('div');o.id='xg';$('bar').append(o)}
  if(cd<0){o.textContent=r.length?'Chưa thấy cột Routing hoặc Công đoạn trong dữ liệu.':'';XG_CHON=null;return r}
  const so=v=>typeof v=='number'?v:Number(String(v??'').replace(/\./g,'').replace(',','.'))||0;
- const chu=new Map(),ten=y=>{const v=String(y[cd]??'').normalize('NFC').trim().split(/\s*(?:->|=>|[→>;,+|–]|\s-\s)\s*/)[0]||'',k=v.toLowerCase();if(!chu.has(k))chu.set(k,v);return chu.get(k)};
+ const chu=new Map(),nho=new Map(),ten=y=>{let t=nho.get(y[cd]);if(t===undefined)nho.set(y[cd],t=tach(y));return t},tach=y=>{const v=String(y[cd]??'').normalize('NFC').trim().split(/\s*(?:->|=>|[→>;,+|–]|\s-\s)\s*/)[0]||'',k=v.toLowerCase();if(!chu.has(k))chu.set(k,v);return chu.get(k)};
  // có mã kho thì chia 3 xưởng, không có thì gom chung một nhóm
  const coKho=r.some(y=>ma(y.kho)),nhom=(coKho?['3001','3002','3003']:['']).map(k=>{const m=new Map();for(const y of r){if(k&&ma(y.kho)!=k)continue;const t=ten(y);if(t)m.set(t,(m.get(t)||0)+(sl<0?0:so(y[sl])))}return[k,m]});
  if(XG_CHON&&!nhom.some(([k,m])=>k==XG_CHON[0]&&m.has(XG_CHON[1])))XG_CHON=null;
@@ -912,8 +912,8 @@ async function luuSua(moi){for(let lan=0;lan<3;lan++){const{sha,data}=await docF
   const r=await apiSua({method:'PUT',body:JSON.stringify({message:'Sua cong doan 2',content:b64(b),sha})});if(r.ok){SUA_DATA=data;return}if(r.status!=409&&r.status!=422)break}throw 0}
 function cumMoiTruoc(head,rows){
  const N=head.map(chuan).map((h,i)=>/^(mã (số )?dự án|wbs|(tên )?dự án|hạng mục|(tên )?cụm chi tiết)/.test(h)?i:-1).filter(i=>i>=0),nhom=r=>N.map(i=>chuan(r[i])).join('|');
- const cuoi=new Map(rows.map((r,i)=>[nhom(r),i]));
- return[...rows].sort((a,b)=>cuoi.get(nhom(b))-cuoi.get(nhom(a)))}
+ const K=rows.map(nhom),cuoi=new Map(K.map((k,i)=>[k,i]));
+ return rows.map((r,i)=>[cuoi.get(K[i]),r]).sort((a,b)=>b[0]-a[0]).map(x=>x[1])}
 function bomSX(d){const H=d.head.map(chuan),c1=H.indexOf('công đoạn 1'),an=['công đoạn 1','công đoạn 2','công đoạn 3','công đoạn 4','bv tham khảo','kho','sơn'];
  const keep=H.map((h,i)=>an.includes(h)?-1:i).filter(i=>i>=0),gc=keep.findIndex(i=>H[i].startsWith('ghi chú')),at=gc<0?keep.length:gc+1;
  const K=H.map((h,i)=>/^(mã (số )?(dự án|chi tiết|ct|cha)|(tên )?dự án|hạng mục|(tên )?cụm chi tiết)/.test(h)?i:-1).filter(i=>i>=0),R=H.map((h,i)=>h.startsWith('routing')?i:-1).filter(i=>i>=0);
