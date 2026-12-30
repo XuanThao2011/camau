@@ -368,7 +368,7 @@ function dash(d,time){
  let TG=null,TG_LOI=false;
  const names=['Dự án','Hạng mục','Cụm chi tiết'],num=v=>v.toLocaleString('vi',{maximumFractionDigits:0}),pc=(a,b)=>b?(Math.min(1,a/b)*100).toFixed(1).replace('.',',')+'%':'0%';
  const nhieu=d.view=='td'||d.view=='tq';
- $('bar').innerHTML=names.map(n=>nhieu?msTao():`<select title="${n}"></select>`).join('')+(d.view=='td'?'<div class="range">Từ ngày <input type="date" id="f"> đến ngày <input type="date" id="t"><span style="margin-left:14px;font-weight:400">'+time+'</span></div>':d.view=='tq'?'<div class="range">Năm <input id="nam" style="display:none"><select id="tmn"><option value="">Tất cả</option></select><span style="margin-left:14px;font-weight:400">'+time+'</span></div>':'<span>'+time+'</span>');let page=0,cdLoc='';
+ $('bar').innerHTML=names.map(n=>nhieu?msTao():`<select title="${n}"></select>`).join('')+(d.view=='td'?'<div class="range">Từ ngày <input type="date" id="f"> đến ngày <input type="date" id="t"><span style="margin-left:14px;font-weight:400">'+time+'</span></div>':d.view=='tq'?'<div class="range">Năm <input id="nam" style="display:none"><select id="tmn"><option value="">Tất cả</option></select><span style="margin-left:14px;font-weight:400">'+time+'</span></div>':'<span>'+time+'</span>');let page=0;const cdLoc=new Set();
  const sel=[...$('bar').querySelectorAll('select:not(#tmn),details.ms')];if(nhieu)msGan(sel);
  const kpi=a=>'<div class="kpis">'+a.map(x=>`<div class="kpi"><span>${x[0]}</span><b>${x[1]}</b><small>${x[2]||''}</small></div>`).join('')+'</div>';
  const tb=(h,r)=>'<table><tr>'+h.map(x=>`<th${x=='%Đã sản xuất'?' style="text-align:right"':/^Công đoạn (NK|phụ)$/.test(x)?' style="text-align:center"':''}>${x}</th>`).join('')+'</tr>'+r.map(l=>'<tr>'+l.map((v,i)=>typeof v=='number'?`<td class="n">${num(v)}</td>`:`<td${h[i]=='%Đã sản xuất'?' style="text-align:right"':h[i]=='Mã chi tiết'?' style="white-space:nowrap;max-width:none"':h[i]=='Tên chi tiết'?' style="min-width:240px"':/^Công đoạn (NK|phụ)$/.test(h[i])?' style="text-align:center"':''}>${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
@@ -399,17 +399,18 @@ function dash(d,time){
     stages=['Ra phôi','Ra phôi hoàn thiện','Hàn','Sơn','Lắp ráp','Đóng gói'].map(n=>{const s=sum(r.filter(thuoc(n)));return[n,s]}).filter(x=>x[1].n);
    h=box('Tiến độ chung',kpi([['SỐ MÃ',num(t.n)],['TỔNG SLYC',num(t.sl)],['ĐÃ NHẬP KHO',num(t.nk)],['CÒN LẠI',num(t.con)],['% HOÀN THÀNH',pc(t.sl-t.con,t.sl)],['MÃ ĐÃ NHẬP ĐỦ',num(t.du),pc(t.du,t.n)+' số mã']]))
     +box('Theo công đoạn',kpi(stages.map(([n,s])=>[n.toUpperCase(),pc(s.sl-s.con,s.sl),num(s.n)+' mã · '+num(s.nk)+' / '+num(s.sl)])))
-    ;if(!stages.some(([n])=>n==cdLoc))cdLoc='';if(cdLoc)r=r.filter(thuoc(cdLoc));
+    ;for(const n of cdLoc)if(!stages.some(([m])=>m==n))cdLoc.delete(n);
+    if(cdLoc.size){const f=[...cdLoc].map(thuoc);r=r.filter(x=>f.some(g=>g(x)))}
     const N=Math.max(1,Math.ceil(r.length/500));page=Math.min(Math.max(page,0),N-1);const dt=v=>v.split('-').reverse().join('/');
-   h+=box(`Chi tiết theo mã${cdLoc?' · '+cdLoc:''}: ${num(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button>`,
+   h+=box(`Chi tiết theo mã${cdLoc.size?' · '+stages.map(([n])=>n).filter(n=>cdLoc.has(n)).join(' + '):''}: ${num(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button>`,
     tb(['STT','Mã chi tiết','Tên chi tiết','SLYC','Đã nhập kho','Còn lại','%Đã sản xuất','Công đoạn NK','Công đoạn phụ','Kho','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày'],
      r.slice(page*500,page*500+500).map((x,i)=>[page*500+i+1,x[3],x[4],x[5],x[6],x[5]-x[6],x[5]?(x[6]/x[5]*100).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'',x[9],x[11],x[12],x[8],x[13],x[14],dt(x[15]),dt(x[16])])));
   }
   $('view').innerHTML=h;
   $('view').querySelectorAll('[data-p]').forEach(q=>q.onclick=()=>{page+=+q.dataset.p;draw()});
    if(d.view=='td')$('view').querySelectorAll('section.card')[1].querySelectorAll('.kpi').forEach((o,i)=>{const n=stages[i][0];
-    o.classList.add('cd-o');o.tabIndex=0;o.setAttribute('role','button');o.setAttribute('aria-pressed',String(n==cdLoc));o.title=n==cdLoc?'Bấm để bỏ lọc':'Bấm để lọc chi tiết theo mã';
-    o.onclick=()=>{const cuon=$('view').scrollTop;cdLoc=cdLoc==n?'':n;page=0;draw();$('view').scrollTop=cuon};
+    o.classList.add('cd-o');o.tabIndex=0;o.setAttribute('role','button');o.setAttribute('aria-pressed',String(cdLoc.has(n)));o.title=cdLoc.has(n)?'Bấm để bỏ lọc':'Bấm để lọc chi tiết theo mã';
+    o.onclick=()=>{const cuon=$('view').scrollTop;cdLoc.has(n)?cdLoc.delete(n):cdLoc.add(n);page=0;draw();$('view').scrollTop=cuon};
     o.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();o.click();$('view').querySelectorAll('.cd-o')[i].focus()}}});
  }
    $('bar').querySelectorAll('select,input,details.ms').forEach(s=>s.onchange=()=>{page=0;draw()});
