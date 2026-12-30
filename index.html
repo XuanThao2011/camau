@@ -291,7 +291,7 @@ $('view').addEventListener('click',e=>{const r=e.target.closest('tr[data-k]');if
 function nutDoiChieu(i,time){
  const k=meta.tabs.findIndex(t=>t.dc);if(k<0||!allowed(k))return;
  const b=document.createElement('button');b.type='button';b.className='dc-nut';b.id='ndc';b.textContent='⚠ Đối chiếu';
- const o=$('q');if(o){const h=document.createElement('div');h.id='qdc';o.before(h);h.append(o,b)}else $('bar').append(b);
+ $('bar').append(b);
  b.onclick=async()=>{b.disabled=true;b.textContent='Đang tải…';
   const tim=t=>meta.tabs.findIndex(x=>x.title==t);let td,bom,bc;
   try{[td,bom,bc]=await Promise.all([load(k),load(tim('Bom ban hành')),load(i),napSua()])}catch(e){if(cur==i){b.disabled=false;b.textContent='⚠ Đối chiếu (chưa tải được, bấm thử lại)'}return}
@@ -910,6 +910,10 @@ async function napSua1(){SUA_LOI='';SUA_DATA={};if(!SUA){SUA_LOI='Chưa bật ch
 async function luuSua(moi){for(let lan=0;lan<3;lan++){const{sha,data}=await docFile();for(const k in moi)data[k]=[moi[k],$('ten').textContent,new Date().toLocaleString('vi')];
   const iv=crypto.getRandomValues(new Uint8Array(12)),x=await crypto.subtle.encrypt({name:'AES-GCM',iv},await khoaSua(),await luong(JSON.stringify(data),CompressionStream)),b=new Uint8Array(12+x.byteLength);b.set(iv);b.set(new Uint8Array(x),12);
   const r=await apiSua({method:'PUT',body:JSON.stringify({message:'Sua cong doan 2',content:b64(b),sha})});if(r.ok){SUA_DATA=data;return}if(r.status!=409&&r.status!=422)break}throw 0}
+function cumMoiTruoc(head,rows){
+ const N=head.map(chuan).map((h,i)=>/^(mã (số )?dự án|wbs|(tên )?dự án|hạng mục|(tên )?cụm chi tiết)/.test(h)?i:-1).filter(i=>i>=0),nhom=r=>N.map(i=>chuan(r[i])).join('|');
+ const cuoi=new Map(rows.map((r,i)=>[nhom(r),i]));
+ return[...rows].sort((a,b)=>cuoi.get(nhom(b))-cuoi.get(nhom(a)))}
 function bomSX(d){const H=d.head.map(chuan),c1=H.indexOf('công đoạn 1'),an=['công đoạn 1','công đoạn 2','công đoạn 3','công đoạn 4','bv tham khảo','kho','sơn'];
  const keep=H.map((h,i)=>an.includes(h)?-1:i).filter(i=>i>=0),gc=keep.findIndex(i=>H[i].startsWith('ghi chú')),at=gc<0?keep.length:gc+1;
  const K=H.map((h,i)=>/^(mã (số )?(dự án|chi tiết|ct|cha)|(tên )?dự án|hạng mục|(tên )?cụm chi tiết)/.test(h)?i:-1).filter(i=>i>=0),R=H.map((h,i)=>h.startsWith('routing')?i:-1).filter(i=>i>=0);
@@ -946,6 +950,8 @@ function table(d,time){
  if(BCX2){const giu=d.head.map((h,i)=>/^(diệntích|chiềudài).*chitiết|^phânloại.*(inox|sắt)/.test(gon(h))?-1:i).filter(i=>i>=0);
   d={head:giu.map(i=>d.head[i]),rows:d.rows.map(r=>giu.map(i=>r[i]))}}
  const SX=laSX();let cd2=-1;if(SX){d=bomSX(d);cd2=d.cd2;d.rows.forEach(r=>r.cd2=r[cd2])}
+ // tab Bom (Sản xuất): cụm thêm sau lên đầu như Bom sản xuất, trong cụm giữ nguyên thứ tự
+ if(!SX&&meta.tabs[cur].title=='Bom ban hành')d={...d,rows:cumMoiTruoc(d.head,d.rows)};
  const al=d.head.map(()=>'');
  const BOM=meta.tabs[cur].title=='Bom ban hành',cgh=BOM?d.head.findIndex(h=>/^(gh|giao hàng)$/.test(chuan(h))):-1;
  if(BOM)d.head.forEach((h,i)=>{if(i==cgh||chuan(h)=='cấp lắp ráp')al[i]='center'});
@@ -1538,3 +1544,8 @@ body.noxmas>.bar:has(>#xg){padding-right:max(302px,calc(var(--xw) + 24px))!impor
 .bar .x2-nut{display:flex;gap:10px;margin-left:auto}
 @media (min-width:901px){body>.bar:has(>.x2-nut){position:relative;min-height:128px;align-content:flex-start}
 .bar>.x2-nut{position:absolute;top:72px;right:12px;margin:0}}</style>
+<style>/* nút Đối chiếu ở góc phải, cụm công đoạn nằm ngay dưới */
+.bar>button#ndc{margin-left:auto}
+@media (min-width:901px){body>.bar:has(>#ndc){position:relative;min-height:128px;align-content:flex-start}
+.bar>button#ndc{position:absolute;top:72px;right:12px;margin:0}}
+@media (min-width:1100px){.bar:has(>#ndc)>#xg{top:124px;max-height:calc(100% - 130px)}}</style>
