@@ -1706,3 +1706,23 @@ setInterval(()=>{const n=Date.now(),qua=Math.min((n-luc)/1000,10);luc=n;const lg
  if(!o.hidden||document.hidden||n-cuoi>120000||(lg&&!lg.hidden))return;
  dem+=qua;if(dem>=MOC){dem=0;o.hidden=false;b.focus()}luu()},5000);
 const dong=()=>{o.hidden=true;dem=0;cuoi=Date.now();luu()};b.onclick=dong;addEventListener('keydown',e=>{if(e.key=='Escape'&&!o.hidden)dong()})})();</script>
+<style>
+#nghi{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99999;width:min(360px,92vw);box-sizing:border-box;padding:16px 20px 18px;border-radius:20px;background:#fff;color:#9d174d;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25);font-weight:700;font-size:16px;line-height:1.5;animation:nghi-len .5s ease-out}
+#nghi svg{width:190px;height:120px;overflow:visible}
+#nghi .hoa{animation:nghi-lac 2.4s ease-in-out infinite alternate}
+#nghi p{margin:6px 0 12px}
+#nghi button{padding:6px 22px;border:0;border-radius:999px;background:#db2777;color:#fff;font:inherit;font-size:14px;cursor:pointer}
+@keyframes nghi-len{from{opacity:0;transform:translate(-50%,40px)}}
+@keyframes nghi-lac{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@media(prefers-reduced-motion:reduce){#nghi,#nghi .hoa{animation:none}}
+</style>
+<script>
+// Nhắc nghỉ sau mỗi 10 phút thao tác; ngưng thao tác từ 5 phút trở lên thì đếm lại từ đầu
+(()=>{const HAN=10*60e3,NGHI=5*60e3;let bat=0,cuoi=0;
+ function hien(){if(document.getElementById('nghi'))return;const b=document.createElement('div');b.id='nghi';b.setAttribute('role','status');
+  b.innerHTML='<svg viewBox="0 0 190 120" aria-hidden="true"><g class="hoa" style="animation-delay:0s" transform-origin="45 110"><path d="M45 110V55" stroke="#15803d" stroke-width="4" fill="none"/><path d="M45 108q-22-8-20-36q18 10 20 36" fill="#22c55e"/><path d="M29 30q0 30 16 30t16-30l-9 10-7-18-7 18z" fill="#f59e0b"/></g><g class="hoa" style="animation-delay:-0.8s" transform-origin="95 110"><path d="M95 110V55" stroke="#15803d" stroke-width="4" fill="none"/><path d="M95 108q-22-8-20-36q18 10 20 36" fill="#22c55e"/><path d="M79 30q0 30 16 30t16-30l-9 10-7-18-7 18z" fill="#e11d48"/></g><g class="hoa" style="animation-delay:-1.6s" transform-origin="145 110"><path d="M145 110V55" stroke="#15803d" stroke-width="4" fill="none"/><path d="M145 108q-22-8-20-36q18 10 20 36" fill="#22c55e"/><path d="M129 30q0 30 16 30t16-30l-9 10-7-18-7 18z" fill="#a855f7"/></g></svg><p>Cảm ơn bạn đã không ngừng cố gắng.<br>Nghỉ ngơi xíu nhé 🌷</p><button type="button">Đóng</button>';
+  b.querySelector('button').onclick=()=>b.remove();document.body.append(b)}
+ function thaoTac(){const t=Date.now();if(!bat||t-cuoi>=NGHI)bat=t;cuoi=t;if(t-bat>=HAN){bat=t;hien()}}
+ ['pointerdown','pointermove','keydown','wheel','touchstart','scroll'].forEach(e=>addEventListener(e,thaoTac,{capture:true,passive:true}));
+})();
+</script>
