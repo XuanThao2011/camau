@@ -291,7 +291,7 @@ $('view').addEventListener('click',e=>{const r=e.target.closest('tr[data-k]');if
 function nutDoiChieu(i,time){
  const k=meta.tabs.findIndex(t=>t.dc);if(k<0||!allowed(k))return;
  const b=document.createElement('button');b.type='button';b.className='dc-nut';b.id='ndc';b.textContent='⚠ Đối chiếu';
- $('bar').append(b);
+ const dn=$('den')?.closest('span');(dn||$('bar')).append(b);// đặt cạnh ô Đến ngày
  b.onclick=async()=>{b.disabled=true;b.textContent='Đang tải…';
   const tim=t=>meta.tabs.findIndex(x=>x.title==t);let td,bom,bc;
   try{[td,bom,bc]=await Promise.all([load(k),load(tim('Bom ban hành')),load(i),napSua()])}catch(e){if(cur==i){b.disabled=false;b.textContent='⚠ Đối chiếu (chưa tải được, bấm thử lại)'}return}
@@ -1538,14 +1538,21 @@ body.noxmas>.bar:has(>#xg){padding-right:max(302px,calc(var(--xw) + 24px))!impor
 #dc-bc .cd-btn[aria-pressed="true"] b{background:#fff;color:var(--mau)}</style>
 <style>.bar #xg button strong{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;background:var(--m);color:#fff}
 .bar #xg button[aria-pressed="true"] strong{background:#fff;color:var(--m)}</style>
-<style>#view .kpi.cd-o{cursor:pointer}#view .kpi.cd-o:hover{filter:brightness(.97)}
-#view .kpi.cd-o[aria-pressed="true"]{box-shadow:0 0 0 4px #ffc83d}#view .kpi.cd-o:focus-visible{outline:3px solid #1f3a8a;outline-offset:3px}</style>
+<style>/* ô công đoạn: ô đang chọn tô đậm theo màu của ô, nổi lên; các ô khác mờ nhẹ */
+#view .kpi.cd-o{--c:var(--k,#1d4ed8);position:relative;overflow:hidden;cursor:pointer;transition:transform .2s,box-shadow .2s,opacity .2s}
+#view .kpi.cd-o:hover{transform:translateY(-2px);box-shadow:0 8px 18px color-mix(in srgb,var(--c) 25%,transparent)}
+#view .kpi.cd-o:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+#view .kpis:has(>.cd-o[aria-pressed="true"])>.cd-o[aria-pressed="false"]{opacity:.55}
+#view .kpis>.kpi.cd-o[aria-pressed="false"]:hover{opacity:1}
+#view .kpi.cd-o[aria-pressed="true"]{background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 72%,#000))!important;border-color:var(--c)!important;transform:translateY(-4px);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c),0 14px 28px color-mix(in srgb,var(--c) 45%,transparent)}
+#view .kpi.cd-o[aria-pressed="true"] *{color:#fff!important}
+#view .kpi.cd-o[aria-pressed="true"]::before{content:"✓";position:absolute;top:8px;right:10px;width:24px;height:24px;border-radius:50%;background:#fff;color:var(--c);font:800 15px/24px system-ui;text-align:center}
+#view .kpi.cd-o[aria-pressed="true"]::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-120%) skewX(-18deg);animation:cd-quet .7s ease-out;pointer-events:none}
+@keyframes cd-quet{to{transform:translateX(320%) skewX(-18deg)}}
+@media(prefers-reduced-motion:reduce){#view .kpi.cd-o{transition:none}#view .kpi.cd-o::after{animation:none!important}}</style>
 <style>/* hai nút Ra phôi / Chấn hoàn thiện ở góc phải, dưới hàng nút trên cùng */
 .bar .x2-nut{display:flex;gap:10px;margin-left:auto}
 @media (min-width:901px){body>.bar:has(>.x2-nut){position:relative;min-height:128px;align-content:flex-start}
 .bar>.x2-nut{position:absolute;top:72px;right:12px;margin:0}}</style>
-<style>/* nút Đối chiếu ở góc phải, cụm công đoạn nằm ngay dưới */
-.bar>button#ndc{margin-left:auto}
-@media (min-width:901px){body>.bar:has(>#ndc){position:relative;min-height:128px;align-content:flex-start}
-.bar>button#ndc{position:absolute;top:72px;right:12px;margin:0}}
-@media (min-width:1100px){.bar:has(>#ndc)>#xg{top:124px;max-height:calc(100% - 130px)}}</style>
+<style>/* nút Đối chiếu nằm cạnh ô Đến ngày */
+.bar span>button#ndc{margin-left:28px;min-height:34px;white-space:nowrap}</style>
