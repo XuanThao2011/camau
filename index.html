@@ -326,7 +326,7 @@ async function show(i){
  }else if(d.type=='cp')cp(d,time);else if(d.type=='dash')dash(d,time);else if(d.type=='move')move(d,time);else if(d.type=='files')await files(d,time);else table(d,time);
  if(cur!=i)return;
  traLoc(i);veTab=i;
- const z=document.createElement('button');z.textContent='↺ Đặt lại bộ lọc';z.onclick=()=>{delete NHO[i];veTab=null;SOS_LOC=false;CPKM='';show(i)};$('bar').append(z);nutCapNhat();if(meta.tabs[i].title=='BCSX'&&!meta.tabs[i].x2)nutDoiChieu(i,time);
+ const z=document.createElement('button');z.textContent='↺ Đặt lại bộ lọc';z.onclick=()=>{delete NHO[i];veTab=null;SOS_LOC=false;CPKM='';show(i)};($('bar').querySelector('.range')||$('bar')).append(z);nutCapNhat();if(meta.tabs[i].title=='BCSX'&&!meta.tabs[i].x2)nutDoiChieu(i,time);
 }
 // Bộ lọc chọn nhiều, liên kết với nhau (Dự án, Hạng mục, Cụm chi tiết)
 const msTao=()=>'<details class="ms"><summary></summary><div class="msbox"><input class="mstim" placeholder="Tìm trong danh sách…"><button type="button" class="msxoa">Chọn tất cả</button><div class="msds"></div></div></details>';
@@ -349,11 +349,23 @@ function msLoc(els,r,cot,ten,nhan=(e,v)=>v){
   ds.replaceChildren(...o.map(v=>{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=v;i.checked=e.chon.has(v);l.append(i,nhan(e,v));return l}));
   e.querySelector('.mstim').oninput();ds.scrollTop=cuon});
  return r.filter(x=>els.every(e=>dat(x,e)))}
+const khoaTQ=x=>x.slice(0,3).map(chuan).join('|');
+// mỗi cụm (dự án, hạng mục, cụm chi tiết) chạy trong những tháng nào
+function thangChay(rows){const M=new Map();
+ for(const x of rows){const ng=[x[15],x[16]].filter(Boolean).sort();if(!ng.length)continue;
+  const k=khoaTQ(x),set=M.get(k)||M.set(k,new Set()).get(k);let[y,m]=ng[0].split('-').map(Number);const het=ng.at(-1).slice(0,7);
+  for(let i=0;i<240;i++){const t=y+'-'+String(m).padStart(2,'0');if(t>het)break;set.add(t);if(++m>12){m=1;y++}}}
+ for(const[k,v]of M)M.set(k,[...v].sort());return M}
+// gộp các tháng liền nhau: 01/2026 – 03/2026
+function gomThang(a){const so=t=>+t.slice(0,4)*12+ +t.slice(5),f=t=>t.slice(5)+'/'+t.slice(0,4),o=[];
+ for(const t of a){const c=o.at(-1);if(c&&so(t)-so(c[1])==1)c[1]=t;else o.push([t,t])}
+ return o.map(([x,y])=>x==y?f(x):f(x)+' – '+f(y)).join(', ')}
 function dash(d,time){
+ let TG=null,TG_LOI=false;
  const names=['Dự án','Hạng mục','Cụm chi tiết'],num=v=>v.toLocaleString('vi',{maximumFractionDigits:0}),pc=(a,b)=>b?(Math.min(1,a/b)*100).toFixed(1).replace('.',',')+'%':'0%';
  const nhieu=d.view=='td'||d.view=='tq';
- $('bar').innerHTML=names.map(n=>nhieu?msTao():`<select title="${n}"></select>`).join('')+(d.view=='td'?'<div class="range">Từ ngày <input type="date" id="f"> đến ngày <input type="date" id="t"></div>':'')+'<span>'+time+'</span>';let page=0,cdLoc='';
- const sel=[...$('bar').querySelectorAll('select,details.ms')];if(nhieu)msGan(sel);
+ $('bar').innerHTML=names.map(n=>nhieu?msTao():`<select title="${n}"></select>`).join('')+(d.view=='td'?'<div class="range">Từ ngày <input type="date" id="f"> đến ngày <input type="date" id="t"><span style="margin-left:14px;font-weight:400">'+time+'</span></div>':d.view=='tq'?'<div class="range">Từ tháng <input type="month" id="tm1"> đến tháng <input type="month" id="tm2"> Năm <select id="tmn"><option value="">Tất cả</option></select><span style="margin-left:14px;font-weight:400">'+time+'</span></div>':'<span>'+time+'</span>');let page=0,cdLoc='';
+ const sel=[...$('bar').querySelectorAll('select:not(#tmn),details.ms')];if(nhieu)msGan(sel);
  const kpi=a=>'<div class="kpis">'+a.map(x=>`<div class="kpi"><span>${x[0]}</span><b>${x[1]}</b><small>${x[2]||''}</small></div>`).join('')+'</div>';
  const tb=(h,r)=>'<table><tr>'+h.map(x=>`<th${x=='%Đã sản xuất'?' style="text-align:right"':/^Công đoạn (NK|phụ)$/.test(x)?' style="text-align:center"':''}>${x}</th>`).join('')+'</tr>'+r.map(l=>'<tr>'+l.map((v,i)=>typeof v=='number'?`<td class="n">${num(v)}</td>`:`<td${h[i]=='%Đã sản xuất'?' style="text-align:right"':h[i]=='Mã chi tiết'?' style="white-space:nowrap;max-width:none"':h[i]=='Tên chi tiết'?' style="min-width:240px"':/^Công đoạn (NK|phụ)$/.test(h[i])?' style="text-align:center"':''}>${esc(v)}</td>`).join('')+'</tr>').join('')+'</table>';
  const box=(t,c)=>`<section class="card"><h2>${t}</h2>${c}</section>`;
@@ -366,13 +378,18 @@ function dash(d,time){
    s.innerHTML=`<option value="">${names[c]}: Tất cả</option>`+o.map(v=>`<option>${esc(v)}</option>`).join('');
    s.value=o.includes(old)?old:'';if(s.value)r=r.filter(x=>x[c]==s.value)});
   if(d.view=='td'){const a=$('f').value,b=$('t').value||'9999';if(a||$('t').value)r=r.filter(x=>(x[15]||x[16])&&[x[15],x[16]].sort()[1]>=a&&(x[15]||x[16])<=b)}
-  const t=sum(r);let h,stages=[];
+  if(d.view=='tq'){const a=$('tm1').value,b=$('tm2').value;if(TG&&(a||b))r=r.filter(x=>(TG.get(khoaTQ(x))||[]).some(m=>(!a||m>=a)&&(!b||m<=b)))}
+   const t=sum(r);let h,stages=[];
   if(d.view=='tq'){
    const g={};for(const x of r)(g[JSON.stringify(x.slice(0,3))]??=[]).push(x);
-   const list=Object.values(g);
-   h=box('Tổng quan',kpi([['SỐ DỰ ÁN',num(uniq(r,1))],['SỐ HẠNG MỤC',num(uniq(r,2))],['SỐ CỤM CHI TIẾT',num(list.length)]]))
-    +box('Thống kê chi tiết'+(list.length>500?' (500 dòng đầu, chọn bộ lọc để xem thêm)':''),tb(['STT','Dự án','Hạng mục','Cụm chi tiết'],list.slice(0,500).map((a,i)=>{return[i+1,...a[0]]})));
-  }else{
+   const list=Object.values(g).sort((a,b)=>a[0][0].localeCompare(b[0][0],'vi',{numeric:true}));
+    let mau=0,truoc;
+    h='<section class="card">'+kpi([['DỰ ÁN',num(uniq(r,1))],['HẠNG MỤC',num(uniq(r,2))],['CỤM CHI TIẾT',num(list.length)]])+'</section>'
+     +box('Thống kê chi tiết'+(list.length>500?' (500 dòng đầu, chọn bộ lọc để xem thêm)':''),'<table class="tq-bang"><tr><th class="giua">STT</th><th>Dự án</th><th>Hạng mục</th><th>Cụm chi tiết</th><th>Tháng</th></tr>'
+     +list.slice(0,500).map((a,i)=>{const x=a[0];if(i&&x[0]!==truoc)mau^=1;truoc=x[0];
+       return `<tr class="da${mau}"><td class="giua">${i+1}</td>`+x.slice(0,3).map(v=>`<td>${esc(v)}</td>`).join('')+`<td>${TG?gomThang(TG.get(khoaTQ(x))||[]):TG_LOI?'Chưa tải được':'Đang tải…'}</td></tr>`}).join('')+'</table>');
+
+   }else{
    const thuoc=n=>x=>n=='Ra phôi'?x[8]:n=='Ra phôi hoàn thiện'?x[21]:x[7].toLowerCase()==n.toLowerCase();
     stages=['Ra phôi','Ra phôi hoàn thiện','Hàn','Sơn','Lắp ráp','Đóng gói'].map(n=>{const s=sum(r.filter(thuoc(n)));return[n,s]}).filter(x=>x[1].n);
    h=box('Tiến độ chung',kpi([['SỐ MÃ',num(t.n)],['TỔNG SLYC',num(t.sl)],['ĐÃ NHẬP KHO',num(t.nk)],['CÒN LẠI',num(t.con)],['% HOÀN THÀNH',pc(t.sl-t.con,t.sl)],['MÃ ĐÃ NHẬP ĐỦ',num(t.du),pc(t.du,t.n)+' số mã']]))
@@ -390,7 +407,12 @@ function dash(d,time){
     o.onclick=()=>{const cuon=$('view').scrollTop;cdLoc=cdLoc==n?'':n;page=0;draw();$('view').scrollTop=cuon};
     o.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();o.click();$('view').querySelectorAll('.cd-o')[i].focus()}}});
  }
- $('bar').querySelectorAll('select,input,details.ms').forEach(s=>s.onchange=()=>{page=0;draw()});draw();
+   $('bar').querySelectorAll('select,input,details.ms').forEach(s=>s.onchange=()=>{page=0;draw()});
+  if(d.view=='tq'){$('tmn').onchange=()=>{const n=$('tmn').value;$('tm1').value=n?n+'-01':'';$('tm2').value=n?n+'-12':'';draw()};
+   const k=meta.tabs.findIndex(t=>t.title=='Tiến độ sản xuất'),cu=cur;
+   (k<0?Promise.reject():load(k)).then(td=>{TG=thangChay(td.rows)},()=>{TG_LOI=true}).then(()=>{if(cur!=cu||!$('tmn'))return;
+    const chon=$('tmn').value;$('tmn').innerHTML='<option value="">Tất cả</option>'+[...new Set([...(TG?.values()||[])].flat().map(m=>m.slice(0,4)))].sort().map(n=>`<option>${n}</option>`).join('');$('tmn').value=chon;draw()})}
+  draw();
 }
 const COLORS={'Nhúng kẽm':'#2563eb','Giao SO':'#f59e0b','Giao WBS':'#10b981','Tổn thương':'#98a2b3','201+202':'#10b981','Z17+Z18':'#f59e0b'};
 const color=(g,i)=>COLORS[g]||['#2563eb','#f59e0b','#10b981','#98a2b3','#7c3aed'][i%5];
@@ -938,7 +960,7 @@ async function capNhat(){const b=$('capnhat'),gui={...CHO};b.disabled=true;b.tex
 addEventListener('beforeunload',e=>{if(Object.keys(CHO).length)e.preventDefault()});
 function table(d,time){
  if(meta.tabs[cur].title=='Định mức'){
-  const nm=h=>h.normalize('NFC').replace(/\s+/g,'').toLowerCase(),bo=['Nguồn file','File nguồn','Routing','Công đoạn cuối','Mã chi tiết và Công đoạn','Routing và Công đoạn','Mã chi tiết và STT Công đoạn','Tên chi tiết và Công đoạn'].map(nm);
+  const nm=h=>h.normalize('NFC').replace(/\s+/g,'').toLowerCase(),bo=['STT','Nguồn file','File nguồn','Routing','Công đoạn cuối','Mã chi tiết và Công đoạn','Routing và Công đoạn','Mã chi tiết và STT Công đoạn','Tên chi tiết và Công đoạn'].map(nm);
   const end=d.head.findIndex(h=>nm(h)=='column1'),keep=d.head.map((h,i)=>bo.includes(nm(h))||(end>=0&&i>=end)?-1:i).filter(i=>i>=0);
   d={head:keep.map(i=>d.head[i]),rows:d.rows.map(r=>keep.map(i=>r[i]))};
  }
@@ -991,7 +1013,7 @@ function table(d,time){
   d.rows.forEach(r=>{const x=Number(String(r[i]).replace(/\./g,'').replace(',','.'));if(String(r[i]).trim()!==''&&!isNaN(x))r[i]=Math.round(x).toLocaleString('vi')})});
  // Bom (Sản xuất) và Bom sản xuất (Xưởng 2): canh giữa Routing, Công đoạn 1, Công đoạn 2
   if(meta.tabs[cur].title=='Bom ban hành')d.head.forEach((h,i)=>{if(/^(routing|công đoạn [12])/.test(chuan(h)))al[i]='center'});
- const nw=d.head.map(h=>/mã\s*(số\s*)?chi\s*tiết/.test(h.normalize('NFC').toLowerCase())?';white-space:nowrap;max-width:none':meta.tabs[cur].title=='Bom ban hành'&&/tên/.test(h.normalize('NFC').toLowerCase())?';min-width:180px':'');
+ const nw=d.head.map(h=>meta.tabs[cur].title=='Định mức'&&chuan(h)=='tên máy'?';white-space:nowrap!important;max-width:none!important;min-width:max-content':/mã\s*(số\s*)?chi\s*tiết/.test(h.normalize('NFC').toLowerCase())?';white-space:nowrap;max-width:none':meta.tabs[cur].title=='Bom ban hành'&&/tên/.test(h.normalize('NFC').toLowerCase())?';min-width:180px':'');
  const U=d.head.map(h=>h.normalize('NFC').replace(/\s+/g,' ').trim().toUpperCase());
  const f=[['TÊN DỰ ÁN','DỰ ÁN'],['HẠNG MỤC'],['TÊN CỤM CHI TIẾT']].map(ns=>U.findIndex(h=>ns.includes(h))).filter(x=>x>=0);
  if(KH)f.splice(0,f.length,...['mã số bp','tên phòng ban'].map(n=>low.indexOf(n)).filter(x=>x>=0));
@@ -1556,3 +1578,7 @@ body.noxmas>.bar:has(>#xg){padding-right:max(302px,calc(var(--xw) + 24px))!impor
 .bar>.x2-nut{position:absolute;top:72px;right:12px;margin:0}}</style>
 <style>/* nút Đối chiếu nằm cạnh ô Đến ngày */
 .bar span>button#ndc{margin-left:28px;min-height:34px;white-space:nowrap}</style>
+<style>/* Tổng quan: STT canh giữa, đổi màu nền theo từng dự án */
+#view table.tq-bang .giua{text-align:center}
+#view table.tq-bang tr.da0>td{background:#fff!important}
+#view table.tq-bang tr.da1>td{background:#dbeafe!important}</style>
