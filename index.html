@@ -655,9 +655,9 @@ function cumBC(bc,thang){const H=bc?.head?.map(chuan)||[],da=H.findIndex(h=>/^(t
  return da<0||cum<0||ng<0?null:new Set(bc.rows.filter(r=>ngayKhoa(r[ng]).slice(0,6)==thang).map(r=>JSON.stringify([chuan(r[da]),chuan(r[cum])])))}
 function maBCThang(bc,thang){const H=bc?.head?.map(chuan)||[],t=re=>H.findIndex(h=>re.test(h)),C=[t(/^(tên )?dự án$/),t(/^(tên )?cụm chi tiết$/),t(/^mã (số )?(chi tiết|ct)(?!\p{L})/u)],ng=H.indexOf('ngày');
  return C.includes(-1)||ng<0?null:new Set(bc.rows.filter(r=>ngayKhoa(r[ng]).slice(0,6)==thang).map(r=>JSON.stringify(C.map(i=>chuan(r[i])))))}
-function dongDC(G,bcsx){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0});
+function dongDC(G,bcsx,chon){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0});
  let rows=[];
- const homNay=new Date(),coBCT=maBCThang(bcsx,homNay.getFullYear()+String(homNay.getMonth()+1).padStart(2,'0'));
+ const homNay=new Date(),thang=chon||homNay.getFullYear()+String(homNay.getMonth()+1).padStart(2,'0'),coBCT=maBCThang(bcsx,thang);
  // thứ tự theo Bom: vị trí dòng của mã (theo đúng mã cha); mã không ghép được Bom xếp cuối
  const vt=(o,c)=>o.vt?.get(c)??(o.vt?Math.min(...o.vt.values()):1e9),dau=g=>[...g.ma.values()].reduce((a,o)=>Math.min(a,vt(o,'')),1e9);
  G.sort((a,b)=>dau(a)-dau(b));
@@ -686,7 +686,7 @@ function dongDC(G,bcsx){const n=v=>v.toLocaleString('vi',{maximumFractionDigits:
  // dòng đã chọn Bỏ qua ở cột Ghi chú thì không tính là Cảnh báo nữa
   for(const r of rows){r.kg='dc|'+JSON.stringify([...r.loc,r.x[3],r.c].map(chuan));xetGC(r)}
  // bảng tháng chỉ hiện các cụm (Dự án + Cụm chi tiết) có báo cáo sản xuất (BCSX) trong tháng hiện tại
-  const nay=new Date(),thang=nay.getFullYear()+String(nay.getMonth()+1).padStart(2,'0'),tenThang=thang.slice(4)+'/'+thang.slice(0,4),chay=cumBC(bcsx,thang);
+  const tenThang=thang.slice(4)+'/'+thang.slice(0,4),chay=cumBC(bcsx,thang);
   const tatCa=rows;rows=rows.filter(r=>chay?.has(JSON.stringify([chuan(r.loc[0]),chuan(r.loc[2])])));
  return{rows,tatCa,tenThang,coBC:!!chay}}
 // mã đang Cảnh báo ở tab Đối chiếu, dùng cho nút Kiểm tra của Xưởng 2; null = không đọc được
@@ -722,9 +722,14 @@ function doiChieu(td,bom,time,bcsx){
  const G=ghepDC(td.rows.filter(x=>x[3]&&x[7]),bom,bcsx);
  if(!G){$('bar').innerHTML=`<span>${time}</span>`;$('view').innerHTML='<div class="note">Bom ban hành thiếu một trong các cột: Dự án, Hạng mục, Cụm chi tiết, Mã chi tiết, Mã cha, SLYC.</div>';return}
  const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0}),dt=v=>String(v||'').split('-').reverse().join('/'),ten=['Dự án','Hạng mục','Cụm chi tiết'];
- const{rows,tatCa,tenThang,coBC}=dongDC(G,bcsx);
-    $('bar').innerHTML=msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><input type="hidden" id="kieu"><span>${time}</span><div id="cbg"><button type="button" id="cb" aria-pressed="false"></button><button type="button" id="xbs" aria-pressed="false"></button><button type="button" id="xbq" aria-pressed="false"></button></div>`;
+ let{rows,tatCa,tenThang,coBC}=dongDC(G,bcsx);
+ // các tháng có trong BCSX, mới nhất trước; tháng hiện tại luôn có để làm mặc định
+ const cotNg=(bcsx?.head||[]).map(chuan).indexOf('ngày'),nayT=tenThang.slice(3)+tenThang.slice(0,2),
+  dsThang=[...new Set([nayT,...(cotNg<0?[]:bcsx.rows.map(r=>ngayKhoa(r[cotNg]).slice(0,6)))])].filter(v=>/^\d{6}$/.test(v)&&v!='999999').sort().reverse(),
+  oThang=`<select id="thang" aria-label="Chọn tháng đối chiếu">${dsThang.map(v=>`<option value="${v}"${v==nayT?' selected':''}>Tháng ${v.slice(4)}/${v.slice(0,4)}</option>`).join('')}</select>`;
+    $('bar').innerHTML=oThang+msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><input type="hidden" id="kieu"><span>${time}</span><div id="cbg"><button type="button" id="cb" aria-pressed="false"></button><button type="button" id="xbs" aria-pressed="false"></button><button type="button" id="xbq" aria-pressed="false"></button></div>`;
  const sel=[...$('bar').querySelectorAll('details.ms')];msGan(sel);let page=0,loc=false;
+ $('thang').addEventListener('change',()=>{({rows,tatCa,tenThang,coBC}=dongDC(G,bcsx,$('thang').value));page=0;$('dc-bc')?.remove();draw()});
  $('cb').onclick=()=>{loc=!loc;if(loc&&['s','b'].includes($('kieu').value))$('kieu').value='';$('cb').setAttribute('aria-pressed',loc);page=0;draw()};
  const head=['CẤP<br>LẮP<br>RÁP','MÃ CHI TIẾT','TÊN CHI TIẾT','SLYC','Đã<br>nhập<br>kho','Còn lại','Công<br>đoạn NK','Mã vật tư','Tên vật tư','GH','Từ ngày','Đến ngày','SL/1SP','Đối chiếu','Ghi chú','Lý do'];
    // ô Đối chiếu: chỉ có nội dung khi Cảnh báo
