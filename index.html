@@ -217,9 +217,13 @@ const laBTP=m=>!/^(a|7|2[^-]*$)/i.test(String(m??'').trim());
 const X2_NHOM={'ra phôi':['Đột S4P4','Laser tấm'],'chấn hoàn thiện':['P4','Chấn B3']};
 const ngayKhoa=v=>{const m=String(v??'').match(/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+m[2].padStart(2,'0')+m[1].padStart(2,'0'):String(v??'').replace(/\D/g,'').slice(0,8)||'99999999'};
 function sapX2(d){const H=d.head.map(chuan),n=H.indexOf('ngày'),g=H.findIndex(h=>/^từ.*giờ/.test(h));
- const gio=v=>{const m=String(v??'').match(/(\d{1,2}):(\d\d)/);return m?m[1].padStart(2,'0')+m[2]:'9999'};
- const khoa=r=>(n<0?'':ngayKhoa(r[n]))+(g<0?'':gio(r[g]));
- d.rows.sort((a,b)=>khoa(a).localeCompare(khoa(b)))}
+ const nay=new Date(),moc=Date.UTC(nay.getFullYear(),nay.getMonth(),nay.getDate());
+ // ngày gần hôm nay đứng trước (cách đều thì ngày sau đứng trên), dòng không có ngày xuống cuối
+ const xa=k=>k.length<8||k=='99999999'?Infinity:Math.abs(Date.UTC(+k.slice(0,4),k.slice(4,6)-1,+k.slice(6,8))-moc);
+ // trong ngày: 06:00 đến 24:00 trước, 00:01 đến 05:59 sau, không có giờ xuống cuối
+ const gio=v=>{const m=String(v??'').match(/(\d{1,2}):(\d\d)/);return m?(m[1]*60+ +m[2]+1080)%1440:9999};
+ const K=new Map(d.rows.map(r=>{const k=n<0?'':ngayKhoa(r[n]);return[r,[xa(k),k,g<0?0:gio(r[g])]]}));
+ d.rows.sort((a,b)=>{const x=K.get(a),y=K.get(b);return(x[0]==y[0]?0:x[0]<y[0]?-1:1)||y[1].localeCompare(x[1])||x[2]-y[2]})}
 // tab BCSX: nút công đoạn theo xưởng (cột Kho 3001/3002/3003), lấy từ dữ liệu đang lọc
 const XG_CHON=new Set();let XG_KHO=new Map();
 const khoXG=x=>(String(x??'').match(/\b300[123]\b/)||[''])[0];
@@ -1201,7 +1205,7 @@ function table(d,time){
  const U=d.head.map(h=>h.normalize('NFC').replace(/\s+/g,' ').trim().toUpperCase());
  const f=[['TÊN DỰ ÁN','DỰ ÁN'],['HẠNG MỤC'],['TÊN CỤM CHI TIẾT']].map(ns=>U.findIndex(h=>ns.includes(h))).filter(x=>x>=0);
  if(KH)f.splice(0,f.length,...['mã số bp','tên phòng ban'].map(n=>low.indexOf(n)).filter(x=>x>=0));
- const X2=meta.tabs[cur].x2&&meta.tabs[cur].title=='BCSX',rt=X2?d.head.findIndex(h=>chuan(h)=='routing'):-1;let tk='';if(X2)sapX2(d);
+ const X2=meta.tabs[cur].x2&&meta.tabs[cur].title=='BCSX',rt=X2?d.head.findIndex(h=>chuan(h)=='routing'):-1;let tk='';if(meta.tabs[cur].title=='BCSX')sapX2(d);
   let page=0,rows=d.rows;
  const nhieu=true;
  // Xưởng 2: dòng ảo từ Bom sản xuất, để mã chưa có BCSX vẫn chọn được ở các ô lọc
