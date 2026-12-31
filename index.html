@@ -380,16 +380,16 @@ function gtDoc(rows){
  if(thieu.length)throw Error('thiếu cột '+thieu.join(', '));
  return rows.slice(1).filter(x=>x[n]&&String(x[kho]).trim()=='3002'&&['101','102'].includes(String(x[mv]).trim())).map(x=>{const m=String(x[mv]).trim(),dau=m=='102'?-1:1;
   return[gtNgay(x[n]),m,dau*Math.abs(gtSo(x[q])),dau*Math.abs(gtSo(x[a])),c<0||it<0?null:[x[c],x[it],x[nam]].join('|'),String(x[vl]??'').trim(),String(x[ten]??''),maDA(x)]})}
-// Tên dự án: tra tab BCSX theo Mã dự án (cột WBS) + Mã chi tiết; không có thì theo riêng Mã dự án trong BCSX; cuối cùng mới tra tab Bom
+// Cột Dự án = TÊN DỰ ÁN - TÊN CỤM CHI TIẾT, tra tab BCSX theo Mã dự án (cột WBS) + Mã chi tiết; không có thì theo riêng Mã dự án trong BCSX; cuối cùng mới tra tab Bom
 // bỏ khoảng trắng và số 0 đầu của Sales order item để "40000393 / 000020" khớp "40000393/20"
-const gtKhoa=(da,ct)=>[String(da??'').replace(/\s+/g,'').replace(/\/0+(?=\d)/,'/'),String(ct??'').trim()].map(x=>x.normalize('NFC').toLowerCase()).join('|');
+const gtKhoa=(da,ct)=>[String(da??'').trim().replace(/^(\d{6,})[\s\/._-]+0*(\d+)$/,'$1/$2').replace(/\s+/g,''),String(ct??'').trim()].map(x=>x.normalize('NFC').toLowerCase()).join('|');
 async function gtDuAn(){const doc=async(tab)=>{const i=meta.tabs.findIndex(t=>t.title==tab&&!t.x2&&!t.gt),m=new Map();if(i<0)return m;
   try{const d=await load(i),h=d.head.map(x=>String(x).normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim()),cot=(...re)=>{for(const r of re){const j=h.findIndex(x=>r.test(x));if(j>=0)return j}return -1};
-   const da=cot(/^mã (số )?(dự án|da)$/,/^wbs( element)?$/,/^mã (số )?dự án/),ct=cot(/^mã (số )?(chi tiết|ct)$/,/^mã (số )?(chi tiết|ct)(?!\p{L})/u),ten=cot(/^(tên )?dự án$/);if(da<0||ct<0||ten<0)return m;
+   const da=cot(/^mã (số )?(dự án|da)$/,/^wbs( element)?$/,/^mã (số )?dự án/),ct=cot(/^mã (số )?(chi tiết|ct)$/,/^mã (số )?(chi tiết|ct)(?!\p{L})/u),ten=cot(/^(tên )?dự án$/),cum=cot(/^(tên )?cụm chi tiết$/),so=cot(/^sales ?order$/),soi=cot(/^sales ?order ?item$/);if((da<0&&so<0)||ct<0||ten<0)return m;
    const them=(k,v)=>(m.get(k)||m.set(k,new Set()).get(k)).add(v);
-   for(const r of d.rows){const v=String(r[ten]??'').trim(),ma=String(r[da]??'').trim();if(!v||!ma)continue;them(gtKhoa(ma,r[ct]),v);them(gtKhoa(ma,''),v)}}catch(e){}return m};
+   for(const r of d.rows){const da_=String(r[ten]??'').trim(),cm=String(r[cum]??'').trim(),v=da_&&cm?da_+' - '+cm:da_,o=j=>String(r[j]??'').trim(),goc=o(da)||o(so),ma=/^\d{6,}$/.test(goc)&&o(soi)?goc+'/'+o(soi):goc;if(!v||!ma)continue;them(gtKhoa(ma,r[ct]),v);them(gtKhoa(ma,''),v)}}catch(e){}return m};
  const[bc,bom]=await Promise.all([doc('BCSX'),doc('Bom ban hành')]);return{bc,bom}}
-const gtTenDA=(da,ct)=>{if(!String(da??'').trim()||!GT.da)return'';const{bc,bom}=GT.da,k=gtKhoa(da,ct);return[...bc.get(k)||bc.get(gtKhoa(da,''))||bom.get(k)||[]].join(', ')};
+const gtTenDA=(da,ct)=>{if(!String(da??'').trim()||!GT.da)return'';const{bc,bom}=GT.da,k=gtKhoa(da,ct);return[...bc.get(k)||bc.get(gtKhoa(da,''))||bc.get(gtKhoa(String(da).split('/')[0],ct))||bom.get(k)||[]].join('; ')};
 async function veGiaTri(){
  const tab=meta.tabs[cur],i=cur;
  GT.da=await gtDuAn();if(cur!=i)return;
@@ -1340,7 +1340,7 @@ $('today').textContent=new Date().toLocaleDateString('en-GB');
   if(!r){r=await login();try{sessionStorage.setItem('dn2',JSON.stringify(r))}catch(e){}}
   for(const g in r.k)dataKeys[g]=await crypto.subtle.importKey('raw',unb64(r.k[g]),'AES-GCM',false,['decrypt']);$('ten').textContent=r.ten;SUA=r.sua||null;$('out').hidden=false;$('upweb').hidden=!(SUA?.bq&&/Windows/.test(navigator.userAgent))}
  themX2();themDC();themGT();meta.tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t.dc?'Đối chiếu tháng':t.x2&&t.title=='BCSX'?'Báo cáo tiến độ':t.x2&&t.title=='Bom ban hành'?'Bom sản xuất':{'Bom ban hành':'Bom','KH CP':'Kế hoạch chi phí','BC CP':'Báo cáo chi phí','VTTH - Kho':'Báo cáo vật tư - Kho','Bản vẽ tham khảo':'Tra cứu'}[t.title]||t.title;b.onclick=()=>show(i);b.style.order=group(i)*1000+2+rank(i)*2;if(!allowed(i)||t.title=='Khối lượng')b.className='khoa';if(t.dc)b.dataset.an='1';$('nav').append(b)});
- GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*100;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1));
+ GRP.forEach((n,g)=>{const b=document.createElement('button');b.textContent=n;b.style.order=g*1000;if(first(g)===undefined)b.className='khoa';b.onclick=()=>show(first(g)??0);$('grp').append(b)});show(first(0)??first(1));
   // tải sẵn hai file nặng ở nền để mở tab Bom, BCSX nhanh hơn
   for(const n of ['Bom ban hành','BCSX']){const i=meta.tabs.findIndex(t=>t.title==n);if(i>=0&&allowed(i))await load(i).catch(()=>{})}})().catch(()=>{$('view').textContent='Không tải được web. Hãy kiểm tra mạng rồi tải lại trang.'});
 </script><!-- NOEL: bắt đầu (xóa đến "NOEL: kết thúc" để gỡ) -->
