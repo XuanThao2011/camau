@@ -325,7 +325,7 @@ function nutDoiChieu(i,time){
 function themGT(){const i=meta.tabs.findIndex(t=>chuan(t.title)=='bcsx'),g=meta.tabs.findIndex(t=>t.title=='GT MB51');if(i<0)return;
  const t={...meta.tabs[i],src:i,x2:true,gt:true,title:'Giá trị sản xuất'};
  if(g<0)meta.tabs.push(t);else meta.tabs[g]={...t,src:g,v:meta.tabs[g].v,time:meta.tabs[g].time,tuDong:true}}
-const GT={tep:[null,null],ten:['',''],k:7,tu:'',den:''};
+const GT={tep:[null,null],ten:['',''],k:7,tu:'',den:'',thang:''};
 let gtThuVien=null;
 const gtNapXLSX=()=>window.XLSX?Promise.resolve():gtThuVien||=new Promise((ok,loi)=>{const e=document.createElement('script');e.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
  e.onload=ok;e.onerror=()=>{gtThuVien=null;e.remove();loi(Error('không tải được thư viện đọc Excel, hãy kiểm tra mạng'))};document.head.append(e)});
@@ -351,8 +351,8 @@ async function veGiaTri(){
   if(tab.tuDong){let d;try{d=await load(i)}catch(e){if(e.name=='OperationError')return logout();$('view').textContent='Không tải được dữ liệu.';return}
    if(cur!=i)return;GT.tep=d.tep;GT.ten=d.ten}
   $('bar').innerHTML=`${tab.tuDong?`<span>Dữ liệu file lưu lúc ${tab.time}</span>`:`<label>MB51 còn lại <input type="file" class="gt-f" accept=".xlsx,.xls,.csv"></label><label>MB51 chốt <input type="file" class="gt-f" accept=".xlsx,.xls,.csv"></label>`}
- <span style="display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center">${[[10,'Ngày'],[7,'Tháng'],[4,'Năm']].map(([k,t])=>`<button type="button" class="gt-k" data-k="${k}">${t}</button>`).join(' ')}
- <span style="margin-left:8px">Từ ngày <input type="date" id="gt-tu" value="${GT.tu}"></span> <span>Đến ngày <input type="date" id="gt-den" value="${GT.den}"></span></span><span id="gt-tt"></span>`;
+ <span style="display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center">${[[4,'Năm'],[7,'Tháng'],[10,'Ngày']].map(([k,t])=>`<button type="button" class="gt-k" data-k="${k}">${t}</button>`).join(' ')}
+ <span class="gt-loc" style="margin-left:8px">Từ ngày <input type="date" id="gt-tu" value="${GT.tu}"></span> <span class="gt-loc">Đến ngày <input type="date" id="gt-den" value="${GT.den}"></span> <label class="gt-ct" style="margin-left:8px">Chọn tháng <select id="gt-th"></select></label></span><span id="gt-tt"></span>`;
  const tt=()=>{$('gt-tt').textContent=GT.ten.filter(Boolean).join(' · ')};
  $('bar').querySelectorAll('.gt-f').forEach((o,j)=>o.onchange=async()=>{const f=o.files[0];if(!f)return;const bao=$('gt-tt');bao.textContent='Đang đọc file…';
   try{await gtNapXLSX();const w=XLSX.read(await f.arrayBuffer(),{raw:true});GT.tep[j]=gtDoc(XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1,raw:true,defval:''}));GT.ten[j]=(j?'Chốt: ':'Còn lại: ')+f.name}
@@ -360,19 +360,25 @@ async function veGiaTri(){
   if(meta.tabs[cur].gt&&bao.isConnected){tt();gtBang()}});
  $('bar').querySelectorAll('.gt-k').forEach(b=>b.onclick=()=>{GT.k=+b.dataset.k;gtBang()});
  $('gt-tu').onchange=$('gt-den').onchange=()=>{GT.tu=$('gt-tu').value;GT.den=$('gt-den').value;gtBang()};
+ $('gt-th').onchange=()=>{GT.thang=$('gt-th').value;gtBang()};
  tt();gtBang()}
 function gtBang(){
  $('bar').querySelectorAll('.gt-k').forEach(b=>{const on=+b.dataset.k==GT.k;b.style.background=on?'#006666':'#fff';b.style.color=on?'#fff':'#1f2937'});
  if(!GT.tep.some(Boolean)){$('view').innerHTML='<div class="gt"><section>Chọn file MB51 còn lại và MB51 chốt để xem giá trị sản xuất.</section></div>';return}
  const so1=v=>v.toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1}),trd=v=>so1(v/1e6);
   const k=GT.k,daCo=new Set((GT.tep[0]||[]).map(x=>x[4]).filter(Boolean)),g=new Map(),ct=new Map(),vn=v=>(Math.round(v*1000)/1000).toLocaleString('vi'),nhan=t=>t.split('-').reverse().join('/');
- for(const[n,m,q,tien,,ma='',tenMa='']of[...(GT.tep[0]||[]),...(GT.tep[1]||[]).filter(x=>!daCo.has(x[4]))]){
-  if((GT.tu&&n<GT.tu)||(GT.den&&n>GT.den))continue;const key=n.slice(0,k),v=g.get(key)||[0,0,0];v[m=='101'?0:1]+=q;v[2]+=tien;g.set(key,v);const o=ct.get(ma)||[tenMa,0,0];o[1]+=q;o[2]+=tien;ct.set(ma,o)}
+ const tatCa=[...(GT.tep[0]||[]),...(GT.tep[1]||[]).filter(x=>!daCo.has(x[4]))];
+ // xem theo Ngày: chỉ lấy các ngày của tháng đang chọn (mặc định tháng mới nhất), không dùng Từ ngày, Đến ngày
+ const dsThang=[...new Set(tatCa.map(x=>x[0].slice(0,7)))].sort().reverse();if(!dsThang.includes(GT.thang))GT.thang=dsThang[0]||'';
+ $('gt-th').innerHTML=dsThang.map(x=>`<option value="${x}"${x==GT.thang?' selected':''}>${nhan(x)}</option>`).join('');
+ $('bar').querySelectorAll('.gt-loc').forEach(o=>o.style.display=k==10?'none':'');$('bar').querySelector('.gt-ct').style.display=k==10?'':'none';
+ for(const[n,m,q,tien,,ma='',tenMa='']of tatCa){
+  if(k==10?n.slice(0,7)!=GT.thang:(GT.tu&&n<GT.tu)||(GT.den&&n>GT.den))continue;const key=n.slice(0,k),v=g.get(key)||[0,0,0];v[m=='101'?0:1]+=q;v[2]+=tien;g.set(key,v);const o=ct.get(ma)||[tenMa,0,0];o[1]+=q;o[2]+=tien;ct.set(ma,o)}
   const dsMa=[...ct].sort((a,b)=>b[1][2]-a[1][2]),chu=s=>`<td style="text-align:left">${esc(s)}</td>`;
- const ds=[...g].sort(),t=ds.reduce((a,[,v])=>a.map((x,i)=>x+v[i]),[0,0,0]),c=ds.slice(-12),max=Math.max(1,...c.map(([,v])=>v[2]));
+ const ds=[...g].sort(),t=ds.reduce((a,[,v])=>a.map((x,i)=>x+v[i]),[0,0,0]),c=k==10?ds:ds.slice(-12),max=Math.max(1,...c.map(([,v])=>v[2]));
  const dong=(a,v)=>`<tr><td>${a}</td><td>${vn(v[0]+v[1])}</td><td>${trd(v[2])}</td></tr>`;
  $('view').innerHTML=`<div class="gt"><div class="the">${[['Nhập kho',vn(t[0]+t[1])],['Giá trị',Math.abs(t[2])>=999.95e6?so1(t[2]/1e9)+' tỷ đồng':trd(t[2])+' triệu đồng']].map(([a,v])=>`<section>${a}<b>${v}</b></section>`).join('')}</div>
- <section><strong>Giá trị sản xuất (triệu đồng)</strong><div class="bd">${c.map(([key,v])=>`<div>${trd(v[2])}<i style="height:${Math.max(0,v[2])/max*150}px"></i>${nhan(key)}</div>`).join('')||'Không có dữ liệu'}</div></section>
+ <section><strong>Giá trị sản xuất (triệu đồng)</strong><div class="bd" style="overflow-x:auto">${c.map(([key,v])=>`<div>${trd(v[2])}<i style="height:${Math.max(0,v[2])/max*150}px"></i>${nhan(key)}</div>`).join('')||'Không có dữ liệu'}</div></section>
  <section><table><thead><tr><th>${k==10?'Ngày':k==7?'Tháng':'Năm'}</th><th>Số lượng</th><th>Giá trị (triệu đồng)</th></tr></thead><tbody>${[...ds].reverse().map(([key,v])=>dong(nhan(key),v)).join('')}${dong('<b>Tổng cộng</b>',t)}</tbody></table></section>
   <section><strong>Chi tiết mã${dsMa.length>500?' (500 mã giá trị lớn nhất)':''}</strong><div style="overflow:auto;max-height:60vh"><table><thead><tr><th style="text-align:left">Mã chi tiết</th><th style="text-align:left">Tên chi tiết</th><th style="text-align:left">Dự án</th><th>Số lượng</th><th>Giá trị (triệu đồng)</th></tr></thead><tbody>${dsMa.slice(0,500).map(([ma,o])=>`<tr>${chu(ma)}${chu(o[0])}${chu([...GT.da?.get(ma.toLowerCase())||[]].join(', '))}<td>${vn(o[1])}</td><td>${trd(o[2])}</td></tr>`).join('')}</tbody></table></div></section></div>`}
 async function show(i){
