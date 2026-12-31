@@ -298,7 +298,7 @@ function thongKeX2(rows,c,ma,sl,loc,q,nhom='',cda=-1,ccum=-1,chm=-1,cten=-1){if(
  const coCot=cda>=0&&ccum>=0,nhapDu=new Set($('tu')?.value||$('den')?.value||!coCot?[]:X2_DC?.nhapDu),tre=new Set(coCot?X2_DC?.tre:[]);
  for(const w of X2_DC?.cb||[]){const k=khoa(w.da,w.cum,w.ma);(cb.get(k)||cb.set(k,new Set()).get(k)).add(w.txt)}
  const daGhi=new Set(),ghiDC=k=>cb.has(k)&&daGhi.add(k)?`<div class="cb-dc">⚠ Đối chiếu: ${esc([...cb.get(k)].join(' · '))}</div>`:'';
- const tienDo='<section class="card" style="margin:0 0 12px;max-height:none"><h2>1. Tiến độ theo mã</h2>'+'<div style="overflow:auto;max-height:60vh"><table class="grid"><tr>'
+ const tienDo='<section class="card" style="margin:0 0 12px;max-height:none"><h2>Tiến độ theo mã</h2>'+'<div style="overflow:auto;max-height:60vh"><table class="grid"><tr>'
   +cot.map(i=>`<th style="text-align:${i>2?'right':'left'}">${['STT','Mã chi tiết','Tên chi tiết','SLYC','Ra phôi','Chấn hoàn thiện','% Ra phôi','% Chấn hoàn thiện'][i]}</th>`).join('')+'</tr>'
   +[...ds].filter(([,x])=>c1||x.chan||x.cd[1]>0).map(([k,x],i)=>{const sos1=x.cd[0]>x.sl+1e-6,thieu=!x.chan&&x.cd[1]>0,sos2=thieu||x.cd[1]>x.sl+1e-6||x.cd[1]>x.cd[0]+1e-6,co2=x.chan||thieu,o=[`<td>${i+1}</td>`,`<td style="white-space:nowrap">${esc(x.goc)}</td>`,`<td>${esc(x.ten)}<br><small>${esc(x.noi)}</small>${ghiDC(k)}</td>`,so(n(x.sl)),so(n(x.cd[0]),sos1,1),so(co2?n(x.cd[1]):'',co2&&sos2,1),so(thanh(x.cd[0],x.sl),sos1),so(co2?thanh(x.cd[1],x.sl):'',co2&&sos2)];const gc=laGCN(x.ma),h1=!gc&&duBo(k)&&x.cd[0]<x.sl-1e-6,h2=!gc&&duBo(k)&&x.chan&&x.cd[1]<x.sl-1e-6,hut=[c1&&h1&&'Ra phôi',c2&&h2&&'Chấn hoàn thiện'].filter(Boolean);if(hut.length)o[2]=o[2].replace('</td>',`<div class="cb-dc">⚠ Đã đủ bộ ở Đối chiếu, ${hut.join(' và ')} chưa đạt 100% → Cập nhật lại Bom sản xuất / Kiểm tra lại BCSX</div></td>`);const t1=c1&&!gc&&!h1&&nhapDu.has(k)&&x.cd[0]<x.sl-1e-6,t2=c2&&x.chan&&x.sl>0&&x.cd[1]>=x.sl-1e-6&&tre.has(k);for(const t of [t1&&'Đã nhập kho đủ ở Đối chiếu, Ra phôi chưa đạt 100%',t2&&'Đã chấn đủ, quá Đến ngày nhưng chưa nhập kho đủ'])if(t)o[2]=o[2].replace('</td>',`<div class="cb-dc">⚠ ${t}</div></td>`);if(thieu)o[2]=o[2].replace('</td>','<div class="cb-dc">⚠ Bom không có Chấn hoàn thiện → Cập nhật lại Bom sản xuất / Kiểm tra lại BCSX</div></td>');const loi=cb.has(k)||t1||t2||hut.length>0||(c1&&sos1)||(c2&&co2&&sos2);if(loi){soSos++;ghiCum(k)}return `<tr data-k="${esc(k)}" class="${loi?'':'ko-sos'}${X2_CHON===k?' chon':''}">`+cot.map(j=>o[j]).join('')+'</tr>'}).join('')+[...ngoai].filter(([,x])=>(c1&&x.cd[0])||(c2&&x.cd[1])).map(([nk,x],i)=>{const k=khoa(chuan(x.da),chuan(x.cum),x.ma),loi=cb.has(k);if(loi){soSos++;ghiCum(k)}const o=[`<td>${[...ds.values()].filter(y=>c1||y.chan||y.cd[1]>0).length+i+1}</td>`,`<td style="white-space:nowrap">${esc(x.goc)}</td>`,`<td>${esc(x.ten)}<br><small>${esc(x.noi)} (ngoài Bom)</small>${ghiDC(k)}</td>`,so('—'),so(n(x.cd[0])),so(x.cd[1]?n(x.cd[1]):''),so(''),so('')];return `<tr data-k="${esc(nk)}" class="${loi?'':'ko-sos'}${X2_CHON===nk?' chon':''}">`+cot.map(j=>o[j]).join('')+'</tr>'}).join('')+'</table><div class="note het-sos">Không có mã nào cần kiểm tra.</div></div></section>';
  if(SOS_LOC&&!maKT.size)SOS_LOC=false;
@@ -431,12 +431,12 @@ function gtBang(){
   const cot=sm.c=='q'?1:2;dsMa.sort((a,b)=>sm.d*(a[1][cot]-b[1][cot]));
   const thSX=(b,c,ten)=>{const o=SX_GT[b],on=o?.c==c;return`<th aria-sort="${on?o.d>0?'ascending':'descending':'none'}"><button type="button" class="sx" data-b="${b}" data-c="${c}" title="Bấm để sắp xếp tăng hoặc giảm">${ten} <i aria-hidden="true">${on?o.d>0?'▲':'▼':'⇅'}</i></button></th>`};
   // một biểu đồ cột: f lấy số từ [SL 101, SL 102, giá trị], ghi định dạng số
-  const bieu=(loai,ten,dv,sau,f,ghi)=>{const lon=Math.max(1,...c.map(([,v])=>f(v)));return`<section class="bieu ${loai}"><header><strong>${ten}</strong><span>${dv}</span></header><div class="bd">${c.map(([key,v])=>`<div title="${nhan(key)}: ${ghi(f(v))}${sau}"${f(v)==lon?' class="cao"':''}><em><b>${ghi(f(v))}</b><i style="height:${Math.max(0,f(v))/lon*180}px"></i></em><span>${k==10?key.slice(8)+'/'+key.slice(5,7):nhan(key)}</span></div>`).join('')||'Không có dữ liệu'}</div></section>`};
+  const bieu=(loai,ten,dv,sau,f,ghi)=>{const lon=Math.max(1,...c.map(([,v])=>f(v)));return`<section class="card bieu ${loai}"><h2 data-khoa="${loai}">${ten}</h2><div class="than"><div class="dv">${dv}</div><div class="bd">${c.map(([key,v])=>`<div title="${nhan(key)}: ${ghi(f(v))}${sau}"${f(v)==lon?' class="cao"':''}><em><b>${ghi(f(v))}</b><i style="height:${Math.max(0,f(v))/lon*180}px"></i></em><span>${k==10?key.slice(8)+'/'+key.slice(5,7):nhan(key)}</span></div>`).join('')||'Không có dữ liệu'}</div></div></section>`};
   const dong=(a,v)=>`<tr><td>${a}</td><td>${vn(v[0]+v[1])}</td><td>${trd(v[2])}</td></tr>`;
  $('view').innerHTML=`<div class="gt"><div class="the">${[['Nhập kho',vn(t[0]+t[1])],['Giá trị',Math.abs(t[2])>=999.95e6?so1(t[2]/1e9)+' tỷ đồng':trd(t[2])+' triệu đồng']].map(([a,v],i)=>{const p=String(v).match(/^(\S+)\s*(.*)$/)||['',v,''];return`<section class="o o${i}"><i aria-hidden="true"><svg viewBox="0 0 24 24">${GT_ICON[i]}</svg></i><div><span>${a}</span><b>${p[1]}${p[2]?` <small>${p[2]}</small>`:''}</b></div></section>`}).join('')}</div>
  <div class="bieu2">${bieu('sl','Số lượng sản xuất','Đơn vị: số lượng','',v=>v[0]+v[1],vn)}${bieu('gtri','Giá trị sản xuất','Đơn vị: triệu đồng',' triệu đồng',v=>v[2],trd)}</div>
- <section><table><thead><tr><th>${k==10?'Ngày':k==7?'Tháng':'Năm'}</th>${thSX('t','q','Số lượng')}${thSX('t','g','Giá trị (triệu đồng)')}</tr></thead><tbody>${rt.map(([key,v])=>dong(nhan(key),v)).join('')}${dong('<b>Tổng cộng</b>',t)}</tbody></table></section>
-  <section><strong>Chi tiết mã${dsMa.length>500?' (500 dòng đầu theo cách sắp xếp)':''}</strong><div style="overflow:auto;max-height:60vh"><table><thead><tr><th style="text-align:left">Mã chi tiết</th><th style="text-align:left">Tên chi tiết</th><th style="text-align:left">Mã dự án</th><th style="text-align:left">Dự án</th>${thSX('m','q','Số lượng')}${thSX('m','g','Giá trị (triệu đồng)')}</tr></thead><tbody>${dsMa.slice(0,500).map(([,o])=>`<tr>${chu(o[3])}${chu(o[0])}${chu(o[4])}<td style="text-align:left">${gtODA(gtTenDA(o[4],o[3]))}</td><td>${vn(o[1])}</td><td>${trd(o[2])}</td></tr>`).join('')}</tbody></table></div></section></div>`;
+ <section class="card"><h2 data-khoa="tk">Thống kê theo ${k==10?'Ngày':k==7?'Tháng':'Năm'}</h2><div class="than"><table><thead><tr><th>${k==10?'Ngày':k==7?'Tháng':'Năm'}</th>${thSX('t','q','Số lượng')}${thSX('t','g','Giá trị (triệu đồng)')}</tr></thead><tbody>${rt.map(([key,v])=>dong(nhan(key),v)).join('')}${dong('<b>Tổng cộng</b>',t)}</tbody></table></div></section>
+  <section class="card"><h2 data-khoa="ct">Chi tiết theo mã${dsMa.length>500?' (500 dòng đầu theo cách sắp xếp)':''}</h2><div class="than"><div style="overflow:auto;max-height:60vh"><table><thead><tr><th style="text-align:left">Mã chi tiết</th><th style="text-align:left">Tên chi tiết</th><th style="text-align:left">Mã dự án</th><th style="text-align:left">Dự án</th>${thSX('m','q','Số lượng')}${thSX('m','g','Giá trị (triệu đồng)')}</tr></thead><tbody>${dsMa.slice(0,500).map(([,o])=>`<tr>${chu(o[3])}${chu(o[0])}${chu(o[4])}<td style="text-align:left">${gtODA(gtTenDA(o[4],o[3]))}</td><td>${vn(o[1])}</td><td>${trd(o[2])}</td></tr>`).join('')}</tbody></table></div></div></section></div>`;
   $('view').querySelectorAll('.bieu .bd').forEach(o=>o.scrollLeft=o.scrollWidth);
   $('view').querySelectorAll('button.sx').forEach(n=>n.onclick=()=>{const{b,c}=n.dataset,o=GT.sx[b];GT.sx[b]={c,d:o?.c==c?-o.d:-1};gtBang();$('view').querySelector(`button.sx[data-b="${b}"][data-c="${c}"]`)?.focus({preventScroll:true})})}
 async function show(i){
@@ -570,7 +570,7 @@ function donut(title,rows,groups,k){
   o+=`<circle cx="210" cy="150" r="78" fill="none" stroke="${color(groups[i],i)}" stroke-width="48" pathLength="100" stroke-dasharray="${q*100} ${100-q*100}" stroke-dashoffset="${25-p*100}"/>`;
   o+=`<g font-weight="700" font-size="13"><text x="${x}" y="${y+4}" text-anchor="${x>215?'start':x<205?'end':'middle'}" fill="#101828">${ty(n)}</text>`+(q>.05?`<text x="${a}" y="${b+4}" text-anchor="middle" fill="#fff">${(q*100).toFixed(1).replace('.',',')}%</text>`:'')+'</g>';p+=q});
  const m=[...($('bar').querySelector('details.ms')?.chon||[])].sort();
- return `<section class="card"><h2 style="text-align:center">${title}<br>${m.length?m.map(x=>x.slice(5)+'/'+x.slice(0,4)).join(', '):'Tất cả tháng'} | Tổng: ${ty(t)}</h2><svg viewBox="0 0 420 300" style="display:block;width:100%;max-width:520px;margin:auto">${o}</svg>${legend(groups)}</section>`;
+ return `<section class="card"><h2>${title} · ${m.length?m.map(x=>x.slice(5)+'/'+x.slice(0,4)).join(', '):'Tất cả tháng'} · Tổng: ${ty(t)}</h2><svg viewBox="0 0 420 300" style="display:block;width:100%;max-width:520px;margin:auto">${o}</svg>${legend(groups)}</section>`;
 }
 function move(d,time){
  const gh=d.view=='gh',f=v=>Math.round(v).toLocaleString('vi'),f1=v=>v.toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -1259,7 +1259,7 @@ function table(d,time){
    const name=sel.flatMap(daChon).join(' · ')||'Tất cả';
    $('view').insertAdjacentHTML('afterbegin',`<section class="card" style="margin:12px"><h2>Cơ cấu chi phí: ${esc(name)}</h2>`+(total?`<div class="pie" style="padding:16px"><div class="donut" style="width:220px;height:220px;border-radius:50%;background:conic-gradient(${stops})"></div><div><table style="width:auto;min-width:300px">`+top.map((x,i)=>`<tr><td><i class="dot" style="background:${C[i]}"></i>${esc(x[0])}</td><td style="text-align:right"><b>${(x[1]/1e6).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})}</b> tr.đ</td><td style="text-align:right">${(x[1]/total*100).toFixed(1).replace('.',',')}%</td></tr>`).join('')+`</table><div class="tong"><span>Tổng chi phí</span><b>${Math.round(hien).toLocaleString('vi')}<small> VND</small></b></div></div></div>`:'<div class="note">Không có chi phí.</div>')+'</section>');
   }
-  if(tk)$('view').insertAdjacentHTML('afterbegin',tk+'<div id="x2-cd"><h2>2. Báo cáo sản xuất</h2></div>');
+  if(tk)$('view').insertAdjacentHTML('afterbegin',tk+'<div id="x2-cd" class="card"><h2>Báo cáo sản xuất</h2></div>');
    if(tk){const MAU=['#1d4ed8','#b45309','#047857','#7c3aed','#be185d','#0e7490','#b91c1c','#4d7c0f','#475569','#86198f'];
     [...cdX2].forEach(([t,n],i)=>{const b=document.createElement('button');b.type='button';b.className='cd-btn';b.style.setProperty('--mau',MAU[i%MAU.length]);
      b.setAttribute('aria-pressed',String(X2_CD.has(t)));b.innerHTML=`${esc(t)}<b>${n.toLocaleString('vi')}</b>`;
@@ -1891,13 +1891,14 @@ doi();setInterval(()=>{if(!o.offsetParent)return;o.classList.add('mo');setTimeou
 <script>
 /* Thu gọn: mỗi tab chỉ mở mục đầu, bấm tiêu đề lớn để xem các mục còn lại */
 (()=>{const view=document.getElementById('view'),nho=new Map();
- const khoa=h=>cur+'|'+h.textContent.split(/[:·]/)[0].replace(/[\d./]+$/,'').trim();
+ const khoa=h=>cur+'|'+(h.dataset.khoa||h.textContent.split(/[:·]/)[0].replace(/[\d./]+$/,'').trim());
  function ap(){[...view.querySelectorAll('.card>h2,#x2-cd>h2')].filter(h=>h.parentElement.id!='dc-bc').forEach((h,i)=>{
-   const p=h.parentElement,mo=nho.has(khoa(h))?nho.get(khoa(h)):i==0;
+   const p=h.parentElement,mo=nho.has(khoa(h))?nho.get(khoa(h)):i==0&&!h.closest('.gt');
    p.classList.add('gm');p.classList.toggle('dong',!mo);h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded',mo)})}
  function bam(e){const h=e.target.closest('h2');
   if(!h||!h.parentElement.classList.contains('gm')||e.target.closest('button,input,select,a'))return;
-  nho.set(khoa(h),h.parentElement.classList.contains('dong'));ap()}
+  nho.set(khoa(h),h.parentElement.classList.contains('dong'));ap();
+  h.parentElement.querySelectorAll('.bieu .bd, .than>.bd').forEach(o=>o.scrollLeft=o.scrollWidth)}
  view.addEventListener('click',bam);
  view.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.tagName=='H2'){e.preventDefault();bam(e)}});
  new MutationObserver(ap).observe(view,{childList:true,subtree:true});ap()})();
@@ -1918,4 +1919,18 @@ doi();setInterval(()=>{if(!o.offsetParent)return;o.classList.add('mo');setTimeou
 .pair>:first-child:not(.dong) .cols{flex:1;align-items:stretch}
 .pair>:first-child:not(.dong) .col{display:flex;flex-direction:column}
 .pair>:first-child:not(.dong) .col>.chong{flex:1 0 220px;width:100%}
+</style>
+<style>/* Giá trị sản xuất: khung có tiêu đề, bấm để mở như các tab khác */
+#view .gt section.card{padding:0;overflow:hidden;max-height:none}
+#view .gt section.card>.than{padding:12px;overflow-x:auto}
+.gt .dv{text-align:right;font-size:12px;color:#667085;margin-bottom:14px}
+.gt .bieu2{align-items:start}
+</style>
+<style>/* Tiêu đề các khung trên mọi tab: cùng một kiểu */
+#view .card>h2{display:block;margin:0;padding:11px 14px;min-height:44px;box-sizing:border-box;font-size:15px;font-weight:600;line-height:1.45;text-align:left;text-transform:none;letter-spacing:0;border-radius:0}
+#view .card>h2 button{font-size:13px;font-weight:600;line-height:1.3;padding:1px 10px;min-height:0;vertical-align:middle}
+#view #x2-cd.card{max-height:none;width:auto;max-width:none;padding:0 0 10px;overflow:hidden}
+#view #x2-cd.card>.cd-btn{margin-left:8px}
+#view #x2-cd.card.dong{padding:0}
+#view #x2-cd.card>h2{flex:0 0 100%;width:100%}
 </style>
