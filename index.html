@@ -561,7 +561,7 @@ const legend=g=>'<div class="note">'+g.map((n,i)=>`<i class="dot" style="backgro
 function columns(title,rows,months,groups,k,div){
  const v=months.map(m=>groups.map(g=>rows.reduce((a,x)=>a+(x[0]==m&&x[3]==g?x[k]:0),0)/div));
  const tot=v.map(a=>a.reduce((p,q)=>p+Math.max(0,q),0)),max=Math.max(...tot,1e-9),fm=n=>n.toLocaleString('vi',k==4?{maximumFractionDigits:0}:{minimumFractionDigits:1,maximumFractionDigits:1});
- return `<section class="card"><h2>${title}</h2>${legend(groups)}<div class="cols">`+months.map((m,j)=>`<div class="col"><b>${fm(tot[j])}</b>`+groups.map((g,i)=>`<div title="${esc(g)}: ${fm(v[j][i])}" style="height:${Math.max(0,v[j][i])/max*220}px;background:${color(g,i)}"></div>`).reverse().join('')+`<span>${m.slice(5)}/${m.slice(0,4)}</span></div>`).join('')+'</div></section>';
+ return `<section class="card"><h2>${title}</h2>${legend(groups)}<div class="cols">`+months.map((m,j)=>`<div class="col"><b>${fm(tot[j])}</b><div class="chong">`+groups.map((g,i)=>`<div title="${esc(g)}: ${fm(v[j][i])}" style="height:${Math.max(0,v[j][i])/max*100}%;background:${color(g,i)}"></div>`).reverse().join('')+`</div><span>${m.slice(5)}/${m.slice(0,4)}</span></div>`).join('')+'</div></section>';
 }
 function donut(title,rows,groups,k){
  const v=groups.map(g=>Math.max(0,rows.reduce((a,x)=>a+(x[3]==g?x[k]:0),0))),t=v.reduce((a,b)=>a+b,0),ty=n=>(n/1e9).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})+' tỷ';
@@ -584,7 +584,8 @@ function move(d,time){
  const head=['Số lượng','Giá trị SAP (VND)','Giá trị thực tế (VND)'].concat(gh?['Khối lượng (tấn)']:[]);
  const money=v=>(Math.abs(v)>=1e9?f2(v/1e9)+' tỷ':f2(v/1e6)+' tr.đ'),f2=v=>v.toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1});
  const cells=s=>[f(s[0]),f(s[1]),f(s[2])].concat(gh?[s[3]&&Math.abs(s[3])<.1?s[3].toLocaleString('vi',{maximumFractionDigits:3}):f1(s[3])]:[]);
- let psLoc='',vbSap=['sap',-1];// cột và chiều sắp xếp bảng vượt bình quân: -1 giảm, 1 tăng// ô Phát sinh đang chọn: 'moi', 'tang' hoặc '' (tất cả)
+ let psLoc='',vbSap=['sap',-1],ctSap=[2,-1];// ctSap: bảng Chi tiết theo mã (0 số lượng, 1 SAP, 2 thực tế)
+ // cột và chiều sắp xếp bảng vượt bình quân: -1 giảm, 1 tăng// ô Phát sinh đang chọn: 'moi', 'tang' hoặc '' (tất cả)
  function draw(){
   msLoc(sel,d.rows,e=>cot[sel.indexOf(e)],e=>ten[sel.indexOf(e)](),(e,v)=>sel.indexOf(e)?v:ml(v));
   const co=(e,v)=>!e.chon.size||e.chon.has(String(v));
@@ -601,9 +602,11 @@ function move(d,time){
    +box('Bảng số liệu theo tháng',gh?tb(['Tháng',...head],ms.map(([m,s])=>[ml(m),...cells(s)])):byType(ms))
    
     +(gh?'':box('Top 10 mã có giá trị thực tế lớn nhất',tb(['STT','Mã','Tên',...head,'Tỷ trọng'],list.slice(0,10).map(([a,s],i)=>[i+1,esc(a[0][1]),esc(a[0][2]),...cells(s),t[2]?(s[2]/t[2]*100).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'']))))
-   +box('Chi tiết theo mã'+(list.length>500?' (500 mã giá trị lớn nhất)':''),tb(['Mã','Tên',...head],list.slice(0,500).map(([a,s])=>[esc(a[0][1]),esc(a[0][2]),...cells(s)])))+(gh?'':vuotBQ(base));
+   +box('Chi tiết theo mã'+(list.length>500?' (500 mã đầu theo thứ tự đang xếp)':''),tb(['Mã','Tên',...head.map((x,i)=>{if(i>2)return x;const on=ctSap[0]==i,mui=!on?'⇅':ctSap[1]<0?'▼':'▲';
+     return`<span style="white-space:nowrap">${x} <button type="button" data-st="${i}" title="Bấm để sắp xếp tăng / giảm" aria-label="Sắp xếp ${x}" style="cursor:pointer;margin-left:4px;padding:0 6px;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;font:inherit;opacity:${on?1:.6}">${mui}</button></span>`})],[...list].sort((a,b)=>(a[1][ctSap[0]]-b[1][ctSap[0]])*ctSap[1]).slice(0,500).map(([a,s])=>[esc(a[0][1]),esc(a[0][2]),...cells(s)])))+(gh?'':vuotBQ(base));
   // nút sắp xếp: cột đang chọn thì đảo chiều, cột khác thì xếp giảm trước
   $('view').querySelectorAll('[data-sx]').forEach(o=>o.onclick=()=>{const k=o.dataset.sx,cuon=$('view').scrollTop;vbSap=[k,vbSap[0]==k?-vbSap[1]:-1];draw();$('view').scrollTop=cuon;$('view').querySelector(`[data-sx="${k}"]`)?.focus({preventScroll:true})});
+  $('view').querySelectorAll('[data-st]').forEach(o=>o.onclick=()=>{const k=+o.dataset.st,cuon=$('view').scrollTop,y=scrollY;ctSap=[k,ctSap[0]==k?-ctSap[1]:-1];draw();$('view').scrollTop=cuon;scrollTo(scrollX,y);$('view').querySelector(`[data-st="${k}"]`)?.focus({preventScroll:true})});
   // bấm ô Phát sinh để lọc bảng bên dưới, bấm lại để hiện tất cả
   $('view').querySelectorAll('[data-ps]').forEach(o=>{const bam=()=>{const v=o.dataset.ps,cuon=$('view').scrollTop;psLoc=psLoc==v?'':v;draw();$('view').scrollTop=cuon;$('view').querySelector(`[data-ps="${v}"]`)?.focus({preventScroll:true})};
    o.onclick=bam;o.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();bam()}}});
@@ -622,7 +625,7 @@ function move(d,time){
   ds.sort((a,b)=>(a[vbSap[0]]-b[vbSap[0]])*vbSap[1]);
   // phát sinh mới: các tháng trước không có số lượng; phát sinh tăng: đã có, tháng này cao hơn bình quân
   const moi=ds.filter(o=>!(o.slb>0)),tang=ds.filter(o=>o.slb>0),hienDs=psLoc=='moi'?moi:psLoc=='tang'?tang:ds,
-   oPS=(ma,ten,a,ghi)=>`<div class="kpi cd-o" data-ps="${ma}" role="button" tabindex="0" aria-pressed="${psLoc==ma}" title="${psLoc==ma?'Bấm để hiện tất cả':'Bấm để lọc bảng bên dưới'}"><span>${ten}</span><b>${f(a.length)} mã</b><small>Giá trị thực tế: ${money(a.reduce((s,o)=>s+o.gt,0))} · ${ghi}</small></div>`,
+   oPS=(ma,ten,a,ghi)=>`<div class="kpi cd-o" data-ps="${ma}" role="button" tabindex="0" aria-pressed="${psLoc==ma}" title="${psLoc==ma?'Bấm để hiện tất cả':'Bấm để lọc bảng bên dưới'}"><span>${ten}</span><b>${f(a.length)} mã</b><small>${ma=='moi'?'Giá trị SAP':'Giá trị thực tế'}: ${money(a.reduce((s,o)=>s+(ma=='moi'?o.sap:o.gt),0))} · ${ghi}</small></div>`,
    haiO='<div class="kpis">'+oPS('moi','PHÁT SINH MỚI',moi,'chưa có ở các tháng trước')+oPS('tang','PHÁT SINH TĂNG',tang,'cao hơn bình quân')+'</div>';
   const so=v=>v.toLocaleString('vi',{maximumFractionDigits:1}),pt=(a,b)=>b>0?(a>=b?'+':'')+((a-b)/b*100).toLocaleString('vi',{maximumFractionDigits:1})+'%':a>0?'Mới phát sinh':'',
    o2=(v,do_)=>`<td class="n" style="${do_?'color:#b91c1c!important;font-weight:700':'color:#101828!important'}">${v}</td>`;
@@ -923,7 +926,7 @@ function cp(data,time,m){
  const box=(t,c)=>`<section class="card"><h2>${t}</h2>${c}</section>`;
  const tb=o=>'<table><tr>'+o.head.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+o.rows.map(r=>`<tr class="${/^(TỔNG|CỘNG)/.test(r[0])?'total':''}">`+r.map((v,i)=>`<td class="${typeof v=='number'?'n':''}">${typeof v=='number'&&!o.head[i].includes('%')&&!/^(số|sl|nhân (sự|viên))/i.test(o.head[i].normalize('NFC'))?(Math.abs(v)<.05?0:v).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1}):f(v,o.head[i].includes('%'))}</td>`).join('')+'</tr>').join('')+'</table>';
  const C=['#2563eb','#f59e0b'],key=a=>'<div class="note">'+a.map((n,i)=>`<i class="dot" style="background:${C[i]}"></i>${n} &nbsp; `).join('')+'</div>';
- const bars=(labels,a,b)=>{const max=Math.max(1,...a,...b);return key(['Thực tế (tr.đ)','Kế hoạch (tr.đ)'])+'<div class="cols">'+labels.map((l,j)=>`<div class="col" style="min-width:40px"><b>${a[j]?f(Math.round(a[j])):''}</b><div style="display:flex;align-items:flex-end;justify-content:center;gap:3px;height:200px">`+[a[j],b[j]].map((v,i)=>`<div title="${f(v)}" style="width:13px;height:${Math.max(0,v||0)/max*200}px;background:${C[i]}"></div>`).join('')+`</div><span>${esc(l.replace(/^T/,''))}</span></div>`).join('')+'</div>'};
+ const bars=(labels,a,b)=>{const max=Math.max(1,...a,...b);return key(['Thực tế (tr.đ)','Kế hoạch (tr.đ)'])+'<div class="cols">'+labels.map((l,j)=>`<div class="col" style="min-width:40px"><b>${a[j]?f(Math.round(a[j])):''}</b><div style="display:flex;align-items:flex-end;justify-content:center;gap:3px;height:200px" class="vung">`+[a[j],b[j]].map((v,i)=>`<div title="${f(v)}" style="width:13px;height:${Math.max(0,v||0)/max*100}%;background:${C[i]}"></div>`).join('')+`</div><span>${esc(l.replace(/^T/,''))}</span></div>`).join('')+'</div>'};
  const PC=['#2563eb','#f59e0b','#10b981','#7c3aed','#dc2626','#98a2b3'],total=d.pie.reduce((s,x)=>s+x[1],0)||1;let p=0;
  const stops=d.pie.map((x,i)=>{const a=p;p+=x[1]/total*100;return `${PC[i%6]} ${a}% ${p}%`});
  const pie=`<div class="pie" style="padding:16px"><div class="donut" style="background:conic-gradient(${stops})"></div><table style="width:auto">`+d.pie.map((x,i)=>`<tr><td><i class="dot" style="background:${PC[i%6]}"></i>${esc(x[0])}</td><td style="text-align:right"><b>${x[1].toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})}</b> tr.đ</td><td style="text-align:right">${f(x[1]/total,1)}</td></tr>`).join('')+'</table></div>';
@@ -939,7 +942,7 @@ function cp(data,time,m){
  const lienKet=()=>msLoc(loc,cap,e=>loc.indexOf(e),e=>['Tháng','Khoản mục'][loc.indexOf(e)],(e,v)=>loc.indexOf(e)?v:v.slice(1));
  lienKet();
  $('view').innerHTML=box('Báo cáo chi phí · '+esc(d.month),'<div class="kpis row">'+d.kpi.map(k=>`<div class="kpi"><span>${esc(k[0])}</span><b>${esc(chuanSo(k[1]))}</b><small>${esc(chuanSo(k[2]))}</small></div>`).join('')+'</div>')
-  +'<div class="duo">'+box('Xu hướng chi phí theo tháng',bars(months.map(r=>r[0]),months.map(r=>r[1]),months.map(r=>r[2])))
+  +'<div class="duo bang">'+box('Xu hướng chi phí theo tháng',bars(months.map(r=>r[0]),months.map(r=>r[1]),months.map(r=>r[2])))
   +box('Cơ cấu chi phí theo nhóm qua các tháng (tr.đ)',stack)+'</div>'
   +box('Tổng hợp theo tháng',tb({...d.th,rows:d.th.rows.map(r=>r.map(v=>typeof v=='string'?v.normalize('NFC').replace(/cộng dồn/gi,'TỔNG CỘNG'):v))}))+box('Cơ cấu chi phí tháng',pie)+box('Bảng chi tiết theo khoản mục',tb(d.ct))
   +box('Phân tích từng khoản mục (tr.đ)',tb(d.km));
@@ -1899,3 +1902,20 @@ doi();setInterval(()=>{if(!o.offsetParent)return;o.classList.add('mo');setTimeou
  view.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.tagName=='H2'){e.preventDefault();bam(e)}});
  new MutationObserver(ap).observe(view,{childList:true,subtree:true});ap()})();
 </script>
+<style>/* Báo cáo chi phí: hai biểu đồ cao bằng nhau, khung xu hướng kéo xuống */
+.duo.bang{align-items:stretch}
+.duo.bang>:first-child:not(.dong){display:flex;flex-direction:column}
+.duo.bang>:first-child:not(.dong) .cols{flex:1;align-items:stretch}
+.duo.bang>:first-child:not(.dong) .col{display:flex;flex-direction:column}
+.duo.bang>:first-child:not(.dong) .col>.vung{flex:1 0 200px;width:100%;max-width:none}
+</style>
+<style>/* Cột chồng tính theo %; hai biểu đồ song song (Giao hàng) cao bằng nhau */
+.col>.chong{display:flex;flex-direction:column;justify-content:flex-end;height:220px}
+.col>.chong>div{flex:none;border-radius:0}
+.col>.chong>div:first-child{border-radius:4px 4px 0 0}
+.pair{align-items:stretch}
+.pair>:first-child:not(.dong){display:flex;flex-direction:column}
+.pair>:first-child:not(.dong) .cols{flex:1;align-items:stretch}
+.pair>:first-child:not(.dong) .col{display:flex;flex-direction:column}
+.pair>:first-child:not(.dong) .col>.chong{flex:1 0 220px;width:100%}
+</style>
