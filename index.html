@@ -721,7 +721,7 @@ addEventListener('resize',ghimCot);
 function doiChieu(td,bom,time,bcsx){
  const G=ghepDC(td.rows.filter(x=>x[3]&&x[7]),bom,bcsx);
  if(!G){$('bar').innerHTML=`<span>${time}</span>`;$('view').innerHTML='<div class="note">Bom ban hành thiếu một trong các cột: Dự án, Hạng mục, Cụm chi tiết, Mã chi tiết, Mã cha, SLYC.</div>';return}
- const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0}),dt=v=>{const m=/^(\d{4})-(\d\d)/.exec(String(v||''));return m?m[2]+'/'+m[1]:String(v||'')},ten=['Dự án','Hạng mục','Cụm chi tiết'];
+ const n=v=>v.toLocaleString('vi',{maximumFractionDigits:0}),dt=v=>String(v||'').split('-').reverse().join('/'),ten=['Dự án','Hạng mục','Cụm chi tiết'];
  let{rows,tatCa,tenThang,coBC}=dongDC(G,bcsx);
  // các tháng có trong BCSX, mới nhất trước; tháng hiện tại luôn có để làm mặc định
  const cotNg=(bcsx?.head||[]).map(chuan).indexOf('ngày'),nayT=tenThang.slice(3)+tenThang.slice(0,2),
@@ -729,14 +729,9 @@ function doiChieu(td,bom,time,bcsx){
   oThang=`<select id="thang" aria-label="Chọn tháng đối chiếu">${dsThang.map(v=>`<option value="${v}"${v==nayT?' selected':''}>Tháng ${v.slice(4)}/${v.slice(0,4)}</option>`).join('')}</select>`;
     $('bar').innerHTML=msTao()+msTao()+msTao()+`<input id="q" placeholder="Tìm mã, tên…"><input type="hidden" id="kieu"><span>${time}</span><div id="cbg">${oThang}<button type="button" id="cb" aria-pressed="false"></button><button type="button" id="xbs" aria-pressed="false"></button><button type="button" id="xbq" aria-pressed="false"></button></div>`;
  const sel=[...$('bar').querySelectorAll('details.ms')];msGan(sel);let page=0,loc=false;
- // cột Tháng: các tháng (từ 12/2026 đến tháng đang chọn) mà mã có báo cáo sản xuất, cùng Dự án, Cụm chi tiết
- const khoaT=a=>JSON.stringify(a.map(chuan)),maT=new Map(),HT=(bcsx?.head||[]).map(chuan),
-  cT=[/^(tên )?dự án$/,/^(tên )?cụm chi tiết$/,/^mã (số )?(chi tiết|ct)(?!\p{L})/u].map(re=>HT.findIndex(h=>re.test(h)));
- if(cotNg>=0&&!cT.includes(-1))for(const r of bcsx.rows){const v=ngayKhoa(r[cotNg]).slice(0,6);if(!dsThang.includes(v))continue;const k=khoaT(cT.map(i=>r[i]));(maT.get(k)||maT.set(k,new Set()).get(k)).add(v)}
- const thangMa=y=>[...maT.get(khoaT([y.loc[0],y.loc[2],y.x[3]]))||[]].filter(v=>v<=$('thang').value).sort().map(v=>v.slice(4)+'/'+v.slice(0,4)).join(', ');
  $('thang').addEventListener('change',()=>{({rows,tatCa,tenThang,coBC}=dongDC(G,bcsx,$('thang').value));page=0;$('dc-bc')?.remove();draw()});
  $('cb').onclick=()=>{loc=!loc;if(loc&&['s','b'].includes($('kieu').value))$('kieu').value='';$('cb').setAttribute('aria-pressed',loc);page=0;draw()};
- const head=['CẤP<br>LẮP<br>RÁP','MÃ CHI TIẾT','TÊN CHI TIẾT','SLYC','Đã<br>nhập<br>kho','Còn lại','Công<br>đoạn NK','Mã vật tư','Tên vật tư','GH','Tháng','Từ tháng','Đến tháng','SL/1SP','Đối chiếu','Ghi chú','Lý do'];
+ const head=['CẤP<br>LẮP<br>RÁP','MÃ CHI TIẾT','TÊN CHI TIẾT','SLYC','Đã<br>nhập<br>kho','Còn lại','Công<br>đoạn NK','Mã vật tư','Tên vật tư','Từ ngày','Đến ngày','SL/1SP','Đối chiếu','Ghi chú','Lý do'];
    // ô Đối chiếu: chỉ có nội dung khi Cảnh báo
   const oDC=y=>y.co?`<td class="o-dc dc-loi" title="${esc(y.txt)}"><div><p>${y.txt.split(' · ').map(t=>`<span class="t-loi">${esc(t).replace(/^(Mã [^\n]* đã NK: [^\n]*)/,'<i class="t-cha">$1</i>')}</span>`).join('')}</p></div></td>`:'<td></td>';
   // ô Ghi chú: chọn Bỏ qua thì dòng không còn trong Cảnh báo; chọn lại ô trống để khôi phục
@@ -765,7 +760,7 @@ function doiChieu(td,bom,time,bcsx){
   const tinh=k=>{for(const y of tatCa)if(y.kg==k||kLD(y)==k){xetGC(y)}demCB()};
   function draw(){
    if(['s','b'].includes($('kieu').value))loc=false;$('cb').setAttribute('aria-pressed',loc);$('xbs').setAttribute('aria-pressed',$('kieu').value=='s');$('xbq').setAttribute('aria-pressed',$('kieu').value=='b');
-   const nguon=loc?rows.filter(y=>y.do_):rows;
+   const kx=$('kieu').value,nguon=loc?rows.filter(y=>y.do_):kx=='s'?rows.filter(y=>y.bs):kx=='b'?rows.filter(y=>y.bq):rows;// ô lọc chỉ liệt kê dữ liệu có trong nút đang chọn
    let r=msLoc(sel,nguon.map(x=>Object.assign([...x.loc],{o:x})),e=>sel.indexOf(e),e=>ten[sel.indexOf(e)]).map(a=>a.o);
   const q=$('q').value.normalize('NFC').trim().toLowerCase(),k=$('kieu').value;
   r=r.filter(y=>(!q||(y.x[3]+' '+y.x[4]).normalize('NFC').toLowerCase().includes(q))&&(k!='t'||y.thieu)&&(k!='s'||y.bs)&&(k!='b'||y.bq));
@@ -774,12 +769,12 @@ function doiChieu(td,bom,time,bcsx){
    const them=loc||k=='s'||k=='b';
    if(them)r=gom(r);
    const body=r.slice(page*500,page*500+500).map(y=>{const x=y.x;
-    const o=[y.cap,x[3],x[4],n(y.sl),n(y.nk),n(y.sl-y.nk),x[9],x[8],x[13],x[14],thangMa(y),dt(x[15]),dt(x[16]),y.sp,y.txt];
+    const o=[y.cap,x[3],x[4],n(y.sl),n(y.nk),n(y.sl-y.nk),x[9],x[8],x[13],dt(x[15]),dt(x[16]),y.sp,y.txt];
     const nk=y.nk>=y.sl?'du':y.nk>0?'do':'chua';
-     return `<tr class="${y.co?'canh':''}">`+o.map((v,j)=>j==14?(them?oDC(y)+oGC(y)+oLD(y):''):j==4?`<td><span class="nk nk-${nk}">${esc(v)}</span></td>`:j==1&&them?`<td class="ma">${esc(chuMa(v))}<small class="mac">${esc([y.loc[0],y.loc[2]].filter(Boolean).join(' - '))}</small></td>`:`<td${j==1?' class="ma"':j==3?' class="sl"':''}>${esc(v)}</td>`).join('')+'</tr>'}).join('');
+     return `<tr class="${y.co?'canh':''}">`+o.map((v,j)=>j==12?(them?oDC(y)+oGC(y)+oLD(y):''):j==4?`<td><span class="nk nk-${nk}">${esc(v)}</span></td>`:j==1&&them?`<td class="ma">${esc(chuMa(v))}<small class="mac">${esc([y.loc[0],y.loc[2]].filter(Boolean).join(' - '))}</small></td>`:`<td${j==1?' class="ma"':j==3?' class="sl"':''}>${esc(v)}</td>`).join('')+'</tr>'}).join('');
    const cu=$('view').querySelector('.dc-cuon'),vt=cu&&cu.dataset.p==page?[cu.scrollLeft,cu.scrollTop]:[0,0];
    $('view').dataset.loc=loc?'cb':k=='s'?'bs':k=='b'?'bq':'';
-   $('view').innerHTML=`<section class="card dc-card"><h2>Đối chiếu theo cấp lắp ráp · ${loc?'Cảnh báo tháng ':k=='s'?'Bổ sung tháng ':k=='b'?'Đã bỏ qua tháng ':'Tháng '}${tenThang}: ${n(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button></h2>${duocSua||!them?'':`<div class="note">${SUA_LOI||'Chỉ tài khoản xuanthao được chọn Bổ sung, Bỏ qua và nhập Lý do.'}</div>`}<div class="dc-cuon" data-p="${page}"><table class="dc"><tr>${head.slice(0,them?head.length:14).map(h=>`<th>${h}</th>`).join('')}</tr>${body}</table></div>${(k=='s'||k=='b')&&!r.length?`<div class="note">Không có dòng ${k=='s'?'bổ sung':'đã bỏ qua'} nào khớp bộ lọc.</div>`:''}${nguon.length?'':`<div class="note">${loc&&coBC?`Không có cảnh báo nào trong tháng ${tenThang}.`:coBC?`BCSX tháng ${tenThang} chưa có dự án, cụm chi tiết nào khớp.`:'Chưa đọc được BCSX (cần cột Dự án, Cụm chi tiết, Ngày).'}</div>`}</section>`;
+   $('view').innerHTML=`<section class="card dc-card"><h2>Đối chiếu theo cấp lắp ráp · ${loc?'Cảnh báo tháng ':k=='s'?'Bổ sung tháng ':k=='b'?'Đã bỏ qua tháng ':'Tháng '}${tenThang}: ${n(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button></h2>${duocSua||!them?'':`<div class="note">${SUA_LOI||'Chỉ tài khoản xuanthao được chọn Bổ sung, Bỏ qua và nhập Lý do.'}</div>`}<div class="dc-cuon" data-p="${page}"><table class="dc"><tr>${head.slice(0,them?head.length:12).map(h=>`<th>${h}</th>`).join('')}</tr>${body}</table></div>${(k=='s'||k=='b')&&!r.length?`<div class="note">Không có dòng ${k=='s'?'bổ sung':'đã bỏ qua'} nào khớp bộ lọc.</div>`:''}${nguon.length||kx=='s'||kx=='b'?'':`<div class="note">${loc&&coBC?`Không có cảnh báo nào trong tháng ${tenThang}.`:coBC?`BCSX tháng ${tenThang} chưa có dự án, cụm chi tiết nào khớp.`:'Chưa đọc được BCSX (cần cột Dự án, Cụm chi tiết, Ngày).'}</div>`}</section>`;
   $('view').querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{page+=+b.dataset.p;draw()});
    // bấm một dòng: hiện Báo cáo sản xuất của mã đó phía dưới, bấm lại để ẩn
    const ds=r.slice(page*500,page*500+500);$('view').querySelectorAll('table.dc tr').forEach((tr,j)=>{if(j)tr.onclick=e=>{if(!e.target.closest('button,input,.gc2'))baoCaoMa(tr.classList.contains('chon')?null:ds[j-1],bcsx)}});
@@ -1523,7 +1518,7 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
 #view tr.total td.sl,#view tr.total td.ma,#view tr.total td.tien,#view tr.total td.tt,#view tr.total td.mid{color:#fff}
 .col span{font-size:11px}
 </style>
-<style>#view table tr.canh td{background:#fef1f0!important;color:#b42318}#view table.dc th{text-align:center!important;vertical-align:middle;line-height:1.3;white-space:nowrap}#view table.dc td{text-align:center!important}#view table.dc tr td:nth-child(2),#view table.dc tr td:nth-child(3){white-space:nowrap;max-width:none}#view table.dc tr td:nth-child(3),#view table.dc tr td:nth-child(15){text-align:left!important}#view table.dc tr td:nth-child(n+4):nth-child(-n+6){text-align:right!important}</style>
+<style>#view table tr.canh td{background:#fef1f0!important;color:#b42318}#view table.dc th{text-align:center!important;vertical-align:middle;line-height:1.3;white-space:nowrap}#view table.dc td{text-align:center!important}#view table.dc tr td:nth-child(2),#view table.dc tr td:nth-child(3){white-space:nowrap;max-width:none}#view table.dc tr td:nth-child(3),#view table.dc tr td:nth-child(13){text-align:left!important}#view table.dc tr td:nth-child(n+4):nth-child(-n+6){text-align:right!important}</style>
 <style>/* nút chuyển Cảnh báo / Bỏ qua */
 #view .gc2.mot button{min-width:96px;border:1px solid #b91c1c!important;border-radius:8px!important;background:#b91c1c!important;color:#fff!important;cursor:pointer}
 #view .gc2.mot button.bq{border-color:#047857!important;background:#047857!important}
@@ -1633,7 +1628,7 @@ body.noxmas>.bar:has(>#xg){padding-right:max(302px,calc(var(--xw) + 24px))!impor
 #view table.dc th{position:sticky;top:0;z-index:2}
 #view table.dc td.fz{position:sticky;z-index:1;background:#fff}#view table.dc th.fz{z-index:3}
 #view table.dc .fzl{box-shadow:inset -3px 0 0 #94a3b8}
-#view table.dc th:nth-child(15){background:#1e3a8a;border-left:4px solid #ffd45c}#view table.dc th:last-child{border-left:0}
+#view table.dc th:nth-child(13){background:#1e3a8a;border-left:4px solid #ffd45c}#view table.dc th:last-child{border-left:0}
 #view table.dc td.dc-bq{--m:#667085;--n:#f2f4f7}
 #view table.dc select.gc{font:inherit;font-size:14px;padding:5px 8px;border-radius:6px;border:1px solid #98a2b3;background:#fff;color:#101828;min-width:96px}
 </style>
