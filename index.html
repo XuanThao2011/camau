@@ -886,7 +886,7 @@ function doiChieu(td,bom,time,bcsx){
    const body=r.slice(page*500,page*500+500).map(y=>{const x=y.x;
     const o=[y.cap,x[3],x[4],n(y.sl),n(y.nk),n(y.sl-y.nk),x[9],x[8],x[13],dt(x[15]),dt(x[16]),y.sp,y.txt];
     const nk=y.nk>=y.sl?'du':y.nk>0?'do':'chua';
-     return `<tr class="${y.co?'canh':''}">`+o.map((v,j)=>j==12?(them?oDC(y)+oGC(y)+oLD(y):''):j==4?`<td><span class="nk nk-${nk}">${esc(v)}</span></td>`:j==1&&them?`<td class="ma">${esc(chuMa(v))}<small class="mac">${esc([y.loc[0],y.loc[2]].filter(Boolean).join(' - '))}</small></td>`:`<td${j==1?' class="ma"':j==3?' class="sl"':''}>${esc(v)}</td>`).join('')+'</tr>'}).join('');
+     return `<tr class="${y.st==BO_SUNG?'canh bosung':y.co?'canh':''}">`+o.map((v,j)=>j==12?(them?oDC(y)+oGC(y)+oLD(y):''):j==4?`<td><span class="nk nk-${nk}">${esc(v)}</span></td>`:j==1&&them?`<td class="ma">${esc(chuMa(v))}<small class="mac">${esc([y.loc[0],y.loc[2]].filter(Boolean).join(' - '))}</small></td>`:`<td${j==1?' class="ma"':j==3?' class="sl"':''}>${esc(v)}</td>`).join('')+'</tr>'}).join('');
    const cu=$('view').querySelector('.dc-cuon'),vt=cu&&cu.dataset.p==page?[cu.scrollLeft,cu.scrollTop]:[0,0];
    $('view').dataset.loc=loc?'cb':k=='s'?'bs':k=='b'?'bq':'';
    $('view').innerHTML=`<section class="card dc-card"><h2>Đối chiếu theo cấp lắp ráp · ${loc?'Cảnh báo tháng ':k=='s'?'Bổ sung tháng ':k=='b'?'Đã bỏ qua tháng ':'Tháng '}${tenThang}: ${n(r.length)} dòng <button data-p="-1">‹</button> trang ${page+1}/${N} <button data-p="1">›</button></h2>${duocSua||!them?'':`<div class="note">${SUA_LOI||'Chỉ tài khoản xuanthao được chọn Bổ sung, Bỏ qua và nhập Lý do.'}</div>`}<div class="dc-cuon" data-p="${page}"><table class="dc"><tr>${head.slice(0,them?head.length:12).map(h=>`<th>${h}</th>`).join('')}</tr>${body}</table></div>${(k=='s'||k=='b')&&!r.length?`<div class="note">Không có dòng ${k=='s'?'bổ sung':'đã bỏ qua'} nào khớp bộ lọc.</div>`:''}${nguon.length||kx=='s'||kx=='b'?'':`<div class="note">${loc&&coBC?`Không có cảnh báo nào trong tháng ${tenThang}.`:coBC?`BCSX tháng ${tenThang} chưa có dự án, cụm chi tiết nào khớp.`:'Chưa đọc được BCSX (cần cột Dự án, Cụm chi tiết, Ngày).'}</div>`}</section>`;
@@ -1344,18 +1344,19 @@ $('view').addEventListener('click',e=>{if(e.target.closest('button,a,select,inpu
  if(BAM.ma&&e.timeStamp-BAM.luc<450&&(e.detail>1||ma==BAM.ma)){const m=BAM.ma;BAM={ma:'',luc:0};e.stopPropagation();moTraCuu(m);return}
  BAM={ma,luc:e.timeStamp}},true);
 // BCSX và Báo cáo tiến độ (Xưởng 2): cố định từ cột đầu đến Tên chi tiết; màn hình hẹp chỉ cố định Mã chi tiết
-function ghimTen(){if(meta?.tabs[cur]?.title!='BCSX')return;
+// Bom và Bom sản xuất: cố định từ cột đầu đến Tên cụm chi tiết; màn hình hẹp chỉ cố định Tên cụm chi tiết
+function ghimTen(){const tt=meta?.tabs[cur]?.title,bom=tt=='Bom ban hành';if(tt!='BCSX'&&!bom)return;
  for(const t of $('view').querySelectorAll('table:not(.dc)')){
   const used=[],o=[];let end=-1,ma=-1;
   [...t.rows].forEach((r,y)=>{let x=0;for(const c of r.cells){while(used[y]?.[x])x++;
    for(let i=1;i<c.rowSpan;i++)for(let j=0;j<c.colSpan;j++)(used[y+i]??=[])[x+j]=1;
-   if(c.tagName=='TH'){const h=c.textContent.normalize('NFC').trim().toLowerCase();if(/^tên\s*(chi\s*tiết|ct)$/.test(h))end=x;if(/^mã\s*(chi\s*tiết|ct)$/.test(h))ma=x}
+   if(c.tagName=='TH'){const h=c.textContent.normalize('NFC').trim().toLowerCase();if((bom?/^(tên\s*)?cụm\s*chi\s*tiết$/:/^tên\s*(chi\s*tiết|ct)$/).test(h))end=x;if(/^mã\s*(chi\s*tiết|ct)$/.test(h))ma=x}
    o.push([c,x]);x+=c.colSpan}});
   if(end<0)continue;
   const w=[];for(const [c,x] of o)if(c.colSpan==1&&!w[x])w[x]=c.getBoundingClientRect().width;
   const rong=t.parentElement.clientWidth||$('view').clientWidth;let dau=0,tong=0;
   for(let i=0;i<=end;i++)tong+=w[i]||0;
-  let cuoi=end;if(tong>rong*.75){dau=cuoi=ma}
+  let cuoi=end;if(tong>rong*.75){dau=cuoi=bom?end:ma}
   // khung cuộn có lề trái thì dính sát mép để chữ không lộ qua khe
   let hop=t.parentElement;while(hop&&hop!=document.body&&!/auto|scroll/.test(getComputedStyle(hop).overflowX))hop=hop.parentElement;
   const le=hop?parseFloat(getComputedStyle(hop).paddingLeft)||0:0;
@@ -1633,11 +1634,11 @@ view.addEventListener('click',e=>{if(e.target.closest('button,a,select,input'))r
 #view tr.total td.sl,#view tr.total td.ma,#view tr.total td.tien,#view tr.total td.tt,#view tr.total td.mid{color:#fff}
 .col span{font-size:11px}
 </style>
-<style>#view table tr.canh td{background:#fef1f0!important;color:#b42318}#view table.dc th{text-align:center!important;vertical-align:middle;line-height:1.3;white-space:nowrap}#view table.dc td{text-align:center!important}#view table.dc tr td:nth-child(2),#view table.dc tr td:nth-child(3){white-space:nowrap;max-width:none}#view table.dc tr td:nth-child(3),#view table.dc tr td:nth-child(13){text-align:left!important}#view table.dc tr td:nth-child(n+4):nth-child(-n+6){text-align:right!important}</style>
+<style>#view table tr.canh td{background:#fef1f0!important;color:#b42318}#view table.dc tr.bosung td{background:#eff6ff!important;color:#1e3a8a}#view table.dc th{text-align:center!important;vertical-align:middle;line-height:1.3;white-space:nowrap}#view table.dc td{text-align:center!important}#view table.dc tr td:nth-child(2),#view table.dc tr td:nth-child(3){white-space:nowrap;max-width:none}#view table.dc tr td:nth-child(3),#view table.dc tr td:nth-child(13){text-align:left!important}#view table.dc tr td:nth-child(n+4):nth-child(-n+6){text-align:right!important}</style>
 <style>/* nút chuyển Cảnh báo / Bỏ qua */
 #view .gc2.mot button{min-width:96px;border:1px solid #b91c1c!important;border-radius:8px!important;background:#b91c1c!important;color:#fff!important;cursor:pointer}
 #view .gc2.mot button.bq{border-color:#047857!important;background:#047857!important}
-#view .gc2.mot button.bs{border-color:#b45309!important;background:#b45309!important}
+#view .gc2.mot button.bs{border-color:#1d4ed8!important;background:#1d4ed8!important}
 #view .gc2.mot button.lat{animation:lat .35s ease-out}
 #view input.ld:disabled{background:#f2f4f7;color:#667085;cursor:not-allowed}
 @keyframes lat{from{transform:rotateX(90deg)}to{transform:none}}
@@ -1750,7 +1751,7 @@ body.noxmas>.bar:has(>#xg){padding-right:max(302px,calc(var(--xw) + 24px))!impor
 <style>
 /* đang lọc bằng nút nào thì nền bảng theo màu nút đó */
 #view[data-loc="cb"]{--c:#b91c1c;--nhat:#fef1f0;--vua:#fee2e2}
-#view[data-loc="bs"]{--c:#b45309;--nhat:#fff7ed;--vua:#ffedd5}
+#view[data-loc="bs"]{--c:#1d4ed8;--nhat:#eff6ff;--vua:#dbeafe}
 #view[data-loc="bq"]{--c:#047857;--nhat:#ecfdf5;--vua:#d1fae5}
 #view[data-loc]:not([data-loc=""]) .dc-card h2,#view[data-loc]:not([data-loc=""]) table.dc th{background:var(--c)!important;color:#fff!important}
 #view[data-loc]:not([data-loc=""]) table.dc tr td,#view[data-loc]:not([data-loc=""]) table.dc tr td.ghim,#view[data-loc]:not([data-loc=""]) table.dc tr td.fz{background:var(--nhat)!important}
@@ -1888,7 +1889,7 @@ doi();setInterval(()=>{if(!o.offsetParent)return;o.classList.add('mo');setTimeou
 </script>
 <style>/* 3 nút Cảnh báo, Bổ sung, Bỏ qua */
 #bar#bar #cbg button#cb,#bar#bar #cbg button#xbs,#bar#bar #cbg button#xbq{--m:#c81e1e;--d:#8f1414;--n:#fff1f1;position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;height:46px;margin:0;outline:none;font-size:14px!important;padding:0 10px 0 20px!important;border:1.5px solid var(--m)!important;border-radius:999px!important;background:linear-gradient(180deg,#fff,var(--n))!important;color:var(--d)!important;font-weight:800;letter-spacing:.3px;box-shadow:0 2px 6px rgba(16,24,40,.10)!important;transform:none;filter:none;animation:none!important;cursor:pointer;transition:transform .18s,box-shadow .18s,background .18s,color .18s}
-#bar#bar #cbg button#xbs{--m:#c2620a;--d:#9a4a05;--n:#fff4e6}
+#bar#bar #cbg button#xbs{--m:#1d4ed8;--d:#1e3a8a;--n:#eff6ff}
 #bar#bar #cbg button#xbq{--m:#047857;--d:#03603f;--n:#e9f8f1}
 #bar#bar #cbg button#cb b,#bar#bar #cbg button#xbs b,#bar#bar #cbg button#xbq b{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 8px;margin:0;box-sizing:border-box;border-radius:999px;background:var(--m)!important;color:#fff!important;font-size:14px;font-variant-numeric:tabular-nums}
 #bar#bar #cbg button#cb:hover,#bar#bar #cbg button#xbs:hover,#bar#bar #cbg button#xbq:hover{transform:translateY(-2px);box-shadow:0 8px 18px color-mix(in srgb,var(--m) 32%,transparent)!important}
