@@ -1750,40 +1750,21 @@ const C=['Chúc bạn một ngày làm việc thật nhiều niềm vui!','Mỗi
 let cu=-1;const doi=()=>{let k;do k=Math.random()*C.length|0;while(k==cu);cu=k;const h=new Date().getHours();
  o.innerHTML='<b>'+(h<11?'☀️ Chào buổi sáng!':h<13?'🌤️ Chào buổi trưa!':h<18?'🌷 Chào buổi chiều!':'🌙 Chào buổi tối!')+'</b>'+C[k]};
 doi();setInterval(()=>{if(!o.offsetParent)return;o.classList.add('mo');setTimeout(()=>{doi();o.classList.remove('mo')},500)},8000)})();</script>
-<style>#nghi{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(40,25,70,.45)}
-#nghi[hidden]{display:none}
-#nghi div{width:100%;max-width:380px;padding:26px 24px 22px;border-radius:20px;background:linear-gradient(170deg,#fff,#fdeef5);box-shadow:0 18px 50px #0005;text-align:center;color:#4a3b78;animation:nghi-len .45s ease-out}
-#nghi svg{width:96px;height:120px;transform-origin:50% 100%;animation:nghi-lac 3s ease-in-out infinite alternate}
-#nghi p{margin:12px 0 18px;font-size:17px;line-height:1.6;font-weight:600}
-#nghi button{padding:10px 26px;border:0;border-radius:999px;background:#8a76c4;color:#fff;font:700 15px inherit;cursor:pointer}
-@keyframes nghi-len{from{opacity:0;transform:translateY(18px) scale(.95)}}@keyframes nghi-lac{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
-@media(prefers-reduced-motion:reduce){#nghi div,#nghi svg{animation:none}}@media print{#nghi{display:none!important}}</style>
-<div id="nghi" hidden role="dialog" aria-modal="true" aria-labelledby="nghi-chu"><div>
-<svg viewBox="-50 -90 100 125" aria-hidden="true"><path d="M0 0V32" stroke="#6fae80" stroke-width="5" stroke-linecap="round"/><path d="M0 32C-34 26-40 2-34-14C-22 2-6 8 0 32Z" fill="#8fcb9d"/><path d="M0 32C30 24 36 6 32-8C20 6 6 10 0 32Z" fill="#a9dcb4"/><path d="M0 0C-31 1-37-38-22-70C-5-57 7-28 0 0Z" fill="#ee6c9f"/><path d="M0 0C31 1 37-38 22-70C5-57-7-28 0 0Z" fill="#f48fb6"/><path d="M0 0C-20-8-24-46 0-82C24-46 20-8 0 0Z" fill="#ffb3cf" stroke="#fff" stroke-width="1.5"/></svg>
-<p id="nghi-chu">Cảm ơn vì bạn đã không ngừng cố gắng.<br>Nghỉ ngơi xíu nhé 🌷</p><button type="button">Tiếp tục làm việc</button></div></div>
-<script>/* nhắc nghỉ sau 15 phút thao tác (chỉ tính lúc đang mở web và có thao tác trong 2 phút gần nhất) */
-(()=>{const o=document.getElementById('nghi'),b=o.querySelector('button'),MOC=15*60;let cuoi=0,luc=Date.now(),dem=0;
-try{dem=+sessionStorage.getItem('nghi')||0}catch(e){}
-const luu=()=>{try{sessionStorage.setItem('nghi',dem)}catch(e){}};
-for(const k of ['pointerdown','pointermove','keydown','wheel','touchstart','scroll'])addEventListener(k,()=>cuoi=Date.now(),{capture:true,passive:true});
-setInterval(()=>{const n=Date.now(),qua=Math.min((n-luc)/1000,10);luc=n;const lg=document.getElementById('login');
- if(!o.hidden||document.hidden||n-cuoi>120000||(lg&&!lg.hidden))return;
- dem+=qua;if(dem>=MOC){dem=0;o.hidden=false;b.focus()}luu()},5000);
-const dong=()=>{o.hidden=true;dem=0;cuoi=Date.now();luu()};b.onclick=dong;addEventListener('keydown',e=>{if(e.key=='Escape'&&!o.hidden)dong()})})();</script>
+
 <style>
 #nghi{position:fixed;left:0;right:0;bottom:24px;margin:auto;z-index:99999;overflow:hidden;width:min(400px,92vw);max-height:92vh;box-sizing:border-box;padding:18px 24px 24px;border-radius:28px;background:linear-gradient(165deg,#fff4f7,#fff 45%,#f3f0ff);box-shadow:0 20px 50px rgba(90,60,110,.28);text-align:center;animation:nghi-len .6s cubic-bezier(.2,.9,.3,1.3) both}
 #nghi svg{width:100%;height:auto;max-height:40vh;display:block}
 #nghi .nghi-moc{animation:nghi-moc 1.1s cubic-bezier(.2,.8,.3,1.25) both}
-#nghi .nghi-lac{animation:nghi-lac 3.2s ease-in-out infinite alternate}
+#nghi .nghi-lac{animation:nghi-lac 1.8s ease-in-out infinite alternate}
 #nghi i{position:absolute;top:-16px;width:9px;height:13px;border-radius:100% 0 100% 0;opacity:0;pointer-events:none;animation:nghi-roi linear infinite}
 #nghi h2{margin:14px 0 4px;font-size:18px;line-height:1.45;color:#6b3f63}
 #nghi p{margin:0 0 16px;color:#8a7590;font-size:15px}
 #nghi button{padding:10px 34px;border:0;border-radius:999px;color:#fff;background:linear-gradient(90deg,#ee8fb0,#b79bea);box-shadow:0 6px 16px rgba(200,130,200,.35);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 @keyframes nghi-len{from{opacity:0;transform:translateY(30px) scale(.94)}}
 @keyframes nghi-moc{from{opacity:0;transform:scale(.2)}}
-@keyframes nghi-lac{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes nghi-lac{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
 @keyframes nghi-roi{10%{opacity:.9}to{opacity:0;transform:translate(30px,420px) rotate(320deg)}}
-@media(prefers-reduced-motion:reduce){#nghi,#nghi .nghi-moc,#nghi .nghi-lac,#nghi i{animation:none}}
+@media(prefers-reduced-motion:reduce){#nghi,#nghi .nghi-moc,#nghi i{animation:none}}/* hoa vẫn đung đưa kể cả khi máy tắt hiệu ứng động */
 </style>
 <script>
 // Nhắc nghỉ sau mỗi 10 phút thao tác; ngưng thao tác từ 5 phút trở lên thì đếm lại từ đầu
