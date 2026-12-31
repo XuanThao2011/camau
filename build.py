@@ -333,7 +333,7 @@ def gt_doc(path):
     q=cot("quantity","qtyinunitofentry","qtyinune"); a=cot("amtinloccur","amountinlc")
     c=cot("materialdocument","matdoc"); dong=cot("materialdocitem","item"); nam=cot("materialdocumentyear")
     vl=cot("material"); ten=cot("materialdescription")
-    wbs=cot("wbselement","wbs"); so=cot("salesorder"); soi=cot("salesorderitem")
+    wbs=cot("wbselement","wbs"); so=cot("salesorder","salesdocument"); soi=cot("salesorderitem","salesdocumentitem")
     thieu=[t for i,t in ((vl,"Material"),(n,"Posting Date"),(kho,"Storage location"),(mv,"Movement type"),(q,"Quantity"),(a,"Amt.in Loc.Cur.")) if i<0]
     if thieu: raise ValueError(f"{os.path.basename(path)}: thiếu cột {', '.join(thieu)}")
     so_nguyen=lambda v:str(int(v)) if isinstance(v,float) and v.is_integer() else str("" if v is None else v).strip()
@@ -347,6 +347,12 @@ def gt_doc(path):
         khoa=None if c<0 or dong<0 else "|".join(so_nguyen(r[i]) if i>=0 else "" for i in (c,dong,nam))
         rows.append([gt_ngay(r[n]),m,dau_*abs(gt_so(r[q])),dau_*abs(gt_so(r[a])),khoa,so_nguyen(r[vl]),str(r[ten] or "") if ten>=0 else "",lay(r,wbs) or "/".join(x for x in (lay(r,so),lay(r,soi) if lay(r,so) else "") if x)])
     print(f"  {os.path.basename(path)}: {len(rows)} dòng kho 3002 (101, 102)",flush=True)
+    # báo rõ vì sao cột Mã dự án trên web bị trống
+    goc=[str(x or "") for x in next(sheet(load(path),wb.sheetnames[0]).iter_rows(values_only=True))]
+    for nhan,i in (("WBS Element",wbs),("Sales Order",so),("Sales order item",soi)):
+        print(f"    cột {nhan}: {'CÓ (' + goc[i] + ')' if i>=0 else 'KHÔNG THẤY'}",flush=True)
+    print(f"    có Mã dự án: {sum(bool(r[7]) for r in rows)}/{len(rows)} dòng",flush=True)
+    if not any(r[7] for r in rows): print("    Tiêu đề cột đang có:", " | ".join(x for x in goc if x),flush=True)
     return rows
 def plan():
     jobs={}; skipped=[]

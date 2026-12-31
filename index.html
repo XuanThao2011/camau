@@ -159,6 +159,13 @@ header #who{color:#fff}header #who span{color:#ffe08a!important}}
 .gt .bieu .cao i{background:linear-gradient(180deg,#f59e0b,#b45309)}.gt .bieu .cao em b{color:#b45309}
 .gt .bieu .bd span{padding-top:7px;color:#475467;font-weight:600;white-space:nowrap}
 @media print{.gt .bieu i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.gt .bieu2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}.gt .bieu2>section{margin:0;min-width:0}
+@media(max-width:900px){.gt .bieu2{grid-template-columns:minmax(0,1fr)}}
+.gt .bieu .bd>div{min-width:52px}.gt .bieu .bd em b,.gt .bieu .bd span{font-size:12px}
+.gt .bieu.sl header strong,.gt .bieu.sl em b{color:#1d4ed8}.gt .bieu.sl .bd i{background:linear-gradient(180deg,#60a5fa,#2563eb)}
+.gt .bieu.sl .cao i{background:linear-gradient(180deg,#2563eb,#1e3a8a)}.gt .bieu.sl .cao em b{color:#1e3a8a}
+.gt .bieu.gtri header strong,.gt .bieu.gtri em b{color:#c2610a}.gt .bieu.gtri .bd i{background:linear-gradient(180deg,#fbbf5c,#e8720c)}
+.gt .bieu.gtri .cao i{background:linear-gradient(180deg,#e8720c,#9a4a06)}.gt .bieu.gtri .cao em b{color:#9a4a06}
 .gt th button.sx{display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:4px 9px;cursor:pointer}
 .gt th button.sx:hover{background:rgba(255,255,255,.28)}.gt th button.sx:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
 .gt th button.sx i{font-style:normal;font-size:11px}.gt th[aria-sort]:not([aria-sort="none"]) button.sx{background:#fff;color:#064e3b}</style>
@@ -409,17 +416,20 @@ function gtBang(){
  for(const[n,m,q,tien,,ma='',tenMa='',da='']of tatCa){
   if(k==10?n.slice(0,7)!=GT.thang:(GT.tu&&n<GT.tu)||(GT.den&&n>GT.den))continue;const key=n.slice(0,k),v=g.get(key)||[0,0,0];v[m=='101'?0:1]+=q;v[2]+=tien;g.set(key,v);const kc=ma+'|'+da,o=ct.get(kc)||[tenMa,0,0,ma,da];o[1]+=q;o[2]+=tien;ct.set(kc,o)}
   const dsMa=[...ct].sort((a,b)=>b[1][2]-a[1][2]),chu=s=>`<td style="text-align:left">${esc(s)}</td>`;
- const ds=[...g].sort(),t=ds.reduce((a,[,v])=>a.map((x,i)=>x+v[i]),[0,0,0]),c=k==10?ds:ds.slice(-12),max=Math.max(1,...c.map(([,v])=>v[2]));
+ const ds=[...g].sort(),t=ds.reduce((a,[,v])=>a.map((x,i)=>x+v[i]),[0,0,0]),c=k==10?ds:ds.slice(-12);
  // sắp xếp theo Số lượng (q) hoặc Giá trị (g); d=1 tăng dần, d=-1 giảm dần. Bảng mã mặc định giá trị giảm dần
   const SX_GT=GT.sx??={t:null,m:{c:'g',d:-1}},rt=[...ds].reverse(),sm=SX_GT.m,st=SX_GT.t;
   if(st){const f=v=>st.c=='q'?v[0]+v[1]:v[2];rt.sort((a,b)=>st.d*(f(a[1])-f(b[1])))}
   const cot=sm.c=='q'?1:2;dsMa.sort((a,b)=>sm.d*(a[1][cot]-b[1][cot]));
   const thSX=(b,c,ten)=>{const o=SX_GT[b],on=o?.c==c;return`<th aria-sort="${on?o.d>0?'ascending':'descending':'none'}"><button type="button" class="sx" data-b="${b}" data-c="${c}" title="Bấm để sắp xếp tăng hoặc giảm">${ten} <i aria-hidden="true">${on?o.d>0?'▲':'▼':'⇅'}</i></button></th>`};
+  // một biểu đồ cột: f lấy số từ [SL 101, SL 102, giá trị], ghi định dạng số
+  const bieu=(loai,ten,dv,sau,f,ghi)=>{const lon=Math.max(1,...c.map(([,v])=>f(v)));return`<section class="bieu ${loai}"><header><strong>${ten}</strong><span>${dv}</span></header><div class="bd">${c.map(([key,v])=>`<div title="${nhan(key)}: ${ghi(f(v))}${sau}"${f(v)==lon?' class="cao"':''}><em><b>${ghi(f(v))}</b><i style="height:${Math.max(0,f(v))/lon*180}px"></i></em><span>${nhan(key)}</span></div>`).join('')||'Không có dữ liệu'}</div></section>`};
   const dong=(a,v)=>`<tr><td>${a}</td><td>${vn(v[0]+v[1])}</td><td>${trd(v[2])}</td></tr>`;
  $('view').innerHTML=`<div class="gt"><div class="the">${[['Nhập kho',vn(t[0]+t[1])],['Giá trị',Math.abs(t[2])>=999.95e6?so1(t[2]/1e9)+' tỷ đồng':trd(t[2])+' triệu đồng']].map(([a,v],i)=>{const p=String(v).match(/^(\S+)\s*(.*)$/)||['',v,''];return`<section class="o o${i}"><i aria-hidden="true"><svg viewBox="0 0 24 24">${GT_ICON[i]}</svg></i><div><span>${a}</span><b>${p[1]}${p[2]?` <small>${p[2]}</small>`:''}</b></div></section>`}).join('')}</div>
- <section class="bieu"><header><strong>Giá trị sản xuất</strong><span>Đơn vị: triệu đồng</span></header><div class="bd">${c.map(([key,v])=>`<div title="${nhan(key)}: ${trd(v[2])} triệu đồng"${v[2]==max?' class="cao"':''}><em><b>${trd(v[2])}</b><i style="height:${Math.max(0,v[2])/max*180}px"></i></em><span>${nhan(key)}</span></div>`).join('')||'Không có dữ liệu'}</div></section>
+ <div class="bieu2">${bieu('sl','Số lượng sản xuất','Đơn vị: số lượng','',v=>v[0]+v[1],vn)}${bieu('gtri','Giá trị sản xuất','Đơn vị: triệu đồng',' triệu đồng',v=>v[2],trd)}</div>
  <section><table><thead><tr><th>${k==10?'Ngày':k==7?'Tháng':'Năm'}</th>${thSX('t','q','Số lượng')}${thSX('t','g','Giá trị (triệu đồng)')}</tr></thead><tbody>${rt.map(([key,v])=>dong(nhan(key),v)).join('')}${dong('<b>Tổng cộng</b>',t)}</tbody></table></section>
   <section><strong>Chi tiết mã${dsMa.length>500?' (500 dòng đầu theo cách sắp xếp)':''}</strong><div style="overflow:auto;max-height:60vh"><table><thead><tr><th style="text-align:left">Mã chi tiết</th><th style="text-align:left">Tên chi tiết</th><th style="text-align:left">Mã dự án</th><th style="text-align:left">Dự án</th>${thSX('m','q','Số lượng')}${thSX('m','g','Giá trị (triệu đồng)')}</tr></thead><tbody>${dsMa.slice(0,500).map(([,o])=>`<tr>${chu(o[3])}${chu(o[0])}${chu(o[4])}${chu([...GT.da?.get(gtKhoa(o[4],o[3]))||[]].join(', '))}<td>${vn(o[1])}</td><td>${trd(o[2])}</td></tr>`).join('')}</tbody></table></div></section></div>`;
+  $('view').querySelectorAll('.bieu .bd').forEach(o=>o.scrollLeft=o.scrollWidth);
   $('view').querySelectorAll('button.sx').forEach(n=>n.onclick=()=>{const{b,c}=n.dataset,o=GT.sx[b];GT.sx[b]={c,d:o?.c==c?-o.d:-1};gtBang();$('view').querySelector(`button.sx[data-b="${b}"][data-c="${c}"]`)?.focus({preventScroll:true})})}
 async function show(i){
  nhoLoc();veTab=null;X2_CHON=null;X2_CD.clear();
