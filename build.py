@@ -303,6 +303,48 @@ def banve(paths,data):
     shutil.rmtree(os.path.join(data,"bv"),ignore_errors=True)
     print(f"Xong: {BV_TAB} ({len(rows)} file, {sum(dung.values())/1024**2:.0f} MB)")
     return {"type":"files","key":base64.b64encode(key).decode(),"rows":rows,"base":f"https://{chu.lower()}.github.io/{kho}-bv"},loi
+# GIÁ TRỊ SẢN XUẤT: tự đọc 2 file MB51 (tên có chữ "con lai" và "chot", dấu hay không dấu đều được)
+GT_DIR=OD+r"\Xuân Thảo\3. SAP\2. Tra Cuu Giao Dich"
+GT_TAB="GT MB51"
+def khong_dau(s): return "".join(c for c in unicodedata.normalize("NFD",s.lower()) if not unicodedata.combining(c))
+def gt_files():
+    ds=files(GT_DIR,"*.xls*"); ra=[]
+    for tu in ("con lai","chot"):
+        r=[x for x in ds if tu in re.sub(r"[ _.\-]+"," ",khong_dau(os.path.basename(x)))]
+        if not r: raise FileNotFoundError(f"Không thấy file MB51 có chữ '{tu}' trong {GT_DIR}. Đang có: {', '.join(map(os.path.basename,ds))}")
+        ra.append(max(r,key=os.path.getmtime))
+    return tuple(ra)
+def gt_so(v):
+    if isinstance(v,(int,float)): return v
+    t=str(v or "").strip(); am=t.startswith("-") or t.endswith("-"); t=t.replace("-","")
+    t=t.replace(".","").replace(",",".") if t.rfind(",")>t.rfind(".") else t.replace(",","")
+    try: x=float(t)
+    except ValueError: x=0
+    return -x if am else x
+def gt_ngay(v):
+    if isinstance(v,(datetime.datetime,datetime.date)): return v.strftime("%Y-%m-%d")
+    m=re.match(r"(\d{1,2})[./](\d{1,2})[./](\d{4})",str(v))
+    return f"{m[3]}-{m[2]:0>2}-{m[1]:0>2}" if m else str(v)[:10]
+def gt_doc(path):
+    wb=load(path); it=sheet(wb,wb.sheetnames[0]).iter_rows(values_only=True)
+    h=[re.sub(r"[^a-z0-9]","",str(x or "").lower()) for x in next(it)]
+    cot=lambda *t:next((h.index(x) for x in t if x in h),-1)
+    n=cot("postingdate"); kho=cot("storagelocation","sloc"); mv=cot("movementtype","mvt")
+    q=cot("quantity","qtyinunitofentry","qtyinune"); a=cot("amtinloccur","amountinlc")
+    c=cot("materialdocument","matdoc"); dong=cot("materialdocitem","item"); nam=cot("materialdocumentyear")
+    vl=cot("material"); ten=cot("materialdescription")
+    thieu=[t for i,t in ((vl,"Material"),(n,"Posting Date"),(kho,"Storage location"),(mv,"Movement type"),(q,"Quantity"),(a,"Amt.in Loc.Cur.")) if i<0]
+    if thieu: raise ValueError(f"{os.path.basename(path)}: thiếu cột {', '.join(thieu)}")
+    so_nguyen=lambda v:str(int(v)) if isinstance(v,float) and v.is_integer() else str("" if v is None else v).strip()
+    rows=[]
+    for r in it:
+        r=pad(r,len(h)); m=so_nguyen(r[mv])
+        if not r[n] or so_nguyen(r[kho])!="3002" or m not in ("101","102"): continue
+        dau_=-1 if m=="102" else 1
+        khoa=None if c<0 or dong<0 else "|".join(so_nguyen(r[i]) if i>=0 else "" for i in (c,dong,nam))
+        rows.append([gt_ngay(r[n]),m,dau_*abs(gt_so(r[q])),dau_*abs(gt_so(r[a])),khoa,so_nguyen(r[vl]),str(r[ten] or "") if ten>=0 else ""])
+    print(f"  {os.path.basename(path)}: {len(rows)} dòng kho 3002 (101, 102)",flush=True)
+    return rows
 def plan():
     jobs={}; skipped=[]
     for i,(title,pat,_) in enumerate(TABS):
@@ -311,6 +353,8 @@ def plan():
     except Exception as e: skipped.append(f"Định mức - {e}")
     try: jobs[("cp",find(CP))]=[8,9]
     except Exception as e: skipped.append(f"KH CP, BC CP - {e}")
+    try: jobs[("gt",gt_files())]=[10]
+    except Exception as e: skipped.append(f"Giá trị sản xuất - {e}")
     return jobs,skipped
 def group(title): return CA_HAI[0] if norm(title) in map(norm,TAB_QUANLY) else CA_HAI[1]
 def read_accounts():
@@ -385,6 +429,11 @@ def run(job):
         try:
             head,rows=merge(src); done(7,"Định mức",{"type":"table","head":head,"rows":rows},max(map(os.path.getmtime,src)))
         except Exception as e: skipped.append(f"Định mức - {e!r}")
+    elif kind=="gt":
+        try:
+            ten_file=[n+os.path.basename(p) for n,p in zip(("Còn lại: ","Chốt: "),src)]
+            done(10,GT_TAB,{"type":"gt","tep":[gt_doc(p) for p in src],"ten":ten_file},max(map(os.path.getmtime,src)))
+        except Exception as e: skipped.append(f"Giá trị sản xuất - {e!r}")
     else:
         try:
             mt=os.path.getmtime(src); wb=load(src,False)
