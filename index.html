@@ -336,15 +336,19 @@ const gtNgay=v=>{if(typeof v=='number')return new Date(Math.round((v-25569)*864e
 function gtDoc(rows){
  const h=(rows[0]||[]).map(x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,'')),cot=(...t)=>t.map(x=>h.indexOf(x)).find(x=>x>=0)??-1;
  const n=cot('postingdate'),kho=cot('storagelocation','sloc'),mv=cot('movementtype','mvt'),q=cot('quantity','qtyinunitofentry','qtyinune'),a=cot('amtinloccur','amountinlc'),
-  c=cot('materialdocument','matdoc'),it=cot('materialdocitem','item'),nam=cot('materialdocumentyear'),vl=cot('material'),ten=cot('materialdescription');
+  c=cot('materialdocument','matdoc'),it=cot('materialdocitem','item'),nam=cot('materialdocumentyear'),vl=cot('material'),ten=cot('materialdescription'),wbs=cot('wbselement','wbs'),so=cot('salesorder'),soi=cot('salesorderitem');
+ // Mã dự án: WBS Element, không có thì Sales Order / Sales order item
+ const lay=(x,i)=>{const v=String(x[i]??'').trim();return v=='0'?'':v},maDA=x=>lay(x,wbs)||(lay(x,so)?[lay(x,so),lay(x,soi)].filter(Boolean).join('/'):'');
  const thieu=[[vl,'Material'],[n,'Posting Date'],[kho,'Storage location'],[mv,'Movement type'],[q,'Quantity'],[a,'Amt.in Loc.Cur.']].filter(x=>x[0]<0).map(x=>x[1]);
  if(thieu.length)throw Error('thiếu cột '+thieu.join(', '));
  return rows.slice(1).filter(x=>x[n]&&String(x[kho]).trim()=='3002'&&['101','102'].includes(String(x[mv]).trim())).map(x=>{const m=String(x[mv]).trim(),dau=m=='102'?-1:1;
-  return[gtNgay(x[n]),m,dau*Math.abs(gtSo(x[q])),dau*Math.abs(gtSo(x[a])),c<0||it<0?null:[x[c],x[it],x[nam]].join('|'),String(x[vl]??'').trim(),String(x[ten]??'')]})}
-// Dự án của từng mã lấy từ Bom ban hành (một mã thuộc nhiều dự án thì ghi đủ)
+  return[gtNgay(x[n]),m,dau*Math.abs(gtSo(x[q])),dau*Math.abs(gtSo(x[a])),c<0||it<0?null:[x[c],x[it],x[nam]].join('|'),String(x[vl]??'').trim(),String(x[ten]??''),maDA(x)]})}
+// Tên dự án tra trong tab Bom theo cặp Mã dự án + Mã chi tiết
+const gtKhoa=(da,ct)=>[da,ct].map(x=>String(x??'').normalize('NFC').trim().toLowerCase()).join('|');
 async function gtDuAn(){const b=meta.tabs.findIndex(t=>t.title=='Bom ban hành'&&!t.x2);if(b<0)return new Map();
- try{const d=await load(b),h=d.head.map(chuan),ma=h.indexOf('mã chi tiết'),da=h.indexOf('dự án'),m=new Map();if(ma<0||da<0)return m;
-  for(const r of d.rows){const k=String(r[ma]).trim().toLowerCase(),v=String(r[da]).trim();if(k&&v)(m.get(k)||m.set(k,new Set()).get(k)).add(v)}return m}catch(e){return new Map()}}
+ try{const d=await load(b),h=d.head.map(x=>String(x).normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim()),cot=(...re)=>{for(const r of re){const i=h.findIndex(x=>r.test(x));if(i>=0)return i}return -1};
+  const da=cot(/^mã (số )?(dự án|da)$/,/^mã (số )?dự án/),ct=cot(/^mã (số )?(chi tiết|ct)$/,/^mã (số )?(chi tiết|ct)(?!\p{L})/u),ten=cot(/^(tên )?dự án$/),m=new Map();if(da<0||ct<0||ten<0)return m;
+  for(const r of d.rows){const v=String(r[ten]??'').trim();if(!v||!String(r[da]??'').trim()||!String(r[ct]??'').trim())continue;const k=gtKhoa(r[da],r[ct]);(m.get(k)||m.set(k,new Set()).get(k)).add(v)}return m}catch(e){return new Map()}}
 async function veGiaTri(){
  const tab=meta.tabs[cur],i=cur;
  GT.da=await gtDuAn();if(cur!=i)return;
@@ -352,8 +356,8 @@ async function veGiaTri(){
    if(cur!=i)return;GT.tep=d.tep;GT.ten=d.ten}
   $('bar').innerHTML=`${tab.tuDong?`<span>Dữ liệu file lưu lúc ${tab.time}</span>`:`<label>MB51 còn lại <input type="file" class="gt-f" accept=".xlsx,.xls,.csv"></label><label>MB51 chốt <input type="file" class="gt-f" accept=".xlsx,.xls,.csv"></label>`}
  <span style="display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center">${[[4,'Năm'],[7,'Tháng'],[10,'Ngày']].map(([k,t])=>`<button type="button" class="gt-k" data-k="${k}">${t}</button>`).join(' ')}
- <span class="gt-loc" style="margin-left:8px">Từ ngày <input type="date" id="gt-tu" value="${GT.tu}"></span> <span class="gt-loc">Đến ngày <input type="date" id="gt-den" value="${GT.den}"></span> <label class="gt-ct" style="margin-left:8px">Chọn tháng <select id="gt-th"></select></label></span><span id="gt-tt"></span>`;
- const tt=()=>{$('gt-tt').textContent=GT.ten.filter(Boolean).join(' · ')};
+ <span class="gt-loc" style="margin-left:8px">Từ ngày <input type="date" id="gt-tu" value="${GT.tu}"></span> <span class="gt-loc">Đến ngày <input type="date" id="gt-den" value="${GT.den}"></span> <label class="gt-ct" style="margin-left:8px">Chọn tháng <select id="gt-th"></select></label></span><span id="gt-tt" style="${tab.tuDong?'display:none':''}"></span>`;
+ const tt=()=>{$('gt-tt').textContent=tab.tuDong?'':GT.ten.filter(Boolean).join(' · ')};
  $('bar').querySelectorAll('.gt-f').forEach((o,j)=>o.onchange=async()=>{const f=o.files[0];if(!f)return;const bao=$('gt-tt');bao.textContent='Đang đọc file…';
   try{await gtNapXLSX();const w=XLSX.read(await f.arrayBuffer(),{raw:true});GT.tep[j]=gtDoc(XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{header:1,raw:true,defval:''}));GT.ten[j]=(j?'Chốt: ':'Còn lại: ')+f.name}
   catch(e){GT.tep[j]=null;GT.ten[j]=(j?'Chốt':'Còn lại')+' lỗi: '+e.message}
@@ -372,15 +376,15 @@ function gtBang(){
  const dsThang=[...new Set(tatCa.map(x=>x[0].slice(0,7)))].sort().reverse();if(!dsThang.includes(GT.thang))GT.thang=dsThang[0]||'';
  $('gt-th').innerHTML=dsThang.map(x=>`<option value="${x}"${x==GT.thang?' selected':''}>${nhan(x)}</option>`).join('');
  $('bar').querySelectorAll('.gt-loc').forEach(o=>o.style.display=k==10?'none':'');$('bar').querySelector('.gt-ct').style.display=k==10?'':'none';
- for(const[n,m,q,tien,,ma='',tenMa='']of tatCa){
-  if(k==10?n.slice(0,7)!=GT.thang:(GT.tu&&n<GT.tu)||(GT.den&&n>GT.den))continue;const key=n.slice(0,k),v=g.get(key)||[0,0,0];v[m=='101'?0:1]+=q;v[2]+=tien;g.set(key,v);const o=ct.get(ma)||[tenMa,0,0];o[1]+=q;o[2]+=tien;ct.set(ma,o)}
+ for(const[n,m,q,tien,,ma='',tenMa='',da='']of tatCa){
+  if(k==10?n.slice(0,7)!=GT.thang:(GT.tu&&n<GT.tu)||(GT.den&&n>GT.den))continue;const key=n.slice(0,k),v=g.get(key)||[0,0,0];v[m=='101'?0:1]+=q;v[2]+=tien;g.set(key,v);const kc=ma+'|'+da,o=ct.get(kc)||[tenMa,0,0,ma,da];o[1]+=q;o[2]+=tien;ct.set(kc,o)}
   const dsMa=[...ct].sort((a,b)=>b[1][2]-a[1][2]),chu=s=>`<td style="text-align:left">${esc(s)}</td>`;
  const ds=[...g].sort(),t=ds.reduce((a,[,v])=>a.map((x,i)=>x+v[i]),[0,0,0]),c=k==10?ds:ds.slice(-12),max=Math.max(1,...c.map(([,v])=>v[2]));
  const dong=(a,v)=>`<tr><td>${a}</td><td>${vn(v[0]+v[1])}</td><td>${trd(v[2])}</td></tr>`;
  $('view').innerHTML=`<div class="gt"><div class="the">${[['Nhập kho',vn(t[0]+t[1])],['Giá trị',Math.abs(t[2])>=999.95e6?so1(t[2]/1e9)+' tỷ đồng':trd(t[2])+' triệu đồng']].map(([a,v])=>`<section>${a}<b>${v}</b></section>`).join('')}</div>
  <section><strong>Giá trị sản xuất (triệu đồng)</strong><div class="bd" style="overflow-x:auto">${c.map(([key,v])=>`<div>${trd(v[2])}<i style="height:${Math.max(0,v[2])/max*150}px"></i>${nhan(key)}</div>`).join('')||'Không có dữ liệu'}</div></section>
  <section><table><thead><tr><th>${k==10?'Ngày':k==7?'Tháng':'Năm'}</th><th>Số lượng</th><th>Giá trị (triệu đồng)</th></tr></thead><tbody>${[...ds].reverse().map(([key,v])=>dong(nhan(key),v)).join('')}${dong('<b>Tổng cộng</b>',t)}</tbody></table></section>
-  <section><strong>Chi tiết mã${dsMa.length>500?' (500 mã giá trị lớn nhất)':''}</strong><div style="overflow:auto;max-height:60vh"><table><thead><tr><th style="text-align:left">Mã chi tiết</th><th style="text-align:left">Tên chi tiết</th><th style="text-align:left">Dự án</th><th>Số lượng</th><th>Giá trị (triệu đồng)</th></tr></thead><tbody>${dsMa.slice(0,500).map(([ma,o])=>`<tr>${chu(ma)}${chu(o[0])}${chu([...GT.da?.get(ma.toLowerCase())||[]].join(', '))}<td>${vn(o[1])}</td><td>${trd(o[2])}</td></tr>`).join('')}</tbody></table></div></section></div>`}
+  <section><strong>Chi tiết mã${dsMa.length>500?' (500 dòng giá trị lớn nhất)':''}</strong><div style="overflow:auto;max-height:60vh"><table><thead><tr><th style="text-align:left">Mã chi tiết</th><th style="text-align:left">Tên chi tiết</th><th style="text-align:left">Mã dự án</th><th style="text-align:left">Dự án</th><th>Số lượng</th><th>Giá trị (triệu đồng)</th></tr></thead><tbody>${dsMa.slice(0,500).map(([,o])=>`<tr>${chu(o[3])}${chu(o[0])}${chu(o[4])}${chu([...GT.da?.get(gtKhoa(o[4],o[3]))||[]].join(', '))}<td>${vn(o[1])}</td><td>${trd(o[2])}</td></tr>`).join('')}</tbody></table></div></section></div>`}
 async function show(i){
  nhoLoc();veTab=null;X2_CHON=null;X2_CD.clear();
  [...$('grp').children].forEach((x,g)=>x.className=first(g)===undefined?'khoa':group(i)==g?'on':'');

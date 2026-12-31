@@ -333,16 +333,19 @@ def gt_doc(path):
     q=cot("quantity","qtyinunitofentry","qtyinune"); a=cot("amtinloccur","amountinlc")
     c=cot("materialdocument","matdoc"); dong=cot("materialdocitem","item"); nam=cot("materialdocumentyear")
     vl=cot("material"); ten=cot("materialdescription")
+    wbs=cot("wbselement","wbs"); so=cot("salesorder"); soi=cot("salesorderitem")
     thieu=[t for i,t in ((vl,"Material"),(n,"Posting Date"),(kho,"Storage location"),(mv,"Movement type"),(q,"Quantity"),(a,"Amt.in Loc.Cur.")) if i<0]
     if thieu: raise ValueError(f"{os.path.basename(path)}: thiếu cột {', '.join(thieu)}")
     so_nguyen=lambda v:str(int(v)) if isinstance(v,float) and v.is_integer() else str("" if v is None else v).strip()
+    # Mã dự án: WBS Element, không có thì Sales Order / Sales order item
+    lay=lambda r,i:"" if i<0 or so_nguyen(r[i])=="0" else so_nguyen(r[i])
     rows=[]
     for r in it:
         r=pad(r,len(h)); m=so_nguyen(r[mv])
         if not r[n] or so_nguyen(r[kho])!="3002" or m not in ("101","102"): continue
         dau_=-1 if m=="102" else 1
         khoa=None if c<0 or dong<0 else "|".join(so_nguyen(r[i]) if i>=0 else "" for i in (c,dong,nam))
-        rows.append([gt_ngay(r[n]),m,dau_*abs(gt_so(r[q])),dau_*abs(gt_so(r[a])),khoa,so_nguyen(r[vl]),str(r[ten] or "") if ten>=0 else ""])
+        rows.append([gt_ngay(r[n]),m,dau_*abs(gt_so(r[q])),dau_*abs(gt_so(r[a])),khoa,so_nguyen(r[vl]),str(r[ten] or "") if ten>=0 else "",lay(r,wbs) or "/".join(x for x in (lay(r,so),lay(r,soi) if lay(r,so) else "") if x)])
     print(f"  {os.path.basename(path)}: {len(rows)} dòng kho 3002 (101, 102)",flush=True)
     return rows
 def plan():
