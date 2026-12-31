@@ -333,12 +333,14 @@ def gt_doc(path):
     q=cot("quantity","qtyinunitofentry","qtyinune"); a=cot("amtinloccur","amountinlc")
     c=cot("materialdocument","matdoc"); dong=cot("materialdocitem","item"); nam=cot("materialdocumentyear")
     vl=cot("material"); ten=cot("materialdescription")
-    wbs=cot("wbselement","wbs"); so=cot("salesorder","salesdocument"); soi=cot("salesorderitem","salesdocumentitem")
+    # MB51 có thể có nhiều cột trùng tên (cột đầu trống, cột cuối mới có dữ liệu): lấy hết các cột
+    cac=lambda *t:[i for i,x in enumerate(h) if x in t]
+    wbs=cac("wbselement","wbs"); so=cac("salesorder","salesdocument"); soi=cac("salesorderitem","salesdocumentitem")
     thieu=[t for i,t in ((vl,"Material"),(n,"Posting Date"),(kho,"Storage location"),(mv,"Movement type"),(q,"Quantity"),(a,"Amt.in Loc.Cur.")) if i<0]
     if thieu: raise ValueError(f"{os.path.basename(path)}: thiếu cột {', '.join(thieu)}")
     so_nguyen=lambda v:str(int(v)) if isinstance(v,float) and v.is_integer() else str("" if v is None else v).strip()
     # Mã dự án: WBS Element, không có thì Sales Order / Sales order item
-    lay=lambda r,i:"" if i<0 or so_nguyen(r[i])=="0" else so_nguyen(r[i])
+    lay=lambda r,ds:next((v for v in (so_nguyen(r[i]) for i in ds) if v not in ("","0")),"")
     rows=[]
     for r in it:
         r=pad(r,len(h)); m=so_nguyen(r[mv])
@@ -350,7 +352,7 @@ def gt_doc(path):
     # báo rõ vì sao cột Mã dự án trên web bị trống
     goc=[str(x or "") for x in next(sheet(load(path),wb.sheetnames[0]).iter_rows(values_only=True))]
     for nhan,i in (("WBS Element",wbs),("Sales Order",so),("Sales order item",soi)):
-        print(f"    cột {nhan}: {'CÓ (' + goc[i] + ')' if i>=0 else 'KHÔNG THẤY'}",flush=True)
+        print(f"    cột {nhan}: {'CÓ ' + str(len(i)) + ' cột' if i else 'KHÔNG THẤY'}",flush=True)
     print(f"    có Mã dự án: {sum(bool(r[7]) for r in rows)}/{len(rows)} dòng",flush=True)
     if not any(r[7] for r in rows): print("    Tiêu đề cột đang có:", " | ".join(x for x in goc if x),flush=True)
     return rows

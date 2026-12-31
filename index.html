@@ -373,9 +373,10 @@ const gtNgay=v=>{if(typeof v=='number')return new Date(Math.round((v-25569)*864e
 function gtDoc(rows){
  const h=(rows[0]||[]).map(x=>String(x).toLowerCase().replace(/[^a-z0-9]/g,'')),cot=(...t)=>t.map(x=>h.indexOf(x)).find(x=>x>=0)??-1;
  const n=cot('postingdate'),kho=cot('storagelocation','sloc'),mv=cot('movementtype','mvt'),q=cot('quantity','qtyinunitofentry','qtyinune'),a=cot('amtinloccur','amountinlc'),
-  c=cot('materialdocument','matdoc'),it=cot('materialdocitem','item'),nam=cot('materialdocumentyear'),vl=cot('material'),ten=cot('materialdescription'),wbs=cot('wbselement','wbs'),so=cot('salesorder'),soi=cot('salesorderitem');
+  c=cot('materialdocument','matdoc'),it=cot('materialdocitem','item'),nam=cot('materialdocumentyear'),vl=cot('material'),ten=cot('materialdescription'),cac=(...t)=>h.flatMap((x,i)=>t.includes(x)?[i]:[]),wbs=cac('wbselement','wbs'),so=cac('salesorder','salesdocument'),soi=cac('salesorderitem','salesdocumentitem');
  // Mã dự án: WBS Element, không có thì Sales Order / Sales order item
- const lay=(x,i)=>{const v=String(x[i]??'').trim();return v=='0'?'':v},maDA=x=>lay(x,wbs)||(lay(x,so)?[lay(x,so),lay(x,soi)].filter(Boolean).join('/'):'');
+ // MB51 có thể có nhiều cột trùng tên: lấy cột đầu tiên có dữ liệu
+ const lay=(x,ds)=>ds.map(i=>String(x[i]??'').trim()).find(v=>v&&v!='0')||'',maDA=x=>lay(x,wbs)||(lay(x,so)?[lay(x,so),lay(x,soi)].filter(Boolean).join('/'):'');
  const thieu=[[vl,'Material'],[n,'Posting Date'],[kho,'Storage location'],[mv,'Movement type'],[q,'Quantity'],[a,'Amt.in Loc.Cur.']].filter(x=>x[0]<0).map(x=>x[1]);
  if(thieu.length)throw Error('thiếu cột '+thieu.join(', '));
  return rows.slice(1).filter(x=>x[n]&&String(x[kho]).trim()=='3002'&&['101','102'].includes(String(x[mv]).trim())).map(x=>{const m=String(x[mv]).trim(),dau=m=='102'?-1:1;
