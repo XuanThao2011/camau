@@ -586,7 +586,7 @@ const legend=g=>'<div class="note">'+g.map((n,i)=>`<i class="dot" style="backgro
 function columns(title,rows,months,groups,k,div){
  const v=months.map(m=>groups.map(g=>rows.reduce((a,x)=>a+(x[0]==m&&x[3]==g?x[k]:0),0)/div));
  const tot=v.map(a=>a.reduce((p,q)=>p+Math.max(0,q),0)),max=Math.max(...tot,1e-9),fm=n=>n.toLocaleString('vi',k==4?{maximumFractionDigits:0}:{minimumFractionDigits:1,maximumFractionDigits:1});
- return `<section class="card"><h2>${title}</h2>${legend(groups)}<div class="cols">`+months.map((m,j)=>`<div class="col"><b>${fm(tot[j])}</b><div class="chong">`+groups.map((g,i)=>`<div title="${esc(g)}: ${fm(v[j][i])}" style="height:${Math.max(0,v[j][i])/max*100}%;background:${color(g,i)}"></div>`).reverse().join('')+`</div><span>${m.slice(5)}/${m.slice(0,4)}</span></div>`).join('')+'</div></section>';
+ return `<section class="card"><h2>${title}</h2>${legend(groups)}<div class="cols">`+months.map((m,j)=>`<div class="col"><div class="chong"><b>${fm(tot[j])}</b>`+groups.map((g,i)=>`<div title="${esc(g)}: ${fm(v[j][i])}" style="height:calc((100% - 22px) * ${Math.max(0,v[j][i])/max});background:${color(g,i)}"></div>`).reverse().join('')+`</div><span>${m.slice(5)}/${m.slice(0,4)}</span></div>`).join('')+'</div></section>';
 }
 function donut(title,rows,groups,k){
  const v=groups.map(g=>Math.max(0,rows.reduce((a,x)=>a+(x[3]==g?x[k]:0),0))),t=v.reduce((a,b)=>a+b,0),ty=n=>(n/1e9).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})+' tỷ';
@@ -952,7 +952,7 @@ function cp(data,time,m){
  const box=(t,c)=>`<section class="card"><h2>${t}</h2>${c}</section>`;
  const tb=o=>'<table><tr>'+o.head.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr>'+o.rows.map(r=>`<tr class="${/^(TỔNG|CỘNG)/.test(r[0])?'total':''}">`+r.map((v,i)=>`<td class="${typeof v=='number'?'n':''}">${typeof v=='number'&&!o.head[i].includes('%')&&!/^(số|sl|nhân (sự|viên))/i.test(o.head[i].normalize('NFC'))?(Math.abs(v)<.05?0:v).toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1}):f(v,o.head[i].includes('%'))}</td>`).join('')+'</tr>').join('')+'</table>';
  const C=BANG,key=a=>'<div class="note">'+a.map((n,i)=>`<i class="dot" style="background:${C[i]}"></i>${n} &nbsp; `).join('')+'</div>';
- const bars=(labels,a,b)=>{const max=Math.max(1,...a,...b);return key(['Thực tế (tr.đ)','Kế hoạch (tr.đ)'])+'<div class="cols">'+labels.map((l,j)=>`<div class="col" style="min-width:40px"><b>${a[j]?f(Math.round(a[j])):''}</b><div style="display:flex;align-items:flex-end;justify-content:center;gap:3px;height:200px" class="vung">`+[a[j],b[j]].map((v,i)=>`<div title="${f(v)}" style="width:13px;height:${Math.max(0,v||0)/max*100}%;background:${C[i]}"></div>`).join('')+`</div><span>${esc(l.replace(/^T/,''))}</span></div>`).join('')+'</div>'};
+ const bars=(labels,a,b)=>{const max=Math.max(1,...a,...b);return key(['Thực tế (tr.đ)','Kế hoạch (tr.đ)'])+'<div class="cols">'+labels.map((l,j)=>`<div class="col" style="min-width:40px"><div style="position:relative;display:flex;align-items:flex-end;justify-content:center;gap:3px;height:200px" class="vung"><b style="position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;line-height:18px;bottom:calc((100% - 22px) * ${Math.max(0,a[j]||0,b[j]||0)/max} + 3px)">${a[j]?f(Math.round(a[j])):''}</b>`+[a[j],b[j]].map((v,i)=>`<div title="${f(v)}" style="width:13px;height:calc((100% - 22px) * ${Math.max(0,v||0)/max});background:${C[i]}"></div>`).join('')+`</div><span>${esc(l.replace(/^T/,''))}</span></div>`).join('')+'</div>'};
  const PC=BANG,total=d.pie.reduce((s,x)=>s+x[1],0)||1;let p=0;
  const stops=d.pie.map((x,i)=>{const a=p;p+=x[1]/total*100;return `${PC[i%8]} ${a}% ${p}%`});
  const pie=`<div class="pie" style="padding:16px"><div class="donut" style="background:conic-gradient(${stops})"></div><table style="width:auto">`+d.pie.map((x,i)=>`<tr><td><i class="dot" style="background:${PC[i%8]}"></i>${esc(x[0])}</td><td style="text-align:right"><b>${x[1].toLocaleString('vi',{minimumFractionDigits:1,maximumFractionDigits:1})}</b> tr.đ</td><td style="text-align:right">${f(x[1]/total,1)}</td></tr>`).join('')+'</table></div>';
@@ -1940,7 +1940,8 @@ doi();setInterval(()=>{if(!o.offsetParent)return;o.classList.add('mo');setTimeou
 <style>/* Cột chồng tính theo %; hai biểu đồ song song (Giao hàng) cao bằng nhau */
 .col>.chong{display:flex;flex-direction:column;justify-content:flex-end;height:220px}
 .col>.chong>div{flex:none;border-radius:0}
-.col>.chong>div:first-child{border-radius:4px 4px 0 0}
+.col>.chong>b{flex:none;line-height:18px;margin-bottom:4px;white-space:nowrap;align-self:center}
+.col>.chong>b+div{border-radius:4px 4px 0 0}
 .pair{align-items:stretch}
 .pair>:first-child:not(.dong){display:flex;flex-direction:column}
 .pair>:first-child:not(.dong) .cols{flex:1;align-items:stretch}
