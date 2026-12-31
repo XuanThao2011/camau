@@ -136,6 +136,32 @@ header #who{color:#fff}header #who span{color:#ffe08a!important}}
 .gt .the{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.gt .the b{display:block;font-size:24px;color:#006666}
 .gt .bd{display:flex;align-items:flex-end;gap:10px;min-height:200px}.gt .bd div{flex:1;min-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:12px}.gt .bd i{width:46px;background:#006666}
 .gt table{width:100%;border-collapse:collapse}.gt th{background:#006666;color:#fff}.gt th,.gt td{padding:8px 10px;text-align:right;border-bottom:1px solid #e5e7eb}.gt th:first-child,.gt td:first-child{text-align:left}</style>
+<style>/* Giá trị sản xuất: hai ô thống kê */
+.gt .the section.o{--k:#2563eb;--b:#eff5ff;display:flex;align-items:center;gap:16px;padding:12px 16px;background:var(--b);border:1px solid var(--k);border-top-width:5px;border-radius:12px;color:#344054;transition:transform .2s,box-shadow .2s}
+.gt .the section.o1{--k:#e8720c;--b:#fff4e8}
+.gt .the section.o:hover{transform:translateY(-2px);box-shadow:0 6px 16px #10182818}
+.gt .the section.o>i{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#fff;color:var(--k);border:1px solid var(--k)}
+.gt .the section.o svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gt .the section.o span{display:block;font-size:13px;font-weight:600;text-transform:uppercase}
+.gt .the section.o b{color:var(--k);font-size:30px;line-height:1.2;font-variant-numeric:tabular-nums}
+.gt .the section.o small{font-size:15px;font-weight:600}
+@media(prefers-reduced-motion:reduce){.gt .the section.o{transition:none}}
+@media(max-width:700px){.gt .the section.o{gap:12px;padding:14px}.gt .the section.o>i{width:40px;height:40px}.gt .the section.o b{font-size:26px}}
+@media print{.gt .the section.o{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.gt section.bieu{border-radius:14px;padding:18px 20px 14px;box-shadow:0 6px 16px rgba(16,40,70,.08)}
+.gt .bieu header{all:unset;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.gt .bieu header strong{font-size:16px;color:#064e3b}.gt .bieu header span{font-size:12px;color:#667085}
+.gt .bieu .bd{gap:8px;align-items:stretch;overflow-x:auto;min-height:0;padding-bottom:6px}
+.gt .bieu .bd>div{gap:0;justify-content:flex-end;border-radius:8px}.gt .bieu .bd>div:hover{background:#f0f7f4}
+.gt .bieu em{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;align-self:stretch;min-height:208px;font-style:normal;border-bottom:2px solid #cbd5e1;background:repeating-linear-gradient(to top,transparent 0 44px,#eef2f6 44px 45px)}
+.gt .bieu em b{font-size:13px;color:#064e3b;margin-bottom:5px;font-variant-numeric:tabular-nums}
+.gt .bieu .bd i{width:min(56px,70%);border-radius:7px 7px 0 0;background:linear-gradient(180deg,#14a374,#064e3b)}
+.gt .bieu .cao i{background:linear-gradient(180deg,#f59e0b,#b45309)}.gt .bieu .cao em b{color:#b45309}
+.gt .bieu .bd span{padding-top:7px;color:#475467;font-weight:600;white-space:nowrap}
+@media print{.gt .bieu i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.gt th button.sx{display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:4px 9px;cursor:pointer}
+.gt th button.sx:hover{background:rgba(255,255,255,.28)}.gt th button.sx:focus-visible{outline:3px solid #f59e0b;outline-offset:1px}
+.gt th button.sx i{font-style:normal;font-size:11px}.gt th[aria-sort]:not([aria-sort="none"]) button.sx{background:#fff;color:#064e3b}</style>
 <header><img src="logo.png" alt="SIBA Group"><div><h1>Siba - Nhà Máy Cà Mau</h1><div id="grp"></div><nav id="nav"></nav></div><div id="who"><span style="color:var(--red)">Ngày: <span id="today"></span></span><br><span id="ten"></span><br><button id="upweb" type="button" hidden onclick="location.href='xtupdate:run'" title="Chạy C:\web-camau\CAPNHAT.bat trên máy này">⟳ Update</button> <button id="out" type="button" hidden onclick="logout()">Đăng xuất</button></div></header><div class="bar" id="bar"></div><div class="wrap" id="view">Đang tải…</div>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -171,6 +197,8 @@ function maText(d){if(!d.rows)return d;
  const cot=d.head?d.head.map((h,i)=>/^(mã(?!\p{L})|code$)/iu.test(String(h).normalize('NFC').trim())?i:-1).filter(i=>i>=0):d.view=='gh'||d.rows[0]?.length==8?[1]:['td','tq'].includes(d.view)||d.rows[0]?.length>15?[3,8]:[];
  for(const r of d.rows)for(const i of cot){const v=chuMa(r[i]);if(v!==r[i]){r.goc??=r.slice();r[i]=v}}
  return d}
+// biểu tượng hai ô Giá trị sản xuất: thùng hàng, đồng tiền
+const GT_ICON=['<path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/>','<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'];
 const QL=['KH CP','BC CP','VTTH - Kho','Giao Hàng'],GRP=['Quản lý','Sản xuất','Xưởng 2'];
 // thứ tự tab trong nhóm Sản xuất (theo tên trong dữ liệu): Bom, Tổng quan, Tiến độ sản xuất, BCSX, Định mức, Tra cứu
 const SX=['Bom ban hành','Tổng quan','Tiến độ sản xuất','BCSX','Định mức','Bản vẽ tham khảo'];
@@ -382,11 +410,17 @@ function gtBang(){
   if(k==10?n.slice(0,7)!=GT.thang:(GT.tu&&n<GT.tu)||(GT.den&&n>GT.den))continue;const key=n.slice(0,k),v=g.get(key)||[0,0,0];v[m=='101'?0:1]+=q;v[2]+=tien;g.set(key,v);const kc=ma+'|'+da,o=ct.get(kc)||[tenMa,0,0,ma,da];o[1]+=q;o[2]+=tien;ct.set(kc,o)}
   const dsMa=[...ct].sort((a,b)=>b[1][2]-a[1][2]),chu=s=>`<td style="text-align:left">${esc(s)}</td>`;
  const ds=[...g].sort(),t=ds.reduce((a,[,v])=>a.map((x,i)=>x+v[i]),[0,0,0]),c=k==10?ds:ds.slice(-12),max=Math.max(1,...c.map(([,v])=>v[2]));
- const dong=(a,v)=>`<tr><td>${a}</td><td>${vn(v[0]+v[1])}</td><td>${trd(v[2])}</td></tr>`;
- $('view').innerHTML=`<div class="gt"><div class="the">${[['Nhập kho',vn(t[0]+t[1])],['Giá trị',Math.abs(t[2])>=999.95e6?so1(t[2]/1e9)+' tỷ đồng':trd(t[2])+' triệu đồng']].map(([a,v])=>`<section>${a}<b>${v}</b></section>`).join('')}</div>
- <section><strong>Giá trị sản xuất (triệu đồng)</strong><div class="bd" style="overflow-x:auto">${c.map(([key,v])=>`<div>${trd(v[2])}<i style="height:${Math.max(0,v[2])/max*150}px"></i>${nhan(key)}</div>`).join('')||'Không có dữ liệu'}</div></section>
- <section><table><thead><tr><th>${k==10?'Ngày':k==7?'Tháng':'Năm'}</th><th>Số lượng</th><th>Giá trị (triệu đồng)</th></tr></thead><tbody>${[...ds].reverse().map(([key,v])=>dong(nhan(key),v)).join('')}${dong('<b>Tổng cộng</b>',t)}</tbody></table></section>
-  <section><strong>Chi tiết mã${dsMa.length>500?' (500 dòng giá trị lớn nhất)':''}</strong><div style="overflow:auto;max-height:60vh"><table><thead><tr><th style="text-align:left">Mã chi tiết</th><th style="text-align:left">Tên chi tiết</th><th style="text-align:left">Mã dự án</th><th style="text-align:left">Dự án</th><th>Số lượng</th><th>Giá trị (triệu đồng)</th></tr></thead><tbody>${dsMa.slice(0,500).map(([,o])=>`<tr>${chu(o[3])}${chu(o[0])}${chu(o[4])}${chu([...GT.da?.get(gtKhoa(o[4],o[3]))||[]].join(', '))}<td>${vn(o[1])}</td><td>${trd(o[2])}</td></tr>`).join('')}</tbody></table></div></section></div>`}
+ // sắp xếp theo Số lượng (q) hoặc Giá trị (g); d=1 tăng dần, d=-1 giảm dần. Bảng mã mặc định giá trị giảm dần
+  const SX_GT=GT.sx??={t:null,m:{c:'g',d:-1}},rt=[...ds].reverse(),sm=SX_GT.m,st=SX_GT.t;
+  if(st){const f=v=>st.c=='q'?v[0]+v[1]:v[2];rt.sort((a,b)=>st.d*(f(a[1])-f(b[1])))}
+  const cot=sm.c=='q'?1:2;dsMa.sort((a,b)=>sm.d*(a[1][cot]-b[1][cot]));
+  const thSX=(b,c,ten)=>{const o=SX_GT[b],on=o?.c==c;return`<th aria-sort="${on?o.d>0?'ascending':'descending':'none'}"><button type="button" class="sx" data-b="${b}" data-c="${c}" title="Bấm để sắp xếp tăng hoặc giảm">${ten} <i aria-hidden="true">${on?o.d>0?'▲':'▼':'⇅'}</i></button></th>`};
+  const dong=(a,v)=>`<tr><td>${a}</td><td>${vn(v[0]+v[1])}</td><td>${trd(v[2])}</td></tr>`;
+ $('view').innerHTML=`<div class="gt"><div class="the">${[['Nhập kho',vn(t[0]+t[1])],['Giá trị',Math.abs(t[2])>=999.95e6?so1(t[2]/1e9)+' tỷ đồng':trd(t[2])+' triệu đồng']].map(([a,v],i)=>{const p=String(v).match(/^(\S+)\s*(.*)$/)||['',v,''];return`<section class="o o${i}"><i aria-hidden="true"><svg viewBox="0 0 24 24">${GT_ICON[i]}</svg></i><div><span>${a}</span><b>${p[1]}${p[2]?` <small>${p[2]}</small>`:''}</b></div></section>`}).join('')}</div>
+ <section class="bieu"><header><strong>Giá trị sản xuất</strong><span>Đơn vị: triệu đồng</span></header><div class="bd">${c.map(([key,v])=>`<div title="${nhan(key)}: ${trd(v[2])} triệu đồng"${v[2]==max?' class="cao"':''}><em><b>${trd(v[2])}</b><i style="height:${Math.max(0,v[2])/max*180}px"></i></em><span>${nhan(key)}</span></div>`).join('')||'Không có dữ liệu'}</div></section>
+ <section><table><thead><tr><th>${k==10?'Ngày':k==7?'Tháng':'Năm'}</th>${thSX('t','q','Số lượng')}${thSX('t','g','Giá trị (triệu đồng)')}</tr></thead><tbody>${rt.map(([key,v])=>dong(nhan(key),v)).join('')}${dong('<b>Tổng cộng</b>',t)}</tbody></table></section>
+  <section><strong>Chi tiết mã${dsMa.length>500?' (500 dòng đầu theo cách sắp xếp)':''}</strong><div style="overflow:auto;max-height:60vh"><table><thead><tr><th style="text-align:left">Mã chi tiết</th><th style="text-align:left">Tên chi tiết</th><th style="text-align:left">Mã dự án</th><th style="text-align:left">Dự án</th>${thSX('m','q','Số lượng')}${thSX('m','g','Giá trị (triệu đồng)')}</tr></thead><tbody>${dsMa.slice(0,500).map(([,o])=>`<tr>${chu(o[3])}${chu(o[0])}${chu(o[4])}${chu([...GT.da?.get(gtKhoa(o[4],o[3]))||[]].join(', '))}<td>${vn(o[1])}</td><td>${trd(o[2])}</td></tr>`).join('')}</tbody></table></div></section></div>`;
+  $('view').querySelectorAll('button.sx').forEach(n=>n.onclick=()=>{const{b,c}=n.dataset,o=GT.sx[b];GT.sx[b]={c,d:o?.c==c?-o.d:-1};gtBang();$('view').querySelector(`button.sx[data-b="${b}"][data-c="${c}"]`)?.focus({preventScroll:true})})}
 async function show(i){
  nhoLoc();veTab=null;X2_CHON=null;X2_CD.clear();
  [...$('grp').children].forEach((x,g)=>x.className=first(g)===undefined?'khoa':group(i)==g?'on':'');
