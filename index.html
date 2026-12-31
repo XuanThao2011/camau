@@ -759,7 +759,7 @@ function doiChieu(td,bom,time,bcsx){
   function demCB(){
   // số trên nút đếm theo bộ lọc Dự án, Hạng mục, Cụm đang chọn
   const soMa=f=>new Set(rows.filter(y=>f(y)&&sel.every((e,i)=>!e.chon.size||e.chon.has(y.loc[i]))).map(khoaGom)).size,dem=soMa(y=>y.do_);$('cb').innerHTML=`<i aria-hidden="true">⚠</i>CẢNH BÁO<b>${dem}</b>`;$('cb').classList.toggle('yen',!dem);
-  $('xbs').innerHTML=`BỔ SUNG <b>${soMa(y=>y.bs)}</b>`;$('xbq').innerHTML=`BỎ QUA <b>${soMa(y=>y.bq)}</b>`;}
+  $('xbs').innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v8M8 12h8"/></svg>BỔ SUNG <b>${soMa(y=>y.bs)}</b>`;$('xbq').innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l9 7-9 7zM19 5v14"/></svg>BỎ QUA <b>${soMa(y=>y.bq)}</b>`;}
   for(const [id,v] of [['xbs','s'],['xbq','b']])$(id).onclick=()=>{const k=$('kieu');k.value=k.value==v?'':v;loc=false;page=0;draw()};
   // cập nhật trạng thái sau khi lưu; dòng chỉ ẩn ở lần lọc Cảnh báo sau
   const tinh=k=>{for(const y of tatCa)if(y.kg==k||kLD(y)==k){xetGC(y)}demCB()};
@@ -1795,3 +1795,22 @@ const dong=()=>{o.hidden=true;dem=0;cuoi=Date.now();luu()};b.onclick=dong;addEve
  ['pointerdown','pointermove','keydown','wheel','touchstart','scroll'].forEach(e=>addEventListener(e,thaoTac,{capture:true,passive:true}));
 })();
 </script>
+<style>/* 3 nút Cảnh báo, Bổ sung, Bỏ qua */
+#bar#bar #cbg button#cb,#bar#bar #cbg button#xbs,#bar#bar #cbg button#xbq{--m:#c81e1e;--d:#8f1414;--n:#fff1f1;position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;height:46px;margin:0;outline:none;font-size:14px!important;padding:0 10px 0 20px!important;border:1.5px solid var(--m)!important;border-radius:999px!important;background:linear-gradient(180deg,#fff,var(--n))!important;color:var(--d)!important;font-weight:800;letter-spacing:.3px;box-shadow:0 2px 6px rgba(16,24,40,.10)!important;transform:none;filter:none;animation:none!important;cursor:pointer;transition:transform .18s,box-shadow .18s,background .18s,color .18s}
+#bar#bar #cbg button#xbs{--m:#c2620a;--d:#9a4a05;--n:#fff4e6}
+#bar#bar #cbg button#xbq{--m:#047857;--d:#03603f;--n:#e9f8f1}
+#bar#bar #cbg button#cb b,#bar#bar #cbg button#xbs b,#bar#bar #cbg button#xbq b{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 8px;margin:0;box-sizing:border-box;border-radius:999px;background:var(--m)!important;color:#fff!important;font-size:14px;font-variant-numeric:tabular-nums}
+#bar#bar #cbg button#cb:hover,#bar#bar #cbg button#xbs:hover,#bar#bar #cbg button#xbq:hover{transform:translateY(-2px);box-shadow:0 8px 18px color-mix(in srgb,var(--m) 32%,transparent)!important}
+#bar#bar #cbg button#cb:active,#bar#bar #cbg button#xbs:active,#bar#bar #cbg button#xbq:active{transform:translateY(0) scale(.97)}
+#bar#bar #cbg button#cb:focus-visible,#bar#bar #cbg button#xbs:focus-visible,#bar#bar #cbg button#xbq:focus-visible{outline:3px solid #1d4ed8!important;outline-offset:3px!important}
+#bar#bar #cbg button#cb[aria-pressed="true"],#bar#bar #cbg button#xbs[aria-pressed="true"],#bar#bar #cbg button#xbq[aria-pressed="true"]{background:linear-gradient(135deg,var(--m),var(--d))!important;color:#fff!important;border-color:var(--d)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--m) 24%,transparent),0 8px 18px color-mix(in srgb,var(--m) 35%,transparent)!important}
+#bar#bar #cbg button#cb[aria-pressed="true"] b,#bar#bar #cbg button#xbs[aria-pressed="true"] b,#bar#bar #cbg button#xbq[aria-pressed="true"] b{background:#fff!important;color:var(--d)!important}
+#bar#bar #cbg button#cb[aria-pressed="false"] i{color:#c81e1e!important}
+#bar#bar #cbg button#cb[aria-pressed="true"] i{color:#fde68a!important}
+/* còn cảnh báo: viền tỏa nhịp và vệt sáng lướt qua để gây chú ý */
+#bar#bar #cbg button#cb:not(.yen):not([aria-pressed="true"]){animation:cb-toa 1.8s ease-out infinite!important}
+#bar#bar #cbg button#cb:not(.yen)::after{content:""!important;position:absolute;inset:0 auto 0 -45%;z-index:1;width:35%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.4),transparent);transform:skewX(-20deg);animation:cb-luot 2.8s ease-in-out infinite!important;pointer-events:none}
+@keyframes cb-toa{0%{box-shadow:0 0 0 0 rgba(200,30,30,.5)}70%,100%{box-shadow:0 0 0 10px rgba(200,30,30,0)}}
+@keyframes cb-luot{0%,55%{left:-45%}100%{left:125%}}
+@media (prefers-reduced-motion:reduce){#bar#bar #cbg button{animation:none!important;transition:none!important}#bar#bar #cbg button#cb::after{display:none}}
+</style>
