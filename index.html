@@ -1799,3 +1799,25 @@ doi();setInterval(()=>{if(!o.offsetParent)return;o.classList.add('mo');setTimeou
 @keyframes cb-luot{0%,55%{left:-45%}100%{left:125%}}
 @media (prefers-reduced-motion:reduce){#bar#bar #cbg button{animation:none!important;transition:none!important}#bar#bar #cbg button#cb::after{display:none}}
 </style>
+<style>
+#view .gm>h2{cursor:pointer;user-select:none}
+#view .gm>h2::before{content:"▾";display:inline-block;width:1.4em}
+#view .gm.dong>h2::before{content:"▸"}
+#view .gm.dong{overflow:hidden;min-height:0}
+#view .gm.dong>:not(h2),#view #x2-cd.dong~*{display:none!important}
+.duo,.pair{align-items:start}
+</style>
+<script>
+/* Thu gọn: mỗi tab chỉ mở mục đầu, bấm tiêu đề lớn để xem các mục còn lại */
+(()=>{const view=document.getElementById('view'),nho=new Map();
+ const khoa=h=>cur+'|'+h.textContent.split(/[:·]/)[0].replace(/[\d./]+$/,'').trim();
+ function ap(){[...view.querySelectorAll('.card>h2,#x2-cd>h2')].filter(h=>h.parentElement.id!='dc-bc').forEach((h,i)=>{
+   const p=h.parentElement,mo=nho.has(khoa(h))?nho.get(khoa(h)):i==0;
+   p.classList.add('gm');p.classList.toggle('dong',!mo);h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded',mo)})}
+ function bam(e){const h=e.target.closest('h2');
+  if(!h||!h.parentElement.classList.contains('gm')||e.target.closest('button,input,select,a'))return;
+  nho.set(khoa(h),h.parentElement.classList.contains('dong'));ap()}
+ view.addEventListener('click',bam);
+ view.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.tagName=='H2'){e.preventDefault();bam(e)}});
+ new MutationObserver(ap).observe(view,{childList:true,subtree:true});ap()})();
+</script>
