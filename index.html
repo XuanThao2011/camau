@@ -135,7 +135,7 @@ header #who{color:#fff}header #who span{color:#ffe08a!important}}
 <style>.gt{padding:12px}.gt section{background:#fff;border:1px solid #dbe3ea;border-radius:12px;padding:12px;margin-bottom:12px;overflow-x:auto}
 .gt .the{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.gt .the b{display:block;font-size:24px;color:#006666}
 .gt .bd{display:flex;align-items:flex-end;gap:10px;min-height:200px}.gt .bd div{flex:1;min-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:12px}.gt .bd i{width:46px;background:#006666}
-.gt table{width:100%;border-collapse:collapse}.gt th{background:#006666;color:#fff}.gt th,.gt td{padding:8px 10px;text-align:right;border-bottom:1px solid #e5e7eb}.gt th:first-child,.gt td:first-child{text-align:left}</style>
+.gt table{width:100%;border-collapse:collapse}.gt th{background:#006666;color:#fff}.gt th,.gt td{padding:8px 10px;text-align:right;border-bottom:1px solid #e5e7eb}.gt th:first-child,.gt td:first-child{text-align:left}.gt .da{display:flex;min-width:360px}.gt .da+.da{margin-top:8px;padding-top:8px;border-top:1px solid #e5e7eb}.gt .da b{flex:0 0 32%;align-self:center;padding-right:10px;font-weight:600;overflow-wrap:anywhere}.gt .da ul{flex:1;margin:0;padding:0 0 0 26px;border-left:2px solid #94a3b8;list-style:disc}</style>
 <style>/* Giá trị sản xuất: hai ô thống kê */
 .gt .the section.o{--k:#2563eb;--b:#eff5ff;display:flex;align-items:center;gap:16px;padding:12px 16px;background:var(--b);border:1px solid var(--k);border-top-width:5px;border-radius:12px;color:#344054;transition:transform .2s,box-shadow .2s}
 .gt .the section.o1{--k:#e8720c;--b:#fff4e8}
@@ -388,9 +388,12 @@ async function gtDuAn(){const doc=async(tab)=>{const i=meta.tabs.findIndex(t=>t.
   try{const d=await load(i),h=d.head.map(x=>String(x).normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim()),cot=(...re)=>{for(const r of re){const j=h.findIndex(x=>r.test(x));if(j>=0)return j}return -1};
    const da=cot(/^mã (số )?(dự án|da)$/,/^wbs( element)?$/,/^mã (số )?dự án/),ct=cot(/^mã (số )?(chi tiết|ct)$/,/^mã (số )?(chi tiết|ct)(?!\p{L})/u),ten=cot(/^(tên )?dự án$/),cum=cot(/^(tên )?cụm chi tiết$/),so=cot(/^sales ?order$/),soi=cot(/^sales ?order ?item$/);if((da<0&&so<0)||ct<0||ten<0)return m;
    const them=(k,v)=>(m.get(k)||m.set(k,new Set()).get(k)).add(v);
-   for(const r of d.rows){const da_=String(r[ten]??'').trim(),cm=String(r[cum]??'').trim(),v=da_&&cm?da_+' - '+cm:da_,o=j=>String(r[j]??'').trim(),goc=o(da)||o(so),ma=/^\d{6,}$/.test(goc)&&o(soi)?goc+'/'+o(soi):goc;if(!v||!ma)continue;them(gtKhoa(ma,r[ct]),v);them(gtKhoa(ma,''),v)}}catch(e){}return m};
+   for(const r of d.rows){const da_=String(r[ten]??'').trim(),cm=String(r[cum]??'').trim(),v=da_&&cm?da_+'\u0001'+cm:da_,o=j=>String(r[j]??'').trim(),goc=o(da)||o(so),ma=/^\d{6,}$/.test(goc)&&o(soi)?goc+'/'+o(soi):goc;if(!v||!ma)continue;them(gtKhoa(ma,r[ct]),v);them(gtKhoa(ma,''),v)}}catch(e){}return m};
  const[bc,bom]=await Promise.all([doc('BCSX'),doc('Bom ban hành')]);return{bc,bom}}
-const gtTenDA=(da,ct)=>{if(!String(da??'').trim()||!GT.da)return'';const{bc,bom}=GT.da,k=gtKhoa(da,ct);return[...bc.get(k)||bc.get(gtKhoa(da,''))||bc.get(gtKhoa(String(da).split('/')[0],ct))||bom.get(k)||[]].join('; ')};
+const gtTenDA=(da,ct)=>{if(!String(da??'').trim()||!GT.da)return[];const{bc,bom}=GT.da,k=gtKhoa(da,ct);return[...bc.get(k)||bc.get(gtKhoa(da,''))||bc.get(gtKhoa(String(da).split('/')[0],ct))||bom.get(k)||[]]};
+// gộp theo tên dự án: tên ghi một lần, vạch đứng, rồi gạch đầu dòng các cụm chi tiết
+const gtODA=ds=>{const g=new Map();for(const v of ds){const[ten,cum]=v.split('\u0001'),s=g.get(ten)||g.set(ten,[]).get(ten);if(cum)s.push(cum)}
+ return[...g].map(([ten,cum])=>`<div class="da"><b>${esc(ten)}</b>${cum.length?`<ul>${cum.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`).join('')};
 async function veGiaTri(){
  const tab=meta.tabs[cur],i=cur;
  GT.da=await gtDuAn();if(cur!=i)return;
@@ -433,7 +436,7 @@ function gtBang(){
  $('view').innerHTML=`<div class="gt"><div class="the">${[['Nhập kho',vn(t[0]+t[1])],['Giá trị',Math.abs(t[2])>=999.95e6?so1(t[2]/1e9)+' tỷ đồng':trd(t[2])+' triệu đồng']].map(([a,v],i)=>{const p=String(v).match(/^(\S+)\s*(.*)$/)||['',v,''];return`<section class="o o${i}"><i aria-hidden="true"><svg viewBox="0 0 24 24">${GT_ICON[i]}</svg></i><div><span>${a}</span><b>${p[1]}${p[2]?` <small>${p[2]}</small>`:''}</b></div></section>`}).join('')}</div>
  <div class="bieu2">${bieu('sl','Số lượng sản xuất','Đơn vị: số lượng','',v=>v[0]+v[1],vn)}${bieu('gtri','Giá trị sản xuất','Đơn vị: triệu đồng',' triệu đồng',v=>v[2],trd)}</div>
  <section><table><thead><tr><th>${k==10?'Ngày':k==7?'Tháng':'Năm'}</th>${thSX('t','q','Số lượng')}${thSX('t','g','Giá trị (triệu đồng)')}</tr></thead><tbody>${rt.map(([key,v])=>dong(nhan(key),v)).join('')}${dong('<b>Tổng cộng</b>',t)}</tbody></table></section>
-  <section><strong>Chi tiết mã${dsMa.length>500?' (500 dòng đầu theo cách sắp xếp)':''}</strong><div style="overflow:auto;max-height:60vh"><table><thead><tr><th style="text-align:left">Mã chi tiết</th><th style="text-align:left">Tên chi tiết</th><th style="text-align:left">Mã dự án</th><th style="text-align:left">Dự án</th>${thSX('m','q','Số lượng')}${thSX('m','g','Giá trị (triệu đồng)')}</tr></thead><tbody>${dsMa.slice(0,500).map(([,o])=>`<tr>${chu(o[3])}${chu(o[0])}${chu(o[4])}${chu(gtTenDA(o[4],o[3]))}<td>${vn(o[1])}</td><td>${trd(o[2])}</td></tr>`).join('')}</tbody></table></div></section></div>`;
+  <section><strong>Chi tiết mã${dsMa.length>500?' (500 dòng đầu theo cách sắp xếp)':''}</strong><div style="overflow:auto;max-height:60vh"><table><thead><tr><th style="text-align:left">Mã chi tiết</th><th style="text-align:left">Tên chi tiết</th><th style="text-align:left">Mã dự án</th><th style="text-align:left">Dự án</th>${thSX('m','q','Số lượng')}${thSX('m','g','Giá trị (triệu đồng)')}</tr></thead><tbody>${dsMa.slice(0,500).map(([,o])=>`<tr>${chu(o[3])}${chu(o[0])}${chu(o[4])}<td style="text-align:left">${gtODA(gtTenDA(o[4],o[3]))}</td><td>${vn(o[1])}</td><td>${trd(o[2])}</td></tr>`).join('')}</tbody></table></div></section></div>`;
   $('view').querySelectorAll('.bieu .bd').forEach(o=>o.scrollLeft=o.scrollWidth);
   $('view').querySelectorAll('button.sx').forEach(n=>n.onclick=()=>{const{b,c}=n.dataset,o=GT.sx[b];GT.sx[b]={c,d:o?.c==c?-o.d:-1};gtBang();$('view').querySelector(`button.sx[data-b="${b}"][data-c="${c}"]`)?.focus({preventScroll:true})})}
 async function show(i){
